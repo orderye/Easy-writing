@@ -576,16 +576,8 @@ pub fn resolve_candidate(
                     "AI提炼采纳",
                 )
                 .map_err(|e| e.to_string())?;
-
-                // 2. 词库自联动：将该专有名词自动注册到小说词库中，供编辑器自动补全
-                crate::db::lexicon::upsert_lexicon_term(
-                    &tx,
-                    &novel_id,
-                    &title,
-                    "worldview",
-                    None,
-                )
-                .map_err(|e| e.to_string())?;
+                // 词库联动已下沉到 setting_tx：这里不再重复 upsert，
+                // 否则 source_id 会被 None 覆盖，且两条路径迟早再次走样。
             }
             "character" => {
                 // 1. 角色与角色卡：智能合并 6 维全息解构
@@ -655,15 +647,8 @@ pub fn resolve_candidate(
                     new_ch.id
                 };
 
-                // 2. 词库自联动：角色名加入词库
-                crate::db::lexicon::upsert_lexicon_term(
-                    &tx,
-                    &novel_id,
-                    &title,
-                    "character",
-                    Some(&char_id),
-                )
-                .map_err(|e| e.to_string())?;
+                // 2. 词库联动已由 setting_tx 统一处理（含别名）。
+                //    这里不重复 upsert，避免 AI 路径与手动路径再次分叉。
 
                 // 3. 关系管理与星云爆炸图自联动：检测与小说中其他已有角色的交互关系并建立连线
                 let all_chars = crate::db::settings::list_characters(&tx, &novel_id)

@@ -466,14 +466,8 @@ pub fn save_worldview(
     content: String,
 ) -> Result<WorldviewEntry, String> {
     let conn = pool.get().map_err(|e| e.to_string())?;
-    let entry = crate::db::settings::save_worldview(&conn, id, &novel_id, &group_name, &title, &content)
-        .map_err(|e| e.to_string())?;
-    
-    let clean = entry.title.trim();
-    if clean.chars().count() >= 2 && clean.chars().count() <= 30 {
-        let _ = crate::db::lexicon::upsert_lexicon_term(&conn, &novel_id, clean, "worldview", Some(&entry.id));
-    }
-    Ok(entry)
+    crate::db::settings::save_worldview(&conn, id, &novel_id, &group_name, &title, &content)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -501,22 +495,8 @@ pub fn save_character(
     profile: String,
 ) -> Result<Character, String> {
     let conn = pool.get().map_err(|e| e.to_string())?;
-    let character = crate::db::settings::save_character(&conn, id, &novel_id, &name, &aliases, &profile)
-        .map_err(|e| e.to_string())?;
-
-    let clean_name = character.name.trim();
-    if clean_name.chars().count() >= 2 && clean_name.chars().count() <= 20 {
-        let _ = crate::db::lexicon::upsert_lexicon_term(&conn, &novel_id, clean_name, "character", Some(&character.id));
-    }
-    if let Ok(alias_list) = serde_json::from_str::<Vec<String>>(&character.aliases) {
-        for a in alias_list {
-            let a_clean = a.trim();
-            if a_clean.chars().count() >= 2 && a_clean.chars().count() <= 20 {
-                let _ = crate::db::lexicon::upsert_lexicon_term(&conn, &novel_id, a_clean, "character", Some(&character.id));
-            }
-        }
-    }
-    Ok(character)
+    crate::db::settings::save_character(&conn, id, &novel_id, &name, &aliases, &profile)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -961,8 +941,7 @@ pub fn import_lexicon_terms(
     let mut imported = 0;
     for t in terms {
         let trimmed = t.trim();
-        if trimmed.chars().count() >= 2
-            && trimmed.chars().count() <= 40
+        if crate::db::lexicon::is_indexable_term(&category, trimmed)
             && crate::db::lexicon::upsert_lexicon_term(&conn, &novel_id, trimmed, &category, None)
                 .is_ok()
         {

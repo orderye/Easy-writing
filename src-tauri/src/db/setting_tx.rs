@@ -69,7 +69,7 @@ pub fn save_worldview_with_reason(
     content: &str,
     reason: &str,
 ) -> Result<WorldviewEntry> {
-    with_savepoint(conn, "sp_save_worldview", || {
+    let entry = with_savepoint(conn, "sp_save_worldview", || {
         let entry_id = id.unwrap_or_else(|| Uuid::new_v4().to_string());
 
         let old_info: Option<(String, String)> = conn
@@ -127,7 +127,17 @@ pub fn save_worldview_with_reason(
                 deleted_at: row.get(11)?,
             })
         })
-    })
+    })?;
+
+    // 词库联动是附属副作用：失败只留日志，绝不让设定保存回滚。
+    crate::db::lexicon::index_setting_terms(
+        conn,
+        &entry.novel_id,
+        crate::db::lexicon::CATEGORY_WORLDVIEW,
+        &[entry.title.as_str()],
+        Some(entry.id.as_str()),
+    );
+    Ok(entry)
 }
 
 pub fn save_character_with_reason(
@@ -139,7 +149,7 @@ pub fn save_character_with_reason(
     profile: &str,
     reason: &str,
 ) -> Result<Character> {
-    with_savepoint(conn, "sp_save_character", || {
+    let entry = with_savepoint(conn, "sp_save_character", || {
         let char_id = id.unwrap_or_else(|| Uuid::new_v4().to_string());
 
         let old_info: Option<(String, String)> = conn
@@ -197,7 +207,21 @@ pub fn save_character_with_reason(
                 deleted_at: row.get(11)?,
             })
         })
-    })
+    })?;
+
+    // 角色名与别名都进词库；别名解析与上下文装配共用同一个函数。
+    let aliases = crate::db::setting_view::parse_aliases(&entry.aliases);
+    let mut terms: Vec<&str> = Vec::with_capacity(aliases.len() + 1);
+    terms.push(entry.name.as_str());
+    terms.extend(aliases.iter().map(|a| a.as_str()));
+    crate::db::lexicon::index_setting_terms(
+        conn,
+        &entry.novel_id,
+        crate::db::lexicon::CATEGORY_CHARACTER,
+        &terms,
+        Some(entry.id.as_str()),
+    );
+    Ok(entry)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -212,7 +236,7 @@ pub fn save_plot_with_reason(
     chapter_id: Option<String>,
     reason: &str,
 ) -> Result<PlotItem> {
-    with_savepoint(conn, "sp_save_plot", || {
+    let entry = with_savepoint(conn, "sp_save_plot", || {
         let plot_id = id.unwrap_or_else(|| Uuid::new_v4().to_string());
 
         let old_info: Option<(String, String)> = conn
@@ -276,7 +300,16 @@ pub fn save_plot_with_reason(
                 deleted_at: row.get(13)?,
             })
         })
-    })
+    })?;
+
+    crate::db::lexicon::index_setting_terms(
+        conn,
+        &entry.novel_id,
+        crate::db::lexicon::CATEGORY_PLOT,
+        &[entry.title.as_str()],
+        Some(entry.id.as_str()),
+    );
+    Ok(entry)
 }
 
 pub fn update_chapter_summary_with_reason(

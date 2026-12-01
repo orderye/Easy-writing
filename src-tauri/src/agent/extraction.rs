@@ -396,7 +396,11 @@ pub type ExistingIndex = Vec<(String, Vec<(String, String, String)>)>;
 ///
 /// 注意这**不是**去重哈希：哈希只能判等，无法把「李四（师兄）」这种
 /// 带后缀的写法归到「李四」上。这里至少处理空白与大小写差异。
-pub fn normalize_title(title: &str) -> String {
+///
+/// 与 `import::common::normalize_title` 的区别：那个函数只压缩空白、
+/// **保留大小写**，用于生成给作者看的标题；这个函数用于匹配键，
+/// 会去空格并小写。曾经两者同名，极易在调用处拿错，故明确改名。
+pub fn normalize_title_key(title: &str) -> String {
     title.trim().to_lowercase().replace(' ', "")
 }
 
@@ -440,18 +444,17 @@ pub fn resolve_candidate_action(
     }
 
     // 2) 标题 / 别名规则匹配
-    let key = normalize_title(title);
+    let key = normalize_title_key(title);
     if !key.is_empty() {
         for (id, existing_title, aliases_json) in entries {
-            if normalize_title(existing_title) == key {
+            if normalize_title_key(existing_title) == key {
                 return ResolvedAction {
                     action: "update".to_string(),
                     target_id: Some(id.clone()),
                 };
             }
-            let aliases: Vec<String> =
-                serde_json::from_str(aliases_json).unwrap_or_default();
-            if aliases.iter().any(|a| normalize_title(a) == key) {
+            let aliases = crate::db::setting_view::parse_aliases(aliases_json);
+            if aliases.iter().any(|a| normalize_title_key(a) == key) {
                 return ResolvedAction {
                     action: "update".to_string(),
                     target_id: Some(id.clone()),
@@ -521,7 +524,7 @@ fn render_existing_for_prompt(existing: &ExistingIndex, kind: &str) -> String {
 }
 
 pub fn compute_dedup_key(kind: &str, title: &str) -> String {
-    let normalized = normalize_title(title);
+    let normalized = normalize_title_key(title);
     let mut hasher = Sha256::new();
     hasher.update(kind.as_bytes());
     hasher.update(normalized.as_bytes());
@@ -780,7 +783,7 @@ pub fn detect_possible_duplicate(
     if kind != "character" {
         return None;
     }
-    let norm = normalize_title(title);
+    let norm = normalize_title_key(title);
     if norm.chars().count() < 2 {
         return None;
     }
@@ -789,22 +792,22 @@ pub fn detect_possible_duplicate(
         for (id, name, aliases_json) in entries {
             // 与主名完全相等：resolve_candidate_action 会直接判成 update，
             // 这是「确认同一条」，不是「疑似」，不需要额外提示。
-            if norm == normalize_title(name) {
+            if norm == normalize_title_key(name) {
                 continue;
             }
-            let aliases: Vec<String> = serde_json::from_str(aliases_json).unwrap_or_default();
+            let aliases = crate::db::setting_view::parse_aliases(aliases_json);
             let alias_hit = aliases.iter().any(|a| {
-                let an = normalize_title(a);
+                let an = normalize_title_key(a);
                 an == norm || titles_look_same(&norm, &an)
             });
-            if alias_hit || titles_look_same(&norm, &normalize_title(name)) {
+            if alias_hit || titles_look_same(&norm, &normalize_title_key(name)) {
                 return Some(id.clone());
             }
         }
     }
 
     for (candidate_id, candidate_title) in pool {
-        let other = normalize_title(candidate_title);
+        let other = normalize_title_key(candidate_title);
         if other == norm || titles_look_same(&norm, &other) {
             return Some(candidate_id.clone());
         }

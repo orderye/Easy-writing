@@ -142,13 +142,13 @@ pub fn merge_character_candidate(
         }
 
         // 别名去重按归一化比较，避免「小舟 / 小舟 」这种纯空白差异堆两条。
-        let mut aliases: Vec<String> = serde_json::from_str(&existing.aliases).unwrap_or_default();
-        let norm_title = crate::agent::extraction::normalize_title(&title);
+        let mut aliases = crate::db::setting_view::parse_aliases(&existing.aliases);
+        let norm_title = crate::agent::extraction::normalize_title_key(&title);
         let already = !norm_title.is_empty()
-            && (crate::agent::extraction::normalize_title(&existing.name) == norm_title
+            && (crate::agent::extraction::normalize_title_key(&existing.name) == norm_title
                 || aliases
                     .iter()
-                    .any(|a| crate::agent::extraction::normalize_title(a) == norm_title));
+                    .any(|a| crate::agent::extraction::normalize_title_key(a) == norm_title));
         if !already {
             aliases.push(title.clone());
         }
@@ -172,14 +172,8 @@ pub fn merge_character_candidate(
             "AI提炼疑似同人合并",
         )?;
 
-        // 新名称进词库，编辑器里输入「小舟」也能补全。
-        crate::db::lexicon::upsert_lexicon_term(
-            conn,
-            &novel_id,
-            &title,
-            "character",
-            Some(&existing.id),
-        )?;
+        // 新名称与别名进词库由 setting_tx 统一处理：
+        // 传入的 aliases_json 已包含本次合并的别名，这里不再单独 upsert。
 
         update_candidate_status(conn, candidate_id, "accepted")?;
         merged_out = Some(merged);

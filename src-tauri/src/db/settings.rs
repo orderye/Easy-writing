@@ -54,11 +54,36 @@ pub fn save_worldview(
 }
 
 pub fn delete_worldview(conn: &Connection, id: &str) -> Result<()> {
+    let novel_id: Option<String> = conn
+        .query_row(
+            "SELECT novel_id FROM worldview_entry WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .ok();
     conn.execute(
         "UPDATE worldview_entry SET deleted_at = datetime('now') WHERE id = ?1",
         params![id],
     )?;
+    forget_setting_terms(conn, id, novel_id.as_deref());
     Ok(())
+}
+
+/// 删除设定后清理它写入的词条，并让其余设定把同名关键词补回来。
+///
+/// 词条按 `(novel_id, term)` 唯一，`source_id` 只记录最后一次写入者；
+/// 一个词可能同时是角色 A 的名字与角色 B 的别名，所以不能只删不补。
+/// 失败只留日志：词库是附属功能，不能因此让删除失败。
+fn forget_setting_terms(conn: &Connection, source_id: &str, novel_id: Option<&str>) {
+    if let Err(e) = crate::db::lexicon::remove_source_terms(conn, source_id) {
+        eprintln!("[lexicon] 清理设定词条失败（{source_id}）: {e}");
+        return;
+    }
+    if let Some(novel_id) = novel_id {
+        if let Err(e) = crate::db::lexicon::sync_lexicon_from_settings(conn, novel_id) {
+            eprintln!("[lexicon] 重新同步设定词条失败（{novel_id}）: {e}");
+        }
+    }
 }
 
 // --- Character ---
@@ -114,10 +139,18 @@ pub fn save_character(
 }
 
 pub fn delete_character(conn: &Connection, id: &str) -> Result<()> {
+    let novel_id: Option<String> = conn
+        .query_row(
+            "SELECT novel_id FROM character WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .ok();
     conn.execute(
         "UPDATE character SET deleted_at = datetime('now') WHERE id = ?1",
         params![id],
     )?;
+    forget_setting_terms(conn, id, novel_id.as_deref());
     Ok(())
 }
 
@@ -181,10 +214,18 @@ pub fn save_plot(
 }
 
 pub fn delete_plot(conn: &Connection, id: &str) -> Result<()> {
+    let novel_id: Option<String> = conn
+        .query_row(
+            "SELECT novel_id FROM plot_item WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .ok();
     conn.execute(
         "UPDATE plot_item SET deleted_at = datetime('now') WHERE id = ?1",
         params![id],
     )?;
+    forget_setting_terms(conn, id, novel_id.as_deref());
     Ok(())
 }
 

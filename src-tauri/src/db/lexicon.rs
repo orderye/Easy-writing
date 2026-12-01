@@ -1,7 +1,40 @@
-use rusqlite::{params, Connection, Result};
+use rusqlite::{params, Connection, OptionalExtension, Result};
 use shared_types::LexiconEntry;
-use uuid::Uuid;
 use std::collections::{HashMap, HashSet};
+use uuid::Uuid;
+
+/// 词库分类的稳定标识。分类名同时进入自动补全的权重表与数据库，
+/// 因此只在这里定义，调用方不得再写裸字符串。
+pub const CATEGORY_WORLDVIEW: &str = "worldview";
+pub const CATEGORY_CHARACTER: &str = "character";
+pub const CATEGORY_PLOT: &str = "plot";
+pub const CATEGORY_CORPUS: &str = "corpus";
+pub const CATEGORY_CUSTOM: &str = "custom";
+
+/// 某个分类允许进入词库的最大字符数。
+///
+/// 这些上限是**业务规则**，不是各入口的随手参数：角色名/别名比世界观标题短，
+/// 语料扫描只收 2–8 字的词组。以前命令层、同步层、导入层各写一套
+/// （20 / 25 / 30 / 40），同一条设定从不同入口进入会得到不同结果。
+pub fn term_char_limit(category: &str) -> usize {
+    match category {
+        CATEGORY_CHARACTER => 20,
+        CATEGORY_PLOT => 25,
+        CATEGORY_WORLDVIEW => 30,
+        CATEGORY_CORPUS => 8,
+        // 用户手动导入/自定义词条允许更长。
+        _ => 40,
+    }
+}
+
+/// 唯一入池判定：至少 2 个字，且不超过该分类上限。
+///
+/// 所有入口（手动保存、AI 提炼、同步、语料扫描、批量导入）都必须调用它，
+/// 否则「同一条设定从不同入口进来结果不同」的问题会复发。
+pub fn is_indexable_term(category: &str, term: &str) -> bool {
+    let len = term.trim().chars().count();
+    (2..=term_char_limit(category)).contains(&len)
+}
 
 pub fn list_lexicon(conn: &Connection, novel_id: &str) -> Result<Vec<LexiconEntry>> {
     let mut stmt = conn.prepare(
@@ -42,33 +75,58 @@ pub fn upsert_lexicon_term(
         return Err(rusqlite::Error::InvalidQuery);
     }
 
-    // Check if already exists
-    let existing: Result<(String, i32, String), _> = conn.query_row(
-        "SELECT id, frequency, created_at FROM novel_lexicon WHERE novel_id = ?1 AND term = ?2",
-        params![novel_id, trimmed],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-    );
+    // 用 OptionalExtension 区分「确实没有这一行」与「查询本身失败」。
+    // 旧实现把任何 Err 都当成「不存在」去 INSERT，库被锁/磁盘只读时会
+    // 退化成一条难以定位的 UNIQUE 冲突，而不是原始错误。
+    let existing: Option<(String, i32, String, String, Option<String>)> = conn
+        .query_row(
+            "SELECT id, frequency, category, created_at, source_id
+             FROM novel_lexicon WHERE novel_id = ?1 AND term = ?2",
+            params![novel_id, trimmed],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            },
+        )
+        .optional()?;
 
     match existing {
-        Ok((id, freq, created_at)) => {
+        Some((id, freq, existing_category, created_at, existing_source)) => {
+            // 语料扫描可以补充新词，但**不得**把已分类的角色/设定/剧情词条
+            // 降级成 corpus —— 否则自动补全的权重会从 90 掉到 50。
+            let effective_category = if category == CATEGORY_CORPUS
+                && existing_category != CATEGORY_CORPUS
+            {
+                existing_category.as_str()
+            } else {
+                category
+            };
             conn.execute(
-                "UPDATE novel_lexicon 
+                "UPDATE novel_lexicon
                  SET category = ?1, source_id = coalesce(?2, source_id), updated_at = datetime('now')
                  WHERE id = ?3",
-                params![category, source_id, id],
+                params![effective_category, source_id, id],
             )?;
+            let effective_source = source_id
+                .map(|s| s.to_string())
+                .or(existing_source);
             Ok(LexiconEntry {
                 id,
                 novel_id: novel_id.to_string(),
                 term: trimmed.to_string(),
-                category: category.to_string(),
+                category: effective_category.to_string(),
                 frequency: freq,
-                source_id: source_id.map(|s| s.to_string()),
+                source_id: effective_source,
                 created_at,
                 updated_at: chrono::Utc::now().to_rfc3339(),
             })
         }
-        Err(_) => {
+        None => {
             let id = Uuid::new_v4().to_string();
             let now = chrono::Utc::now().to_rfc3339();
             conn.execute(
@@ -86,6 +144,39 @@ pub fn upsert_lexicon_term(
                 created_at: now.clone(),
                 updated_at: now,
             })
+        }
+    }
+}
+
+/// 删除某条设定写入的词条。
+///
+/// 词条按 `(novel_id, term)` 唯一，`source_id` 只保留「最后一次写入者」。
+/// 因此删除设定后还要让上层重新同步其余设定，把仍被别的角色/条目使用的
+/// 同名关键词补回来。调用方见 `db::settings::delete_*`。
+pub fn remove_source_terms(conn: &Connection, source_id: &str) -> Result<usize> {
+    conn.execute(
+        "DELETE FROM novel_lexicon WHERE source_id = ?1",
+        params![source_id],
+    )
+}
+
+/// 把一条设定（及其别名）写入词库。best-effort：失败只留日志，不回滚设定。
+///
+/// 这是手动保存、AI 提炼、同人合并共用的唯一入口。以前命令层自己写了一遍，
+/// AI 路径不经过命令层，于是 AI 创建的角色永远不会进入自动补全。
+pub fn index_setting_terms(
+    conn: &Connection,
+    novel_id: &str,
+    category: &str,
+    terms: &[&str],
+    source_id: Option<&str>,
+) {
+    for term in terms {
+        if !is_indexable_term(category, term) {
+            continue;
+        }
+        if let Err(e) = upsert_lexicon_term(conn, novel_id, term, category, source_id) {
+            eprintln!("[lexicon] 索引设定词条失败（{term}）: {e}");
         }
     }
 }
@@ -127,8 +218,9 @@ pub fn sync_lexicon_from_settings(conn: &Connection, novel_id: &str) -> Result<u
     })?;
     for (id, title) in rows.flatten() {
         let t = title.trim();
-        if t.chars().count() >= 2 && t.chars().count() <= 30 {
-            let _ = upsert_lexicon_term(conn, novel_id, t, "worldview", Some(&id));
+        if is_indexable_term(CATEGORY_WORLDVIEW, t)
+            && upsert_lexicon_term(conn, novel_id, t, CATEGORY_WORLDVIEW, Some(&id)).is_ok()
+        {
             added_count += 1;
         }
     }
@@ -147,19 +239,20 @@ pub fn sync_lexicon_from_settings(conn: &Connection, novel_id: &str) -> Result<u
     })?;
     for (id, name, aliases_json, profile_json) in rows.flatten() {
         let name_trim = name.trim();
-        if name_trim.chars().count() >= 2 && name_trim.chars().count() <= 20 {
-            let _ = upsert_lexicon_term(conn, novel_id, name_trim, "character", Some(&id));
+        if is_indexable_term(CATEGORY_CHARACTER, name_trim)
+            && upsert_lexicon_term(conn, novel_id, name_trim, CATEGORY_CHARACTER, Some(&id)).is_ok()
+        {
             added_count += 1;
         }
 
-        // Parse aliases JSON array
-        if let Ok(aliases) = serde_json::from_str::<Vec<String>>(&aliases_json) {
-            for alias in aliases {
-                let a_trim = alias.trim();
-                if a_trim.chars().count() >= 2 && a_trim.chars().count() <= 20 {
-                    let _ = upsert_lexicon_term(conn, novel_id, a_trim, "character", Some(&id));
-                    added_count += 1;
-                }
+        // 别名 JSON 的解析口径与上下文装配共用 `setting_view::parse_aliases`。
+        for alias in crate::db::setting_view::parse_aliases(&aliases_json) {
+            let a_trim = alias.trim();
+            if is_indexable_term(CATEGORY_CHARACTER, a_trim)
+                && upsert_lexicon_term(conn, novel_id, a_trim, CATEGORY_CHARACTER, Some(&id))
+                    .is_ok()
+            {
+                added_count += 1;
             }
         }
 
@@ -169,8 +262,16 @@ pub fn sync_lexicon_from_settings(conn: &Connection, novel_id: &str) -> Result<u
                 for item in assets {
                     if let Some(n) = item.get("name").and_then(|v| v.as_str()) {
                         let item_name = n.trim();
-                        if item_name.chars().count() >= 2 && item_name.chars().count() <= 30 {
-                            let _ = upsert_lexicon_term(conn, novel_id, item_name, "character", Some(&id));
+                        if is_indexable_term(CATEGORY_CHARACTER, item_name)
+                            && upsert_lexicon_term(
+                                conn,
+                                novel_id,
+                                item_name,
+                                CATEGORY_CHARACTER,
+                                Some(&id),
+                            )
+                            .is_ok()
+                        {
                             added_count += 1;
                         }
                     }
@@ -188,8 +289,9 @@ pub fn sync_lexicon_from_settings(conn: &Connection, novel_id: &str) -> Result<u
     })?;
     for (id, title) in rows.flatten() {
         let t = title.trim();
-        if t.chars().count() >= 2 && t.chars().count() <= 25 {
-            let _ = upsert_lexicon_term(conn, novel_id, t, "plot", Some(&id));
+        if is_indexable_term(CATEGORY_PLOT, t)
+            && upsert_lexicon_term(conn, novel_id, t, CATEGORY_PLOT, Some(&id)).is_ok()
+        {
             added_count += 1;
         }
     }
@@ -260,15 +362,29 @@ pub fn scan_and_extract_corpus_terms(conn: &Connection, novel_id: &str) -> Resul
     for (phrase, count) in freq_map {
         let char_count = phrase.chars().count();
         let min_count = if char_count == 2 { 4 } else { 3 };
-        if count >= min_count {
-            // Check if term already exists
-            let _ = upsert_lexicon_term(conn, novel_id, &phrase, "corpus", None);
-            let _ = conn.execute(
-                "UPDATE novel_lexicon SET frequency = ?1 WHERE novel_id = ?2 AND term = ?3 AND category = 'corpus'",
-                params![count, novel_id, phrase],
-            );
-            extracted += 1;
+        if count < min_count || !is_indexable_term(CATEGORY_CORPUS, &phrase) {
+            continue;
         }
+
+        // 只补新词，不覆盖既有分类。
+        //
+        // 旧实现先 `upsert(category="corpus")` 再按 category='corpus' 更新频率，
+        // 于是「沈砚」这种已经由角色写入的词条会被降级成语料词，自动补全权重
+        // 从 character(90) 掉到 corpus(50)。这里用带 WHERE 的 upsert：
+        // 已存在的非 corpus 词条不会被改动，也不会被计入新增数。
+        let id = Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+        conn.execute(
+            "INSERT INTO novel_lexicon (id, novel_id, term, category, frequency, source_id, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, NULL, ?6, ?6)
+             ON CONFLICT(novel_id, term) DO UPDATE SET
+                frequency = excluded.frequency,
+                updated_at = datetime('now')
+             WHERE novel_lexicon.category = ?4",
+            params![id, novel_id, phrase, CATEGORY_CORPUS, count, now],
+        )?;
+        // INSERT 或「更新了 corpus 词条」都算一条；被 WHERE 挡掉时为 0。
+        extracted += conn.changes() as usize;
     }
 
     Ok(extracted)
