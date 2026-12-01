@@ -1,9 +1,7 @@
-use crate::bridge::tiptap;
 use crate::components::ai::polish_button::PolishButton;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
-use shared_types::Chapter;
 
 #[component]
 pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
@@ -44,18 +42,24 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
     let volumes = move || app_ctx.volumes_list.get();
 
     let on_jump_to_chapter = move |chapter_id: String| {
-        leptos::task::spawn_local(async move {
-            if let Ok(Some(ch)) = invoke_cmd("get_chapter")
-                .arg("id", chapter_id)
-                .send::<Option<Chapter>>()
-                .await
-            {
-                tiptap::set_content(&ch.content);
-                app_ctx.current_chapter.set(Some(ch));
-                app_ctx.word_count.set(tiptap::get_word_count());
-                app_ctx.save_status.set("saved".to_string());
-            }
-        });
+        // 与章节列表共用同一条切章通道：它会检查未保存修改、
+        // 在读取期间锁定编辑器、并在失败/竞态时给出提示。
+        // 旧实现自己 get_chapter + set_content，绕过了所有保护，
+        // 还会在读取失败时静默留在旧章节。
+        if let Some(header) = app_ctx
+            .chapters_map
+            .get_untracked()
+            .into_iter()
+            .find(|h| h.id == chapter_id)
+        {
+            crate::components::structure_panel::chapter_list::request_switch_chapter(
+                app_ctx, header,
+            );
+        } else {
+            app_ctx
+                .save_alert
+                .set(Some("该章节不在当前作品的章节列表中".to_string()));
+        }
     };
 
     view! {

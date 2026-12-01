@@ -30,6 +30,23 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                             // 而正文其实好端端躺在库里。
                             app_ctx.pending_editor_content.set(Some(ch.content.clone()));
                         }
+                        // 同步当前卷：以前只换章节不换卷，面包屑和
+                        // 「在哪个卷里新建章节」都会停留在旧卷。
+                        if let Some(header) = app_ctx
+                            .chapters_map
+                            .get_untracked()
+                            .into_iter()
+                            .find(|h| h.id == ch.id)
+                        {
+                            if let Some(vol) = app_ctx
+                                .volumes_list
+                                .get_untracked()
+                                .into_iter()
+                                .find(|v| v.id == header.volume_id)
+                            {
+                                app_ctx.current_volume.set(Some(vol));
+                            }
+                        }
                         app_ctx.current_chapter.set(Some(ch));
                         app_ctx.word_count.set(tiptap::get_word_count());
                         app_ctx.save_status.set("saved".to_string());

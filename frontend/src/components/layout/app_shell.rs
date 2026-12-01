@@ -376,8 +376,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                             if res.is_ok() {
                                 if let Some(text) = app_ctx.pending_conflict_text.get() {
                                     crate::bridge::tiptap::insert_at_cursor(&text);
-                                    app_ctx.save_status.set("dirty".to_string());
-                                    app_ctx.word_count.set(crate::bridge::tiptap::get_word_count());
+                                    app_ctx.mark_editor_dirty();
                                     app_ctx.pending_conflict_text.set(None);
                                 }
                             } else {
@@ -393,8 +392,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 on_force_apply=move || {
                     if let Some(text) = app_ctx.pending_conflict_text.get() {
                         crate::bridge::tiptap::insert_at_cursor(&text);
-                        app_ctx.save_status.set("dirty".to_string());
-                        app_ctx.word_count.set(crate::bridge::tiptap::get_word_count());
+                        app_ctx.mark_editor_dirty();
                         app_ctx.pending_conflict_text.set(None);
                     }
                 }
@@ -421,8 +419,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                             Ok(()) => {
                                 if let Some(text) = app_ctx.pending_conflict_text.get() {
                                     crate::bridge::tiptap::insert_at_cursor(&text);
-                                    app_ctx.save_status.set("dirty".to_string());
-                                    app_ctx.word_count.set(crate::bridge::tiptap::get_word_count());
+                                    app_ctx.mark_editor_dirty();
                                     app_ctx.pending_conflict_text.set(None);
                                 }
                             }

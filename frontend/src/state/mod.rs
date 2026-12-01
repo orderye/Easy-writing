@@ -195,4 +195,17 @@ impl AppContext {
             foreshadow_board: RwSignal::new(Vec::new()),
         }
     }
+
+    /// 标记编辑器正文已变化。
+    ///
+    /// `edit_seq` 必须和 `dirty` **一起**更新：保存完成时靠序号判断
+    /// 「保存期间是否又输入了内容」。只置 dirty 不增序号，会让保存误判为
+    /// `Saved`，把保存期间新写的文字静默丢掉。
+    pub fn mark_editor_dirty(&self) {
+        self.edit_seq.update(|n| *n += 1);
+        self.save_status.set("dirty".to_string());
+        self.word_count
+            .set(crate::bridge::tiptap::get_word_count());
+    }
+
 }

@@ -90,8 +90,7 @@ pub fn BubbleMenu(app_ctx: AppContext) -> impl IntoView {
 
     let on_adopt = move |new_text: String| {
         tiptap::replace_selection(&new_text);
-        app_ctx.save_status.set("dirty".to_string());
-        app_ctx.word_count.set(tiptap::get_word_count());
+        app_ctx.mark_editor_dirty();
     };
 
     view! {

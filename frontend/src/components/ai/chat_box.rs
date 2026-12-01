@@ -199,8 +199,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
 
                 let insert_into_editor = || {
                     tiptap::insert_at_cursor(&text_to_insert);
-                    app_ctx.save_status.set("dirty".to_string());
-                    app_ctx.word_count.set(tiptap::get_word_count());
+                    app_ctx.mark_editor_dirty();
                 };
 
                 match conflict_check {

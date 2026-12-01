@@ -102,7 +102,14 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                     .send::<Chapter>()
                     .await
                 {
-                    tiptap::set_content(&reverted_ch.content);
+                    // 回退命令已经把内容写进数据库；这里只负责装回编辑器。
+                    // 若编辑器尚未挂载，必须记 pending，否则用户会看到空白，
+                    // 而正文其实已经回退成功。
+                    if !tiptap::set_content(&reverted_ch.content) {
+                        app_ctx
+                            .pending_editor_content
+                            .set(Some(reverted_ch.content.clone()));
+                    }
                     app_ctx.current_chapter.set(Some(reverted_ch));
                     app_ctx.word_count.set(tiptap::get_word_count());
                     app_ctx.save_status.set("saved".to_string());

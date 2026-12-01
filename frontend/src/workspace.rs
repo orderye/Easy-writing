@@ -19,12 +19,24 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
     let novel_id = novel.id.clone();
     app_ctx.current_novel.set(Some(novel));
 
-    // 载入卷
-    let mut vols = invoke_cmd("list_volumes")
+    // 载入卷。
+    //
+    // 关键：读取失败不能退化成「空作品」。旧实现用 unwrap_or_default，
+    // 一次瞬时 IPC/DB 失败就会走下面的 ensure_content，自动创建
+    // 「第一卷：起势 / 第一章：初现端倪」——用户的作品里凭空多出内容。
+    let mut vols = match invoke_cmd("list_volumes")
         .arg("novel_id", novel_id.clone())
         .send::<Vec<Volume>>()
         .await
-        .unwrap_or_default();
+    {
+        Ok(v) => v,
+        Err(err) => {
+            app_ctx.save_alert.set(Some(format!(
+                "读取卷列表失败，已停止加载以避免误建空卷：{err}"
+            )));
+            return;
+        }
+    };
 
     if vols.is_empty() && ensure_content {
         if let Ok(new_vol) = invoke_cmd("create_volume")
@@ -57,12 +69,20 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
     app_ctx.volumes_list.set(vols);
     app_ctx.current_volume.set(Some(first_vol));
 
-    // 载入该卷的章节
-    let mut chs = invoke_cmd("list_chapter_headers")
+    // 载入该卷的章节。读取失败同样不能当成「空卷」去自动建章。
+    let mut chs = match invoke_cmd("list_chapter_headers")
         .arg("volume_id", vol_id.clone())
         .send::<Vec<ChapterHeader>>()
         .await
-        .unwrap_or_default();
+    {
+        Ok(v) => v,
+        Err(err) => {
+            app_ctx.save_alert.set(Some(format!(
+                "读取章节列表失败，已停止加载以避免误建空章：{err}"
+            )));
+            return;
+        }
+    };
 
     if chs.is_empty() && ensure_content {
         if let Ok(new_ch) = invoke_cmd("create_chapter")
@@ -114,18 +134,30 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
     app_ctx.chapters_map.set(chs);
 
     // 载入第一章正文
-    if let Ok(Some(full_ch)) = invoke_cmd("get_chapter")
+    match invoke_cmd("get_chapter")
         .arg("id", first_header.id)
         .send::<Option<Chapter>>()
         .await
     {
-        if !crate::bridge::tiptap::set_content(&full_ch.content) {
-            app_ctx.pending_editor_content.set(Some(full_ch.content.clone()));
+        Ok(Some(full_ch)) => {
+            if !crate::bridge::tiptap::set_content(&full_ch.content) {
+                app_ctx.pending_editor_content.set(Some(full_ch.content.clone()));
+            }
+            crate::bridge::tiptap::set_editable(true);
+            app_ctx.word_count.set(full_ch.word_count as u32);
+            app_ctx.save_status.set("saved".to_string());
+            app_ctx.current_chapter.set(Some(full_ch));
         }
-        crate::bridge::tiptap::set_editable(true);
-        app_ctx.word_count.set(full_ch.word_count as u32);
-        app_ctx.save_status.set("saved".to_string());
-        app_ctx.current_chapter.set(Some(full_ch));
+        Ok(None) => {
+            app_ctx
+                .save_alert
+                .set(Some("目标章节不存在或已被删除".to_string()));
+        }
+        Err(err) => {
+            app_ctx
+                .save_alert
+                .set(Some(format!("读取章节正文失败：{err}")));
+        }
     }
 }
 

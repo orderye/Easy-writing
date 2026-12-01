@@ -162,7 +162,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
     let on_insert = move |a: AssetInfo| {
         let canonical_src = format!("asset://local/{}", a.rel_path);
         crate::bridge::tiptap::insert_image(&canonical_src, &a.name);
-        app_ctx.save_status.set("dirty".to_string());
+        app_ctx.mark_editor_dirty();
         status.set(format!("✓ 已把「{}」插入光标处", a.name));
     };
 

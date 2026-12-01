@@ -31,12 +31,29 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
         return save_state::SaveOutcome::Saved;
     };
 
-    let seq_at_save = app_ctx.edit_seq.get_untracked();
-    app_ctx.save_status.set("saving".to_string());
+    // 编辑器尚未挂载时，桥接的 get_content_* 会返回 "{}"/""/0。
+    // 此时保存会把整章正文覆盖成空文档 —— 这是不可恢复的数据丢失。
+    if !app_ctx.is_editor_mounted.get_untracked() {
+        app_ctx.save_alert.set(Some(
+            "编辑器尚未就绪，已阻止保存以免覆盖正文。请等编辑器加载完成后再试。".to_string(),
+        ));
+        return save_state::SaveOutcome::Failed;
+    }
 
     let content_json = tiptap::get_content_json();
     let content_plain = tiptap::get_content_plain();
     let word_count = tiptap::get_word_count() as i32;
+
+    // 双保险：章节原本有正文，但桥接读到空文档，拒绝覆盖。
+    if content_json.trim() == "{}" && content_plain.is_empty() && !chapter.content_plain.is_empty() {
+        app_ctx.save_alert.set(Some(
+            "编辑器未读到正文（可能尚未挂载），已阻止本次保存以免清空章节。".to_string(),
+        ));
+        return save_state::SaveOutcome::Failed;
+    }
+
+    let seq_at_save = app_ctx.edit_seq.get_untracked();
+    app_ctx.save_status.set("saving".to_string());
 
     chapter.content = content_json.clone();
     chapter.content_plain = content_plain.clone();
@@ -58,6 +75,14 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
 
     // 保存成功后刷新「今日字数」（任务书 T11）并提交当前章节状态
     if succeeded {
+        // 右栏章节列表的字数来自 chapters_map；只更新 current_chapter 会让侧栏
+        // 一直显示旧字数，直到重新加载作品。
+        let chapter_id = chapter.id.clone();
+        let mut map = app_ctx.chapters_map.get_untracked();
+        if let Some(header) = map.iter_mut().find(|h| h.id == chapter_id) {
+            header.word_count = word_count;
+        }
+        app_ctx.chapters_map.set(map);
         app_ctx.current_chapter.set(Some(chapter));
         app_ctx.word_count.set(word_count as u32);
         if let Some(novel) = app_ctx.current_novel.get_untracked() {

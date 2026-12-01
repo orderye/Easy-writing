@@ -29,7 +29,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
             move |rel_path, name| {
                 let canonical_src = format!("asset://local/{}", rel_path);
                 tiptap::insert_image(&canonical_src, &name);
-                app_ctx.save_status.set("dirty".to_string());
+                app_ctx.mark_editor_dirty();
                 upload_msg.set("✓ 图片已插入".to_string());
                 is_uploading.set(false);
             },

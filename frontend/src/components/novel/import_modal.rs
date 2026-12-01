@@ -209,9 +209,11 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                     {
                         app_ctx.chapters_map.set(chaps.clone());
                         if let Some(first) = chaps.first() {
-                            crate::components::structure_panel::chapter_list::do_switch_chapter(
+                            // 走统一的切章通道：导入前若当前章节有未保存修改，
+                            // 必须先让用户保存/放弃，不能直接覆盖编辑器。
+                            crate::components::structure_panel::chapter_list::request_switch_chapter(
                                 app_ctx,
-                                first.id.clone(),
+                                first.clone(),
                             );
                         }
                     }

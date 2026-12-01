@@ -18,15 +18,11 @@ pub fn EditorWrapper(app_ctx: AppContext) -> impl IntoView {
                 .unwrap_or_else(|| "{}".to_string());
 
             let on_update = {
-                let save_status = app_ctx.save_status;
-                let word_count = app_ctx.word_count;
-                let edit_seq = app_ctx.edit_seq;
+                let app_ctx = app_ctx;
                 Closure::wrap(Box::new(move || {
-                    // 先自增再置 dirty：保存完成时会比对这个序号，
-                    // 序号变了说明保存期间用户又改了内容，不能标记为已保存。
-                    edit_seq.update(|n| *n += 1);
-                    save_status.set("dirty".to_string());
-                    word_count.set(tiptap::get_word_count());
+                    // 唯一入口：自增 edit_seq、置 dirty、刷新字数。
+                    // 保存完成时会比对序号，判断保存期间是否又有输入。
+                    app_ctx.mark_editor_dirty();
                 }) as Box<dyn FnMut()>)
             };
 
