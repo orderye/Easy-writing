@@ -118,6 +118,40 @@ test('两种提炼模式共用同一套候选解析与入库', () => {
   assert.equal(insertCount, 1, '入库逻辑只能有一份，避免两条路径结构漂移');
 });
 
+test('提炼返回值只有一份结构：前端不得再本地重定义', () => {
+  const chapterNav = fs.readFileSync(
+    path.join(repoRoot, 'frontend/src/components/editor/chapter_nav.rs'),
+    'utf8',
+  );
+  // 命令实际返回 ExtractionOutcome；按 Vec 反序列化会永久失败且被 if let 吞掉。
+  assert.ok(
+    chapterNav.includes('send::<shared_types::ExtractionOutcome>()'),
+    'chapter_nav 必须按 ExtractionOutcome 解析返回值',
+  );
+  const triggerBlock = chapterNav.slice(
+    chapterNav.indexOf('trigger_chapter_extract'),
+    chapterNav.indexOf('trigger_chapter_extract') + 900,
+  );
+  assert.ok(
+    !triggerBlock.includes('Vec<shared_types::ExtractionCandidate>'),
+    'chapter_nav 的提炼调用仍在按 Vec<ExtractionCandidate> 解析，会静默失败',
+  );
+  // 结构定义在 shared-types，前端只 import，不重抄。
+  assert.ok(
+    shared.includes('pub struct ExtractionOutcome'),
+    'ExtractionOutcome 必须在 shared-types 中定义',
+  );
+  assert.ok(
+    !modal.includes('pub struct ExtractionOutcome'),
+    '审核面板不得再本地定义 ExtractionOutcome',
+  );
+  assert.ok(
+    !modal.includes('fn failure_hint'),
+    '失败提示必须复用后端的 summarize()，不得前端另写一套',
+  );
+  assert.ok(modal.includes('outcome.summarize()'), '审核面板应调用 summarize()');
+});
+
 test('疑似同人判定是「提示」而不是自动合并', () => {
   assert.ok(
     engine.includes('只用于提示，不用于自动合并'),

@@ -92,13 +92,27 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
             app_ctx.is_extract_modal_open.set(true);
             app_ctx.is_extracting.set(true);
             leptos::task::spawn_local(async move {
-                if let Ok(candidates) = invoke_cmd("trigger_chapter_extract")
+                // 命令返回 ExtractionOutcome，不是 Vec<ExtractionCandidate>。
+                // 旧写法按 Vec 反序列化必然失败，而且 if let Ok 把错误吞掉，
+                // 表现为「点了提炼但候选永远不刷新、失败也看不见」。
+                match invoke_cmd("trigger_chapter_extract")
                     .arg("novel_id", nid)
                     .arg("chapter_id", cid)
-                    .send::<Vec<shared_types::ExtractionCandidate>>()
+                    .send::<shared_types::ExtractionOutcome>()
                     .await
                 {
-                    app_ctx.extraction_candidates.set(candidates);
+                    Ok(outcome) => {
+                        let failure = outcome.summarize();
+                        app_ctx.extraction_candidates.set(outcome.candidates);
+                        if let Some(msg) = failure {
+                            app_ctx.save_alert.set(Some(msg));
+                        }
+                    }
+                    Err(err) => {
+                        app_ctx
+                            .save_alert
+                            .set(Some(format!("提炼请求失败：{err}")));
+                    }
                 }
                 app_ctx.is_extracting.set(false);
             });

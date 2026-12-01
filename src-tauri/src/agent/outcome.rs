@@ -15,116 +15,10 @@
 //! 鉴权失败要去改 Key，限流要等一会，格式异常可以重试，
 //! 而「确实没有新设定」根本不是错误。
 
-/// 稳定的错误类别。前端据此决定提示文案与是否提供「重试」。
-///
-/// `code` 会随 IPC 传给前端，取值一旦发布就不要再改语义。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ExtractionFailureKind {
-    /// 网络层失败：连不上、DNS、TLS。
-    Network,
-    /// 鉴权 / 授权失败（401 / 403）。**必须提示用户检查 API Key。**
-    Auth,
-    /// 限流（429 / 5xx 过载）。
-    RateLimited,
-    /// 请求超时。
-    Timeout,
-    /// 模型返回了无法解析为候选的内容（闲聊、截断 JSON、格式漂移）。
-    MalformedOutput,
-    /// 数据库写入 / 去重查询失败。
-    Database,
-    /// 用户主动取消。
-    Cancelled,
-    /// 内部状态不一致等其它问题。
-    Internal,
-}
-
-impl ExtractionFailureKind {
-    /// 面向作者的一句话说明：**告诉他该做什么**，而不是复述错误。
-    pub fn user_hint(&self) -> &'static str {
-        match self {
-            ExtractionFailureKind::Network => "无法连接模型服务，请检查网络或代理设置。",
-            ExtractionFailureKind::Auth => "模型服务拒绝了本次请求，请检查 API Key 是否正确、是否已过期或欠费。",
-            ExtractionFailureKind::RateLimited => "模型服务当前限流，请稍后重试。",
-            ExtractionFailureKind::Timeout => "模型响应超时，请稍后重试，或换用更快的模型。",
-            ExtractionFailureKind::MalformedOutput => "模型返回的内容无法解析，重试通常可以解决。",
-            ExtractionFailureKind::Database => "写入本地设定库失败，请检查磁盘空间。",
-            ExtractionFailureKind::Cancelled => "本次提炼已被取消。",
-            ExtractionFailureKind::Internal => "提炼过程出现内部问题，请重启应用后重试。",
-        }
-    }
-
-    /// 是否值得自动重试。
-    pub fn is_retryable(&self) -> bool {
-        matches!(
-            self,
-            ExtractionFailureKind::Network
-                | ExtractionFailureKind::RateLimited
-                | ExtractionFailureKind::Timeout
-                | ExtractionFailureKind::MalformedOutput
-        )
-    }
-}
-
-/// 单个 Agent 的失败记录。**不携带正文、API Key 或厂商原始响应体。**
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct AgentFailure {
-    pub agent: String,
-    pub kind: ExtractionFailureKind,
-    /// 已脱敏、可直接展示的简短原因。
-    pub reason: String,
-}
-
-/// 一次提炼的完整结果。
-///
-/// 关键设计：**「没有提炼到东西」和「提炼失败」必须是两种不同的结果。**
-/// 旧实现把两者都表达成 `Ok(vec![])`，这是本次修复的核心。
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct ExtractionOutcome {
-    pub candidates: Vec<shared_types::ExtractionCandidate>,
-    /// 成功产出的候选数。
-    pub succeeded_agents: usize,
-    /// 失败的 Agent 明细（已脱敏）。
-    pub failures: Vec<AgentFailure>,
-    /// 本次正文指纹未变、跳过了模型调用。
-    pub skipped_fingerprint_match: bool,
-    /// 全员成功（含入库）。
-    pub all_succeeded: bool,
-}
-
-impl ExtractionOutcome {
-    /// 是否应当以「失败」而不是「成功但没有结果」呈现给作者。
-    pub fn is_failure(&self) -> bool {
-        !self.all_succeeded
-    }
-
-    /// 合并多条失败记录为一句面向作者的提示。
-    pub fn summarize(&self) -> Option<String> {
-        if self.failures.is_empty() {
-            return None;
-        }
-        let auth = self
-            .failures
-            .iter()
-            .any(|f| f.kind == ExtractionFailureKind::Auth);
-        if auth {
-            return Some(format!(
-                "{} / {} 个 Agent 因鉴权失败未完成。{}",
-                self.succeeded_agents,
-                self.succeeded_agents + self.failures.len(),
-                ExtractionFailureKind::Auth.user_hint()
-            ));
-        }
-        let kinds: Vec<&str> = self.failures.iter().map(|f| f.agent.as_str()).collect();
-        Some(format!(
-            "{} / {} 个 Agent 未完成（{}）。最可能的原因：{}",
-            self.succeeded_agents,
-            self.succeeded_agents + self.failures.len(),
-            kinds.join("、"),
-            self.failures[0].kind.user_hint()
-        ))
-    }
-}
+// 结果类型定义在 `shared-types`，前端与后端消费同一份结构。
+// 这里只保留 re-export 与纯后端逻辑（错误文本归类、脱敏），
+// 避免前后端各写一份「看起来一样」的本地结构后再次走样。
+pub use shared_types::{AgentFailure, ExtractionFailureKind, ExtractionOutcome};
 
 /// 把一条错误文本归类。
 ///
@@ -327,6 +221,28 @@ mod tests {
         };
         assert!(!outcome.is_failure());
         assert!(outcome.summarize().is_none());
+    }
+
+    #[test]
+    fn serialized_outcome_keeps_the_contract_frontend_expects() {
+        // 前后端共用 shared-types 后，IPC 的返回形状必须仍能区分
+        // 「无新设定」与「失败」，且 kind 是稳定的 snake_case。
+        let outcome = ExtractionOutcome {
+            candidates: vec![],
+            succeeded_agents: 0,
+            failures: vec![AgentFailure {
+                agent: "角色 Agent".into(),
+                kind: ExtractionFailureKind::Auth,
+                reason: "模型服务返回 HTTP 401".into(),
+            }],
+            skipped_fingerprint_match: false,
+            all_succeeded: false,
+        };
+        let value = serde_json::to_value(&outcome).unwrap();
+        assert!(value.get("candidates").is_some());
+        assert!(value.get("failures").is_some());
+        assert!(value.get("all_succeeded").is_some());
+        assert_eq!(value["failures"][0]["kind"], "auth");
     }
 
     #[test]

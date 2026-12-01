@@ -1,50 +1,7 @@
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
-use serde::{Deserialize, Serialize};
-use shared_types::{Character, ExtractionCandidate};
-
-/// 后端返回的单条 Agent 失败记录（已脱敏，不含正文与密钥）。
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct AgentFailure {
-    pub agent: String,
-    pub kind: String,
-    pub reason: String,
-}
-
-/// 一次提炼的完整结果。
-///
-/// 关键点：`all_succeeded` 与 `failures` 让前端能区分
-/// 「本章确实没有新设定」和「提炼失败」—— 后者必须提示作者，
-/// 否则 Key 失效会被静默成「模型认为本章无新内容」。
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ExtractionOutcome {
-    pub candidates: Vec<ExtractionCandidate>,
-    pub succeeded_agents: usize,
-    pub failures: Vec<AgentFailure>,
-    pub skipped_fingerprint_match: bool,
-    pub all_succeeded: bool,
-}
-
-fn failure_hint(outcome: &ExtractionOutcome) -> Option<String> {
-    if outcome.failures.is_empty() {
-        return None;
-    }
-    let is_auth = outcome.failures.iter().any(|f| f.kind == "auth");
-    if is_auth {
-        return Some(
-            "模型服务拒绝了本次请求，请检查 API Key 是否正确、是否已过期或欠费。".to_string(),
-        );
-    }
-    let agents: Vec<&str> = outcome.failures.iter().map(|f| f.agent.as_str()).collect();
-    Some(format!(
-        "{} / {} 个 Agent 未完成（{}）。详情：{}",
-        outcome.succeeded_agents,
-        outcome.succeeded_agents + outcome.failures.len(),
-        agents.join("、"),
-        outcome.failures[0].reason
-    ))
-}
+use shared_types::{Character, ExtractionCandidate, ExtractionOutcome};
 
 #[component]
 pub fn ExtractionModal(
@@ -146,7 +103,7 @@ pub fn ExtractionModal(
                     .await
                 {
                     Ok(outcome) => {
-                        if let Some(msg) = failure_hint(&outcome) {
+                        if let Some(msg) = outcome.summarize() {
                             // 提炼失败必须让作者看见 —— 静默成「无新设定」
                             // 会让配置错误永久无法被发现。
                             failure_message.set(Some(msg));
