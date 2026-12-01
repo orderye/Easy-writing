@@ -145,3 +145,67 @@
 | 目录搬迁 | 不解决任何语义分叉 |
 
 **状态**：记录，不做。
+---
+
+## ADR-010 设置键以 `shared-types` 常量为唯一来源
+
+**背景**：同一批 `app_setting` 键在前后端各写字符串，拼错只会在运行时
+静默回落到默认值。恢复白名单也只列了 3 个键，其余本机偏好会被远端覆盖。
+
+**决策**：`shared-types/src/settings_keys.rs` 定义全部键与 `ALL_KEYS`；
+前后端只引用常量；`LOCAL_ONLY_KEYS = ALL_KEYS`，恢复时保留全部本机设置。
+`settings_keys_guard` 扫描源码：前端不得出现裸键，后端出现的键必须已登记。
+
+**状态**：已采纳。
+
+---
+
+## ADR-011 保存状态用枚举，不用字符串
+
+**决策**：`frontend/src/save_state.rs::SaveStatus` 取代
+`"saved" / "dirty" / "saving" / "error"`。所有比较走 `is_saved()` /
+`is_dirty()` 或枚举匹配。
+
+**理由**：状态字符串拼错不会编译失败，切章保护会静默失效。
+
+**状态**：已采纳。
+
+---
+
+## ADR-012 备份清单 v3 纳入用户模板/AI 对话/统计，并兼容 v2
+
+**决策**：`MANIFEST_VERSION=3`，`COUNTED_TABLES` 增加
+`prompt_template` / `chat_session` / `chat_message` /
+`chapter_conflict_ignore` / `daily_stat`。
+`COUNTED_SINCE_V3` 中的表在 v1/v2 清单缺键时只记 note，不阻断恢复；
+v3 清单缺键仍是 fatal。
+
+**拒绝方案**：直接把新表加进 v2 白名单 —— 会让历史备份因缺键无法恢复。
+
+**状态**：已采纳。
+
+---
+
+## ADR-013 大纲直接读中央 `volumes_list` / `chapters_map`
+
+**背景**：大纲为每卷/每章各建一个 `RwSignal` 快照，`keyed For` 不重建子项，
+Structure 修改后旧快照会把新值覆盖回去。
+
+**决策**：大纲的输入直接读写中央信号；修改当前章摘要时同时写
+`current_chapter`，触发 Structure 的同步 Effect。`PolishButton` 改为
+`content: Signal` + `on_adopt` 回调，调用方负责写回自己的状态。
+
+**状态**：已采纳。
+
+---
+
+## ADR-014 所有弹层走 `ModalShell`，资产路径用共享 fixture 对齐
+
+**决策**：
+- 24 个弹层统一使用 `components/common/modal.rs::ModalShell`：遮罩、Esc、
+  点击遮罩、`role=dialog`、点卡片不关闭。
+- 资产路径规范化保留 JS（桥接）与 Rust inline_js 两份实现（跨语言无法共享
+  代码），但共用 `tests/fixtures/asset_paths.json`；两边测试读同一份契约。
+  Tiptap 桥的 `normalize_asset_url` 委托 `js/src/asset-path.js`，不再自己一套。
+
+**状态**：已采纳。

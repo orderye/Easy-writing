@@ -21,14 +21,14 @@
 | 4 | 软删除级联 / 恢复 | `db/trash.rs`、`db/volume.rs`、`db/chapter.rs`、`db/novel.rs`、`asset.rs` | 删除卷连带删章；恢复卷会恢复该卷**全部**章（含此前单独删除的）；恢复章会无条件复活其卷 | 中高：回收站语义不精确，可能复活用户不想要的内容 | B5 | 已完成 `08d01b8` |
 | 5 | 多语句写入原子性 | `db/volume.rs::reorder_volumes`、`db/chapter.rs::reorder_chapters`、`delete_volume`、`trash::restore_*` | 循环逐条 UPDATE、无事务；中途失败留下半套顺序/级联 | 中高：排序与级联可半完成 | B5 | 已完成 `08d01b8` |
 | 6 | 备份完整性表清单 | `sync/manifest.rs::COUNTED_TABLES`、`migrations/*.sql`、`Docs/实施计划 §五` | 三处各自维护；新增表不更新 COUNTED_TABLES 不会被任何检查发现 | 中：备份校验静默漏表 | B4 | 已完成 `196e93f` |
-| 7 | 应用设置键与默认值 | `frontend/src/app.rs`、`app_shell.rs`、`pref_tab.rs`、`config/app_settings.rs`、后端各模块常量 | 同一键在前后端各写字符串；默认值 16 / 1.8 / 30 在多处重复；拼错只会在运行时静默回落 | 中：设置失效难定位 | 待确认 | 需决定是否统一常量并加跨语言检查 |
+| 7 | 应用设置键与默认值 | `frontend/src/app.rs`、`app_shell.rs`、`pref_tab.rs`、`config/app_settings.rs`、后端各模块常量 | 同一键在前后端各写字符串；默认值 16 / 1.8 / 30 在多处重复；拼错只会在运行时静默回落 | 中：设置失效难定位 | B8 | 已完成：`settings_keys` 常量 + 跨语言扫描 |
 | 8 | IPC 契约护栏 | `tests/ipc_argcase.rs`（硬编码 122 + 8 个 COMMAND_SOURCES）、`tests/command_key_sweep.rs`（手写列表） | 新增命令模块不在文件清单内就完全不校验；命令数常量每次改都要改测试 | 中：契约护栏可能漏覆盖 | B4 | 已完成 `196e93f`（命令注册双向检查） |
 | 9 | `normalize_title` | `import/common.rs`（压缩空白、保留大小写）、`agent/extraction.rs`（去空格 + 小写） | 同名函数两种语义，未来极易误用 | 中：去重/导入匹配可能用错口径 | B2 | 已完成 `f191039`（改名 normalize_title_key） |
 | 10 | 别名 JSON 解析 | `setting_view.rs::parse_aliases`、`agent/extraction.rs`、`db/lexicon.rs`、`commands/mod.rs` | 三处直接 `serde_json::from_str::<Vec<String>>`，容错一致但入口分散 | 低中：格式变化要改多处 | B2 | 已完成 `f191039` |
 | 11 | 词库扫描的类别/计数 | `db/lexicon.rs::scan_and_extract_corpus_terms` | 已分类词条会被 `upsert(category="corpus")` 降级；插入失败仍计入 `extracted` | 中：人工/角色词条权重被覆盖、计数虚高 | B2 | 已完成 `f191039` |
-| 12 | 保存状态字符串 | `save_state.rs`、`save_button.rs`、`app_shell.rs`、`status_bar.rs` | `"saved"/"dirty"/"saving"/"error"` 散落；拼错不会编译失败 | 中：状态机误判可阻断切章 | 待确认 | 本轮已加 mark_editor_dirty，但未改字符串状态机 |
-| 13 | 前端模态关闭行为 | 6 个 modal 各自处理遮罩/Escape/焦点 | 行为不一致，新增弹窗要重复实现 | 低中：UX 不一致 | 记录不做 | 暂缓 |
-| 14 | 资产路径安全 | `frontend/src/bridge/asset.rs`、`export/assets.rs`、`asset.rs` | JS/Rust/导出各自白名单，语义相近但无法共享代码；已有专项测试 | 中：越界读取 | 记录不做 | 暂缓 |
+| 12 | 保存状态字符串 | `save_state.rs`、`save_button.rs`、`app_shell.rs`、`status_bar.rs` | `"saved"/"dirty"/"saving"/"error"` 散落；拼错不会编译失败 | 中：状态机误判可阻断切章 | B9 | 已完成：`SaveStatus` 枚举 |
+| 13 | 前端模态关闭行为 | 6 个 modal 各自处理遮罩/Escape/焦点 | 行为不一致，新增弹窗要重复实现 | 低中：UX 不一致 | B12 | 已完成：24 个弹层统一 `ModalShell` |
+| 14 | 资产路径安全 | `frontend/src/bridge/asset.rs`、`export/assets.rs`、`asset.rs` | JS/Rust/导出各自白名单，语义相近但无法共享代码；已有专项测试 | 中：越界读取 | B12 | 已完成：共享 fixture 跨语言对齐 |
 | 15 | 命令层样板 | `commands/*.rs` 约 100 处 `pool.get().map_err(...)` | 仅是样板，不是语义分叉；错误串丢失上下文 | 低：收益小于改动面 | 记录不做 | 暂缓 |
 
 > 额外发现并已修复的前端数据安全问题（不在原评分表内）：

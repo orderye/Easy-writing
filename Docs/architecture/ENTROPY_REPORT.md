@@ -90,16 +90,24 @@
 
 ## 六、待确认 / 记录不做
 
-| 项 | 原因 | 建议 |
-|---|---|---|
-| 应用设置键统一 + 跨语言校验 | 当前键名散落，但未出现实际漂移 | 需要决定是否引入 `SettingsKey` 常量与生成式检查 |
-| 保存状态 `String` → 枚举 | 本轮已加统一入口，但状态字符串仍散落 | 与前端状态机重构一起做 |
-| 备份清单把 `prompt_template`/聊天/`daily_stat` 纳入计数 | 会让缺键的旧清单变成致命错误 | 需要清单版本升级与兼容策略 |
-| 设置恢复保留白名单只含 theme/左右栏 | 恢复会重置 `daily_goal`、`auto_extract` 等本机偏好 | 需要产品确认哪些设置属于「本机」 |
-| 前端 24 个模态抽公共组件 | 只重复、未走样 | 单独 UI 重构，不混入本轮 |
-| Outline 与 Structure 的章节元数据双份信号 | 已发现潜在覆盖，但改动面大 | 单独做 SSOT 重构 |
+原「待确认」六项已在第二轮全部处理，见下一节。当前仅剩命令层样板
+（`pool.get().map_err`）按「收益低于改动面」记录不做。
 
-## 七、验证记录
+## 七、第二轮收口（剩余 6 项）
+
+| 项 | 处理 | 机器检查 |
+|---|---|---|
+| 设置键常量 + 跨语言校验 | `shared-types/src/settings_keys.rs` 定义全部键；前后端引用常量；`settings_keys_guard` 扫描裸字符串 | `settings_keys_guard`（前端裸键、后端未登记键、重复键） |
+| 保存状态 String → 枚举 | `frontend/src/save_state.rs::SaveStatus`；状态栏/按钮/切章/自动保存全部匹配枚举 | wasm 编译 + `save_state` 单测 |
+| 备份清单纳入模板/聊天/统计 | `MANIFEST_VERSION=3`；`COUNTED_TABLES` +5 表；v1/v2 缺键只记 note，v3 缺键 fatal | `backup_integrity` 新增 3 例 |
+| 恢复保留本机设置 | `LOCAL_ONLY_KEYS = ALL_KEYS`；恢复查询用参数化白名单 | `restore_safety::all_local_settings_are_preserved...` |
+| Outline / Structure 双份信号 | 大纲直接读 `volumes_list` / `chapters_map`；编辑同步 `current_chapter`；`PolishButton` 改为 `Signal + on_adopt` | `tests/frontend/outline_ssot.test.js` |
+| 24 个弹层 + 资产路径 | 全部改用 `ModalShell`（Esc/遮罩/aria）；Tiptap 资产规范化委托 `js/src/asset-path.js`，与 Rust inline_js 共用 fixture | `modal_shell.test.js`、`asset_path_parity.test.js` |
+
+> 24 个弹层统计口径：源码中 24 处 `fixed inset-0` 根节点，迁移后只剩
+> `components/common/modal.rs` 一处；业务文件均使用 `<ModalShell>`。
+
+## 八、验证记录
 
 - `pnpm test:frontend`：89/89
 - `pnpm test:scripts`：31/31

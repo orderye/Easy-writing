@@ -15,6 +15,8 @@
 | 读历史 HTML 正文 | `js/src/content-codec.js::decode_editor_content` + `js/src/tiptap-bridge.js` | JSON 解析失败按 HTML 交给 Tiptap，下次保存自然迁移 |
 | 替换正文文本节点 | `src-tauri/src/replace.rs::replace_in_chapter` | 只在 JSON 文本节点上改，保留 marks/图片；字数复用 `text_metrics` |
 | 导出正文 | `src-tauri/src/export/doc.rs::parse_chapter` + `txt/docx/epub` | 禁止在导出器里自己数字数 |
+| 弹层外壳 | `frontend/src/components/common/modal.rs::ModalShell` | 统一遮罩、Esc、点击遮罩、`role=dialog`；业务弹层不得再写 `fixed inset-0` |
+| 资产路径规范化 | `js/src/asset-path.js` + `frontend/src/bridge/asset.rs` inline_js | 两份实现共用 `tests/fixtures/asset_paths.json`，跨语言测试保证一致 |
 
 **检查**：`src-tauri/tests/architecture_guards.rs`（第二套字数算法会红）、`import_content_format.rs`、`tests/frontend/editor_content_compat.test.js`。
 
@@ -82,8 +84,8 @@
 
 | 需求 | 现状 | 注意 |
 |---|---|---|
-| 读写 `app_setting` | `db/app_setting.rs`；前端 `components/config/app_settings.rs` | 键名仍是字符串字面量（本轮记录未改）。新增键时前后端必须同名，并在本表登记 |
-| 本地设置恢复保留 | `sync/restore.rs::PRESERVED_SETTING_KEYS` | 新增「只应保留在本机」的设置必须加进去 |
+| 读写 `app_setting` | `shared-types/src/settings_keys.rs` 的键常量；`db/app_setting.rs`；前端 `components/config/app_settings.rs` | 前后端统一用常量。新增键必须加入 `ALL_KEYS`，护栏 `settings_keys_guard` 会扫描裸字符串 |
+| 本地设置恢复保留 | `sync/restore.rs` + `settings_keys::LOCAL_ONLY_KEYS` | 所有 `app_setting` 都属于本机偏好，远端恢复后保留本机值 |
 | 凭据缺失 | `src-tauri/src/keys.rs`，错误码 `KEY_MISSING:` | 调用 AI / WebDAV 前预检；不要新写自由文本错误 |
 
 > 设置键收敛是**待确认项**（见任务池 #7）：需要决定是否统一常量 + 跨语言校验。

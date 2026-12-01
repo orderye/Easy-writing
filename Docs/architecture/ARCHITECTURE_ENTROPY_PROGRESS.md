@@ -8,9 +8,9 @@
 
 | 检查 | 结果 | 备注 |
 |---|---|---|
-| `pnpm test:frontend` | 79/79 通过 | 2026-12-01 本地 |
+| `pnpm test:frontend` | 97/97 通过 | 2026-12-01 本地 |
 | `pnpm test:scripts` | 31/31 通过 | 同上 |
-| `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types` | 47 个测试 binary 全绿 | 用 `/tmp/ew-target` 绕开外置卷 I/O 挂起 |
+| `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types` | 48 个测试 binary 全绿 | 用 `/tmp/ew-target` 绕开外置卷 I/O 挂起 |
 | `cargo clippy --workspace --all-targets -- -D warnings` | 通过 | `CARGO_TARGET_DIR=/tmp/ew-target` |
 | `cargo check --target wasm32-unknown-unknown -p easy-writing-frontend` | 通过 | CI 同类门禁 |
 
@@ -25,6 +25,11 @@
 | B5 | 多语句事务化 + 回收站恢复边界 | `08d01b8` | transaction_atomicity 6、novel_trash 8 | 已完成 |
 | B6 | 前端保存/切章/工作区加载数据安全 | `2bef914` | frontend 88（含 data_safety_contract） | 已完成 |
 | B7 | 独立审查 + 全量验证 + 实现地图 + Agent 实测 | `7d6c41e` + 本文档 | 见 ENTROPY_REPORT §七 | 已完成 |
+| B8 | 设置键常量 + 跨语言校验 | 本轮收口 | `settings_keys_guard` 3 | 已完成 |
+| B9 | 保存状态 String → 枚举 | 本轮收口 | wasm 编译 + `save_state` 单测 | 已完成 |
+| B10 | 备份清单 v3（模板/聊天/冲突/统计） | 本轮收口 | `backup_integrity` 40 | 已完成 |
+| B11 | 恢复保留全部本机设置 | 本轮收口 | `restore_safety` 新增用例 | 已完成 |
+| B12 | Outline/Structure SSOT + 24 弹层 + 资产路径对齐 | 本轮收口 | `outline_ssot` / `modal_shell` / `asset_path_parity` | 已完成 |
 
 ## 摸底记录
 
