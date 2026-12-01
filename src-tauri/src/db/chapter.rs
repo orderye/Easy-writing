@@ -300,13 +300,16 @@ pub fn move_chapter_to_volume(    conn: &Connection,
 }
 
 pub fn reorder_chapters(conn: &Connection, chapter_ids: &[String]) -> Result<()> {
-    for (idx, id) in chapter_ids.iter().enumerate() {
-        conn.execute(
-            "UPDATE chapter SET sort_order = ?1 WHERE id = ?2",
-            params![idx as i32, id],
-        )?;
-    }
-    Ok(())
+    // 同 reorder_volumes：逐条 UPDATE 必须原子，失败时保持原顺序。
+    crate::db::setting_tx::with_savepoint(conn, "sp_reorder_chapters", || {
+        for (idx, id) in chapter_ids.iter().enumerate() {
+            conn.execute(
+                "UPDATE chapter SET sort_order = ?1 WHERE id = ?2",
+                params![idx as i32, id],
+            )?;
+        }
+        Ok(())
+    })
 }
 
 pub fn delete_chapter(conn: &Connection, id: &str) -> Result<()> {

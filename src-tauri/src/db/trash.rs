@@ -39,19 +39,24 @@ pub fn list_deleted_novels(conn: &Connection) -> Result<Vec<TrashItem>> {
 /// 若只标记 novel，恢复后各卷章的 deleted_at 仍是旧值，会出现「作品回来了但里面空了」
 /// 或「卷还留在别的作品的回收站里」这类不一致。
 pub fn soft_delete_novel(conn: &Connection, novel_id: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE novel SET deleted_at = datetime('now') WHERE id = ?1",
-        params![novel_id],
-    )?;
-    conn.execute(
-        "UPDATE volume SET deleted_at = datetime('now') WHERE novel_id = ?1 AND deleted_at IS NULL",
-        params![novel_id],
-    )?;
-    conn.execute(
-        "UPDATE chapter SET deleted_at = datetime('now') WHERE novel_id = ?1 AND deleted_at IS NULL",
-        params![novel_id],
-    )?;
-    Ok(())
+    // 作品/卷/章三条软删除必须原子：否则恢复时会看到「作品回来了但里面空了」。
+    crate::db::setting_tx::with_savepoint(conn, "sp_soft_delete_novel", || {
+        conn.execute(
+            "UPDATE novel SET deleted_at = datetime('now') WHERE id = ?1",
+            params![novel_id],
+        )?;
+        conn.execute(
+            "UPDATE volume SET deleted_at = datetime('now')
+             WHERE novel_id = ?1 AND deleted_at IS NULL",
+            params![novel_id],
+        )?;
+        conn.execute(
+            "UPDATE chapter SET deleted_at = datetime('now')
+             WHERE novel_id = ?1 AND deleted_at IS NULL",
+            params![novel_id],
+        )?;
+        Ok(())
+    })
 }
 
 /// 恢复一个作品，并把它级联软删除的卷/章一并恢复。
@@ -60,19 +65,28 @@ pub fn soft_delete_novel(conn: &Connection, novel_id: &str) -> Result<()> {
 /// 同一时间戳条件无法精确区分，因此这里恢复全部同属该作品的卷章——
 /// 这与 volume/chapter 的恢复语义一致（恢复卷会连带恢复其章节）。
 pub fn restore_novel(conn: &Connection, novel_id: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE novel SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-        params![novel_id],
-    )?;
-    conn.execute(
-        "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now') WHERE novel_id = ?1",
-        params![novel_id],
-    )?;
-    conn.execute(
-        "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now') WHERE novel_id = ?1",
-        params![novel_id],
-    )?;
-    Ok(())
+    crate::db::setting_tx::with_savepoint(conn, "sp_restore_novel", || {
+        // 只恢复「因这次删除小说而被连带标记」的卷章：
+        // 删除时级联写入同一个 datetime('now')，此前已单独删除的卷章时间戳更早，
+        // 不应被这次恢复顺手复活。旧实现无条件恢复全部，会把用户早先删掉的内容带回来。
+        conn.execute(
+            "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now')
+             WHERE novel_id = ?1
+               AND deleted_at = (SELECT deleted_at FROM novel WHERE id = ?1)",
+            params![novel_id],
+        )?;
+        conn.execute(
+            "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now')
+             WHERE novel_id = ?1
+               AND deleted_at = (SELECT deleted_at FROM novel WHERE id = ?1)",
+            params![novel_id],
+        )?;
+        conn.execute(
+            "UPDATE novel SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+            params![novel_id],
+        )?;
+        Ok(())
+    })
 }
 
 /// 彻底删除一个作品（连同其全部内容）。外键均为 ON DELETE CASCADE，
@@ -125,54 +139,67 @@ pub fn list_trash_items(conn: &Connection, novel_id: &str) -> Result<Vec<TrashIt
 }
 
 pub fn restore_trash_item(conn: &Connection, item_type: &str, item_id: &str) -> Result<()> {
-    match item_type {
-        "novel" => {
-            restore_novel(conn, item_id)?;
+    // 恢复一个条目经常要连带恢复父子记录，必须原子；未知类型不再静默成功，
+    // 否则前端传错 item_type 会得到「恢复成功」但什么都没发生。
+    crate::db::setting_tx::with_savepoint(conn, "sp_restore_trash_item", || {
+        match item_type {
+            "novel" => {
+                restore_novel(conn, item_id)?;
+            }
+            "volume" => {
+                // 先按「卷被删除的同一时刻」恢复章节，再恢复卷本身；
+                // 早先单独删除的章节时间戳更早，不应被这次恢复顺手复活。
+                conn.execute(
+                    "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now')
+                     WHERE volume_id = ?1
+                       AND deleted_at = (SELECT deleted_at FROM volume WHERE id = ?1)",
+                    params![item_id],
+                )?;
+                conn.execute(
+                    "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+                    params![item_id],
+                )?;
+            }
+            "chapter" => {
+                // 只有当卷与章是同一时刻被级联删除时，才把卷一起恢复；
+                // 卷若另有更早的删除原因，保持删除状态。
+                conn.execute(
+                    "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now')
+                     WHERE id = (SELECT volume_id FROM chapter WHERE id = ?1)
+                       AND deleted_at = (SELECT deleted_at FROM chapter WHERE id = ?1)",
+                    params![item_id],
+                )?;
+                conn.execute(
+                    "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+                    params![item_id],
+                )?;
+            }
+            "worldview" => {
+                conn.execute(
+                    "UPDATE worldview_entry SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+                    params![item_id],
+                )?;
+            }
+            "character" => {
+                conn.execute(
+                    "UPDATE character SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+                    params![item_id],
+                )?;
+            }
+            "plot" => {
+                conn.execute(
+                    "UPDATE plot_item SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
+                    params![item_id],
+                )?;
+            }
+            other => {
+                return Err(rusqlite::Error::InvalidParameterName(format!(
+                    "未知回收站类型：{other}"
+                )));
+            }
         }
-        "volume" => {
-            conn.execute(
-                "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-                params![item_id],
-            )?;
-            // Also restore chapters under this volume that were deleted at the same time
-            conn.execute(
-                "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now') WHERE volume_id = ?1",
-                params![item_id],
-            )?;
-        }
-        "chapter" => {
-            conn.execute(
-                "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-                params![item_id],
-            )?;
-            // If the volume of this chapter is currently deleted, restore that volume too
-            conn.execute(
-                "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now') 
-                 WHERE id = (SELECT volume_id FROM chapter WHERE id = ?1)",
-                params![item_id],
-            )?;
-        }
-        "worldview" => {
-            conn.execute(
-                "UPDATE worldview_entry SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-                params![item_id],
-            )?;
-        }
-        "character" => {
-            conn.execute(
-                "UPDATE character SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-                params![item_id],
-            )?;
-        }
-        "plot" => {
-            conn.execute(
-                "UPDATE plot_item SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
-                params![item_id],
-            )?;
-        }
-        _ => {}
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 /// 彻底删除回收站中的一个项目。

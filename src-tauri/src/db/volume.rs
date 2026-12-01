@@ -99,24 +99,30 @@ pub fn update_volume(conn: &Connection, id: &str, title: &str, summary: &str) ->
 }
 
 pub fn reorder_volumes(conn: &Connection, volume_ids: &[String]) -> Result<()> {
-    for (idx, id) in volume_ids.iter().enumerate() {
-        conn.execute(
-            "UPDATE volume SET sort_order = ?1 WHERE id = ?2",
-            params![idx as i32, id],
-        )?;
-    }
-    Ok(())
+    // 排序是多条 UPDATE：中途失败不能留下「前几个已改、后面没改」的半套顺序。
+    crate::db::setting_tx::with_savepoint(conn, "sp_reorder_volumes", || {
+        for (idx, id) in volume_ids.iter().enumerate() {
+            conn.execute(
+                "UPDATE volume SET sort_order = ?1 WHERE id = ?2",
+                params![idx as i32, id],
+            )?;
+        }
+        Ok(())
+    })
 }
 
 pub fn delete_volume(conn: &Connection, id: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE volume SET deleted_at = datetime('now') WHERE id = ?1",
-        params![id],
-    )?;
-    // Cascade soft-delete chapters
-    conn.execute(
-        "UPDATE chapter SET deleted_at = datetime('now') WHERE volume_id = ?1",
-        params![id],
-    )?;
-    Ok(())
+    // 卷与章的软删除必须同生共死：否则会出现「卷没了、章节还在」。
+    crate::db::setting_tx::with_savepoint(conn, "sp_delete_volume", || {
+        conn.execute(
+            "UPDATE volume SET deleted_at = datetime('now') WHERE id = ?1",
+            params![id],
+        )?;
+        conn.execute(
+            "UPDATE chapter SET deleted_at = datetime('now')
+             WHERE volume_id = ?1 AND deleted_at IS NULL",
+            params![id],
+        )?;
+        Ok(())
+    })
 }
