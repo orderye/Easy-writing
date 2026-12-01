@@ -101,9 +101,13 @@
 
 ## 七、验证记录
 
-- `pnpm test:frontend`：88/88
+- `pnpm test:frontend`：89/89
 - `pnpm test:scripts`：31/31
-- `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types`：见进度文件
+- `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types`：47 个测试 binary 全部通过（exit=0）
 - `cargo clippy --workspace --all-targets -- -D warnings`：通过
 - `cargo check --target wasm32-unknown-unknown -p easy-writing-frontend`：通过
 - `node scripts/check-version.mjs` / `node scripts/check-docs-schema.mjs`：通过
+- 故意违规验证：4 类注入全部被对应护栏拦下，删除后重跑 exit=0
+
+> 说明：默认 `target/` 在外置卷上链接会长时间卡在 U 状态；上述 Rust 验证使用
+> `CARGO_TARGET_DIR=/tmp/ew-target` 完成，源码与命令不变。

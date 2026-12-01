@@ -24,7 +24,7 @@
 | B4 | 命令自动发现 / 注册双向检查 / 备份表分类 | `196e93f` | ipc_argcase 6、inventory 6、manifest 1 | 已完成 |
 | B5 | 多语句事务化 + 回收站恢复边界 | `08d01b8` | transaction_atomicity 6、novel_trash 8 | 已完成 |
 | B6 | 前端保存/切章/工作区加载数据安全 | `2bef914` | frontend 88（含 data_safety_contract） | 已完成 |
-| B7 | 独立审查 + 全量验证 + 实现地图 + Agent 实测 | 待提交 | 见 ENTROPY_REPORT §七 | 进行中 |
+| B7 | 独立审查 + 全量验证 + 实现地图 + Agent 实测 | `7d6c41e` + 本文档 | 见 ENTROPY_REPORT §七 | 已完成 |
 
 ## 摸底记录
 
