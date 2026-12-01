@@ -13,6 +13,7 @@
 //! 批量替换是唯一会一次改动多章正文的操作。预览把「会改什么」摆在明面上，
 //! 作者取消勾选个别章再执行；执行本身仍受快照 + 整批撤销兜底。
 
+use crate::components::common::modal::ModalShell;
 use crate::components::structure_panel::chapter_list::request_switch_chapter;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
@@ -214,9 +215,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
     view! {
         {move || if !is_open.get() { view! { <span class="hidden"></span> }.into_any() } else {
             view! {
-                <div class="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-24"
-                    on:click=move |_| is_open.set(false)
-                >
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-start justify-center bg-black/40 pt-24">
                     <div class="w-[640px] max-w-[92vw] bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
                         on:click=move |ev| ev.stop_propagation()
                     >
@@ -402,7 +401,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                             "替换前会自动为每章建立版本快照，可整批撤销；不足 3 字符的查找词走字面匹配"
                         </div>
                     </div>
-                </div>
+                </ModalShell>
             }.into_any()
         }}
     }

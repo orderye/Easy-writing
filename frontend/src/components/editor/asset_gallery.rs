@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::editor::image_upload::{pick_and_save_image, UploadEvent};
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
@@ -314,7 +315,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                 return view! { <div></div> }.into_any();
             }
             view! {
-                <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-6">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/40 backdrop-blur-xs items-center justify-center z-50 p-6">
                     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-4xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[85vh]">
                         // 标题栏
                         <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 shrink-0">
@@ -792,7 +793,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                             </div>
                         </div>
                     </div>
-                </div>
+                </ModalShell>
 
                 // 确认移除（带引用规模提示）
                 {move || {
@@ -803,7 +804,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                     let name = target.name.clone();
                     let u = usage.get();
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[60] p-6">
+                        <ModalShell on_close=Callback::new(move |_| pending_remove.set(None)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-[60] p-6">
                             <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 overflow-hidden">
                                 <div class="px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
                                     <span class="text-lg">"🗂"</span>
@@ -845,7 +846,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 }}
 
@@ -857,7 +858,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                     let id = target.id.clone();
                     let name = target.name.clone();
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[60] p-6">
+                        <ModalShell on_close=Callback::new(move |_| pending_purge.set(None)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-[60] p-6">
                             <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-red-200 dark:border-red-800 overflow-hidden">
                                 <div class="px-5 py-3 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-800 flex items-center gap-2">
                                     <span class="text-lg">"⚠️"</span>
@@ -887,7 +888,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 }}
             }.into_any()

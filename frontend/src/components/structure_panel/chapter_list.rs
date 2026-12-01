@@ -22,7 +22,7 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
             Ok(Some(ch)) => {
                 let current_seq = app_ctx.edit_seq.get();
                 let current_status = app_ctx.save_status.get();
-                match crate::save_state::check_switch_safety(start_seq, current_seq, &current_status) {
+                match crate::save_state::check_switch_safety(start_seq, current_seq, current_status) {
                     crate::save_state::SwitchSafetyOutcome::SafeToSwitch => {
                         if !tiptap::set_content(&ch.content) {
                             // 编辑器尚未挂载（返回 false 且什么都没做）：记下正文，
@@ -52,7 +52,7 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                         }
                         app_ctx.current_chapter.set(Some(ch));
                         app_ctx.word_count.set(tiptap::get_word_count());
-                        app_ctx.save_status.set("saved".to_string());
+                        app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
                         // 目标章节装载完毕后恢复可编辑
                         tiptap::set_editable(true);
                     }
@@ -87,7 +87,7 @@ pub fn request_switch_chapter(app_ctx: AppContext, target: ChapterHeader) {
     }
     let status = app_ctx.save_status.get();
     // 任何非 saved 状态（未保存 dirty、保存失败 error、保存中 saving）都必须拦截，严防丢稿！
-    if status != "saved" {
+    if !status.is_saved() {
         app_ctx.pending_switch_chapter.set(Some(target));
         app_ctx.is_unsaved_modal_open.set(true);
     } else {
@@ -139,7 +139,7 @@ pub fn delete_chapter_by_id(app_ctx: AppContext, ch_id: String) {
     }
     // 若被删除的正是当前章节且正文存在未保存修改，拦截并提醒用户保存或放弃
     if let Some(curr) = app_ctx.current_chapter.get() {
-        if curr.id == ch_id && app_ctx.save_status.get() != "saved" {
+        if curr.id == ch_id && !app_ctx.save_status.get().is_saved() {
             app_ctx.save_alert.set(Some(
                 "当前章节有未保存的修改，请先保存或放弃修改后再删除。".to_string(),
             ));
@@ -168,7 +168,7 @@ pub fn delete_chapter_by_id(app_ctx: AppContext, ch_id: String) {
                             tiptap::set_content("");
                             tiptap::set_editable(false);
                             app_ctx.word_count.set(0);
-                            app_ctx.save_status.set("saved".to_string());
+                            app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
                         }
                     }
                 }

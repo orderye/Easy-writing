@@ -4,6 +4,38 @@
 //! 保存是异步的，而用户在保存期间可以继续输入。
 //! 抽成纯函数后可以用普通 `cargo test` 覆盖，不需要 DOM。
 
+/// 编辑器当前的保存状态。
+///
+/// 以前是散落的 `"saved" / "dirty" / "saving" / "error"` 字符串，
+/// 拼错不会编译失败，切章保护会静默失效。现在所有比较都走枚举。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveStatus {
+    Saved,
+    Dirty,
+    Saving,
+    Error,
+}
+
+impl SaveStatus {
+    #[allow(dead_code)]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SaveStatus::Saved => "saved",
+            SaveStatus::Dirty => "dirty",
+            SaveStatus::Saving => "saving",
+            SaveStatus::Error => "error",
+        }
+    }
+
+    pub fn is_saved(self) -> bool {
+        matches!(self, SaveStatus::Saved)
+    }
+
+    pub fn is_dirty(self) -> bool {
+        matches!(self, SaveStatus::Dirty)
+    }
+}
+
 /// 保存执行后的终态判定枚举。
 ///
 /// 消除单纯 `bool` 返回值带来的二义性：
@@ -22,16 +54,21 @@ pub enum SaveOutcome {
 }
 
 impl SaveOutcome {
-    pub fn as_status_str(&self) -> &'static str {
+    pub fn status(self) -> SaveStatus {
         match self {
-            SaveOutcome::Saved => "saved",
-            SaveOutcome::Failed => "error",
-            SaveOutcome::EditedDuringSave => "dirty",
+            SaveOutcome::Saved => SaveStatus::Saved,
+            SaveOutcome::Failed => SaveStatus::Error,
+            SaveOutcome::EditedDuringSave => SaveStatus::Dirty,
         }
     }
 
     #[allow(dead_code)]
-    pub fn is_safe_to_switch(&self) -> bool {
+    pub fn as_status_str(self) -> &'static str {
+        self.status().as_str()
+    }
+
+    #[allow(dead_code)]
+    pub fn is_safe_to_switch(self) -> bool {
         matches!(self, SaveOutcome::Saved)
     }
 }
@@ -45,10 +82,10 @@ pub fn resolve_save_outcome(succeeded: bool, edited_since: bool) -> SaveOutcome 
     }
 }
 
-/// 保存完成后的目标状态字符串（兼容保留）。
+/// 保存完成后的目标状态。
 #[allow(dead_code)]
-pub fn resolve_save_status(succeeded: bool, edited_since: bool) -> &'static str {
-    resolve_save_outcome(succeeded, edited_since).as_status_str()
+pub fn resolve_save_status(succeeded: bool, edited_since: bool) -> SaveStatus {
+    resolve_save_outcome(succeeded, edited_since).status()
 }
 
 /// 自动保存失败后的退避等待秒数（指数退避，上限 60 秒）。
@@ -80,11 +117,11 @@ pub enum SwitchSafetyOutcome {
 pub fn check_switch_safety(
     start_edit_seq: u64,
     current_edit_seq: u64,
-    current_save_status: &str,
+    current_save_status: SaveStatus,
 ) -> SwitchSafetyOutcome {
     if current_edit_seq != start_edit_seq {
         SwitchSafetyOutcome::AbortedDueToNewEdits
-    } else if current_save_status != "saved" {
+    } else if !current_save_status.is_saved() {
         SwitchSafetyOutcome::AbortedDueToUnsaved
     } else {
         SwitchSafetyOutcome::SafeToSwitch
@@ -99,8 +136,8 @@ mod tests {
     fn save_failed_is_always_error() {
         assert_eq!(resolve_save_outcome(false, false), SaveOutcome::Failed);
         assert_eq!(resolve_save_outcome(false, true), SaveOutcome::Failed);
-        assert_eq!(resolve_save_status(false, false), "error");
-        assert_eq!(resolve_save_status(false, true), "error");
+        assert_eq!(resolve_save_status(false, false), SaveStatus::Error);
+        assert_eq!(resolve_save_status(false, true), SaveStatus::Error);
         assert!(!resolve_save_outcome(false, false).is_safe_to_switch());
     }
 
@@ -110,7 +147,7 @@ mod tests {
         let outcome = resolve_save_outcome(true, true);
         assert_eq!(outcome, SaveOutcome::EditedDuringSave);
         assert_eq!(outcome.as_status_str(), "dirty");
-        assert_eq!(resolve_save_status(true, true), "dirty");
+        assert_eq!(resolve_save_status(true, true), SaveStatus::Dirty);
         assert!(!outcome.is_safe_to_switch());
     }
 
@@ -119,7 +156,7 @@ mod tests {
         let outcome = resolve_save_outcome(true, false);
         assert_eq!(outcome, SaveOutcome::Saved);
         assert_eq!(outcome.as_status_str(), "saved");
-        assert_eq!(resolve_save_status(true, false), "saved");
+        assert_eq!(resolve_save_status(true, false), SaveStatus::Saved);
         assert!(outcome.is_safe_to_switch());
     }
 
@@ -138,21 +175,21 @@ mod tests {
     fn switch_safety_detects_concurrent_edits() {
         // 等待 IPC 期间序号增加：拒绝覆盖
         assert_eq!(
-            check_switch_safety(10, 11, "saved"),
+            check_switch_safety(10, 11, SaveStatus::Saved),
             SwitchSafetyOutcome::AbortedDueToNewEdits
         );
         // 等待 IPC 期间虽未增加序号，但处于未保存状态：拒绝覆盖
         assert_eq!(
-            check_switch_safety(10, 10, "dirty"),
+            check_switch_safety(10, 10, SaveStatus::Dirty),
             SwitchSafetyOutcome::AbortedDueToUnsaved
         );
         assert_eq!(
-            check_switch_safety(10, 10, "error"),
+            check_switch_safety(10, 10, SaveStatus::Error),
             SwitchSafetyOutcome::AbortedDueToUnsaved
         );
         // 完全无改动且为 saved：安全切换
         assert_eq!(
-            check_switch_safety(10, 10, "saved"),
+            check_switch_safety(10, 10, SaveStatus::Saved),
             SwitchSafetyOutcome::SafeToSwitch
         );
     }

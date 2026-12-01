@@ -68,7 +68,7 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
             <div>
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">"全篇梗概（总纲）"</span>
-                    <PolishButton module_key="outline" content=synopsis />
+                    <PolishButton module_key="outline" content=synopsis on_adopt=Callback::new(move |text| synopsis.set(text)) />
                 </div>
                 <textarea
                     class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded p-2 focus:outline-blue-500 min-h-[70px]"
@@ -86,8 +86,16 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                     key=|v| v.id.clone()
                     children=move |vol| {
                         let vol_id = vol.id.clone();
-                        let vol_title = vol.title.clone();
-                        let summary = RwSignal::new(vol.summary.clone());
+                        let vid_for_title = vol_id.clone();
+                        let volume_title = move || {
+                            app_ctx
+                                .volumes_list
+                                .get()
+                                .into_iter()
+                                .find(|v| v.id == vid_for_title)
+                                .map(|v| v.title)
+                                .unwrap_or_default()
+                        };
 
                         let vol_id_for_chs = vol_id.clone();
                         let chs = move || {
@@ -100,33 +108,66 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                 .collect::<Vec<_>>()
                         };
 
-                        let v_id_for_save = vol_id.clone();
-                        let v_title_for_save = vol_title.clone();
-                        Effect::new(move |_| {
-                            let new_val = summary.get();
-                            let vid = v_id_for_save.clone();
-                            let vtitle = v_title_for_save.clone();
+                        // 直接读中央 volumes_list，不再为每一卷维护本地副本。
+                        // 否则 Structure 改了卷纲，当前 `For` 子项不会重建，永远显示旧值。
+                        let vid_for_value = vol_id.clone();
+                        let summary_value = move || {
+                            app_ctx
+                                .volumes_list
+                                .get()
+                                .into_iter()
+                                .find(|v| v.id == vid_for_value)
+                                .map(|v| v.summary)
+                                .unwrap_or_default()
+                        };
+                        let vid_for_polish = vol_id.clone();
+                        let polish_content = Signal::derive(move || {
+                            app_ctx
+                                .volumes_list
+                                .get()
+                                .into_iter()
+                                .find(|v| v.id == vid_for_polish)
+                                .map(|v| v.summary)
+                                .unwrap_or_default()
+                        });
+
+                        let vid_for_input = vol_id.clone();
+                        let apply_summary = Callback::new(move |new_val: String| {
+                            let mut list = app_ctx.volumes_list.get();
+                            let title = list
+                                .iter()
+                                .find(|v| v.id == vid_for_input)
+                                .map(|v| v.title.clone())
+                                .unwrap_or_default();
+                            if let Some(v) = list.iter_mut().find(|v| v.id == vid_for_input) {
+                                v.summary = new_val.clone();
+                            }
+                            app_ctx.volumes_list.set(list);
+                            let vid = vid_for_input.clone();
                             leptos::task::spawn_local(async move {
                                 let _ = invoke_cmd("update_volume")
                                     .arg("id", vid)
-                                    .arg("title", vtitle)
+                                    .arg("title", title)
                                     .arg("summary", new_val)
                                     .send_unit()
                                     .await;
                             });
                         });
+                        let on_summary_input = move |ev| {
+                            apply_summary.run(event_target_value(&ev));
+                        };
 
                         view! {
                             <div class="border border-slate-200 rounded-lg p-2.5 bg-white shadow-2xs space-y-2">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-bold text-xs text-slate-800">{vol_title.clone()}</span>
-                                    <PolishButton module_key="volume_summary" content=summary label="修饰卷纲" />
+                                    <span class="font-bold text-xs text-slate-800">{volume_title}</span>
+                                    <PolishButton module_key="volume_summary" content=polish_content on_adopt=apply_summary label="修饰卷纲" />
                                 </div>
                                 <textarea
                                     class="w-full text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded p-1.5 focus:bg-white focus:outline-blue-500 min-h-[45px]"
                                     placeholder="提炼本卷主题与走向（卷纲）..."
-                                    prop:value=move || summary.get()
-                                    on:input=move |ev| summary.set(event_target_value(&ev))
+                                    prop:value=summary_value
+                                    on:input=on_summary_input
                                 ></textarea>
 
                                 // Chapters under this volume
@@ -137,27 +178,93 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                         children=move |ch| {
                                             let ch_id = ch.id.clone();
                                             let ch_id_for_jump = ch_id.clone();
-                                            let ch_title = ch.title.clone();
-                                            let ch_summary = RwSignal::new(ch.summary.clone());
 
-                                            let c_id_for_save = ch_id.clone();
-                                            let c_title_for_save = ch.title.clone();
-                                            let c_status_for_save = ch.status.clone();
-                                            Effect::new(move |_| {
-                                                let new_s = ch_summary.get();
-                                                let cid = c_id_for_save.clone();
-                                                let ctitle = c_title_for_save.clone();
-                                                let cstat = c_status_for_save.clone();
+                                            // 章纲也直接读中央 chapters_map；标题/字数一并
+                                            // 动态读取，Structure 修改后这里立即同步。
+                                            let cid_title = ch_id.clone();
+                                            let chapter_title = move || {
+                                                app_ctx
+                                                    .chapters_map
+                                                    .get()
+                                                    .into_iter()
+                                                    .find(|c| c.id == cid_title)
+                                                    .map(|c| c.title)
+                                                    .unwrap_or_default()
+                                            };
+                                            let cid_words = ch_id.clone();
+                                            let chapter_words = move || {
+                                                app_ctx
+                                                    .chapters_map
+                                                    .get()
+                                                    .into_iter()
+                                                    .find(|c| c.id == cid_words)
+                                                    .map(|c| c.word_count)
+                                                    .unwrap_or(0)
+                                            };
+                                            let cid_value = ch_id.clone();
+                                            let summary_value = move || {
+                                                app_ctx
+                                                    .chapters_map
+                                                    .get()
+                                                    .into_iter()
+                                                    .find(|c| c.id == cid_value)
+                                                    .map(|c| c.summary)
+                                                    .unwrap_or_default()
+                                            };
+                                            let cid_polish = ch_id.clone();
+                                            let polish_content = Signal::derive(move || {
+                                                app_ctx
+                                                    .chapters_map
+                                                    .get()
+                                                    .into_iter()
+                                                    .find(|c| c.id == cid_polish)
+                                                    .map(|c| c.summary)
+                                                    .unwrap_or_default()
+                                            });
+
+                                            let cid_input = ch_id.clone();
+                                            let apply_summary = Callback::new(move |new_val: String| {
+                                                let mut map = app_ctx.chapters_map.get();
+                                                let status = map
+                                                    .iter()
+                                                    .find(|c| c.id == cid_input)
+                                                    .map(|c| c.status.clone())
+                                                    .unwrap_or_else(|| "draft".to_string());
+                                                let title = map
+                                                    .iter()
+                                                    .find(|c| c.id == cid_input)
+                                                    .map(|c| c.title.clone())
+                                                    .unwrap_or_default();
+                                                if let Some(item) =
+                                                    map.iter_mut().find(|c| c.id == cid_input)
+                                                {
+                                                    item.summary = new_val.clone();
+                                                }
+                                                app_ctx.chapters_map.set(map);
+
+                                                // 当前章节同步到 current_chapter，Structure
+                                                // 的 Effect 会据此刷新，不再各存一份。
+                                                if let Some(mut cur) = app_ctx.current_chapter.get() {
+                                                    if cur.id == cid_input {
+                                                        cur.summary = new_val.clone();
+                                                        app_ctx.current_chapter.set(Some(cur));
+                                                    }
+                                                }
+
+                                                let cid = cid_input.clone();
                                                 leptos::task::spawn_local(async move {
                                                     let _ = invoke_cmd("update_chapter_meta")
                                                         .arg("id", cid)
-                                                        .arg("title", ctitle)
-                                                        .arg("summary", new_s)
-                                                        .arg("status", cstat)
+                                                        .arg("title", title)
+                                                        .arg("summary", new_val)
+                                                        .arg("status", status)
                                                         .send_unit()
                                                         .await;
                                                 });
                                             });
+                                            let on_summary_input = move |ev| {
+                                                apply_summary.run(event_target_value(&ev));
+                                            };
 
                                             view! {
                                                 <div class="text-[11px] bg-slate-50/70 p-1.5 rounded border border-slate-100 space-y-1">
@@ -167,21 +274,21 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                                             title="点击跳转并编辑此章节"
                                                             on:click=move |_| on_jump_to_chapter(ch_id_for_jump.clone())
                                                         >
-                                                            "📄 " {ch_title}
+                                                            "📄 " {chapter_title}
                                                         </span>
                                                         <div class="flex items-center gap-1.5">
                                                             <span class="text-[9px] text-slate-400">
-                                                                {ch.word_count} "字"
+                                                                {chapter_words} "字"
                                                             </span>
-                                                            <PolishButton module_key="chapter_summary" content=ch_summary label="修饰" />
+                                                            <PolishButton module_key="chapter_summary" content=polish_content on_adopt=apply_summary label="修饰" />
                                                         </div>
                                                     </div>
                                                     <input
                                                         type="text"
                                                         class="w-full text-[10px] text-slate-500 bg-white border border-slate-200 rounded px-1.5 py-0.5 focus:outline-blue-500"
                                                         placeholder="章纲摘要（一两句话总结）..."
-                                                        prop:value=move || ch_summary.get()
-                                                        on:input=move |ev| ch_summary.set(event_target_value(&ev))
+                                                        prop:value=summary_value
+                                                        on:input=on_summary_input
                                                     />
                                                 </div>
                                             }

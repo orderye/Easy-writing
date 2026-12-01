@@ -243,7 +243,7 @@ pub fn save_chapter_content(
 
         // 保存后自动提炼：受 app_setting.auto_extract 开关控制（PRD §4.2 P1，默认关闭）。
         // 决策抽到 should_trigger_auto_extract，理由见其文档注释。
-        let auto_extract_setting = crate::db::app_setting::get_setting(&conn, "auto_extract")
+        let auto_extract_setting = crate::db::app_setting::get_setting(&conn, shared_types::settings_keys::AUTO_EXTRACT)
             .ok()
             .flatten();
 

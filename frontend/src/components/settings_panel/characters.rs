@@ -276,7 +276,7 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                             >
                                                 "💥 6维爆炸"
                                             </button>
-                                            <PolishButton module_key="character" content=profile />
+                                            <PolishButton module_key="character" content=profile on_adopt=Callback::new(move |text| profile.set(text)) />
                                             <button
                                                 class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                 title="删除角色（移入回收站）"

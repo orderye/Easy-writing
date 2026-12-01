@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use leptos::prelude::*;
 use shared_types::{Chapter, ConflictInfo};
 
@@ -45,7 +46,7 @@ where
                         .unwrap_or_else(|| "width: 0%".to_string());
 
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-6">
+                        <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-6">
                             <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full border border-red-200 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
                                 // Warning Header
                                 <div class="px-5 py-3.5 bg-red-50 border-b border-red-200 flex items-center justify-between">
@@ -202,7 +203,7 @@ where
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 } else {
                     view! { <div></div> }.into_any()

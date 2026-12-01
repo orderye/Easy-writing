@@ -1,3 +1,5 @@
+pub mod settings_keys;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

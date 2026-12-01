@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::config::retention_panel::RetentionPanel;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
@@ -649,7 +650,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                 };
                 let last_sync = c.local_last_sync_at.clone().unwrap_or_else(|| "尚未与远端对齐过".to_string());
                 view! {
-                    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[60] p-6">
+                    <ModalShell on_close=Callback::new(move |_| pending_conflict.set(None)) overlay="bg-slate-900/50 backdrop-blur-sm items-center justify-center z-[60] p-6">
                         <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-lg w-full border border-slate-200 dark:border-slate-700 overflow-hidden">
                             <div class="px-5 py-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex items-center gap-2">
                                 <span class="text-lg">"⚠️"</span>
@@ -700,7 +701,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                                 </button>
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 }.into_any()
             }}
 
@@ -730,7 +731,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                 let pf_for_confirm = pf.clone();
 
                 view! {
-                    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[60] p-6">
+                    <ModalShell on_close=Callback::new(move |_| pending_restore.set(None)) overlay="bg-slate-900/50 backdrop-blur-sm items-center justify-center z-[60] p-6">
                         <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-lg w-full border border-slate-200 dark:border-slate-700 overflow-hidden">
                             <div class=header_cls>
                                 <span class="text-lg">{if dangerous { "⚠️" } else { "ℹ️" }}</span>
@@ -834,7 +835,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                                 </button>
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 }.into_any()
             }}
 
@@ -846,7 +847,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                 }
                 let url_now = webdav_url.get();
                 view! {
-                    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 select-none">
+                    <ModalShell on_close=Callback::new(move |_| pending_plaintext.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-4 select-none">
                         <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-red-200 dark:border-red-800 p-5 space-y-4">
                             <div class="flex items-center gap-3 text-red-600 dark:text-red-400">
                                 <span class="text-2xl">"🔓"</span>
@@ -888,7 +889,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
                                 </button>
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 }.into_any()
             }}
         </div>

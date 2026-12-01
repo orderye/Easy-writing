@@ -105,7 +105,7 @@ fn test_gallery_dark_mode_and_panel_collapse_layout() {
     assert!(gallery_src.contains("dark:text-slate-100"), "缺少暗色文本适配");
 
     // 2. 独立于左右折叠面板的悬浮模态框布局（不会被折叠挤压或遮盖）
-    assert!(gallery_src.contains("fixed inset-0"), "必须是 fixed inset-0 模态视口");
+    assert!(gallery_src.contains("<ModalShell"), "必须使用公共 ModalShell 模态视口");
     assert!(gallery_src.contains("z-50"), "模态框必须具备最高层级 z-50");
     assert!(gallery_src.contains("max-w-4xl"), "模态框容器最大宽度");
     assert!(gallery_src.contains("overflow-y-auto"), "内容区域必须支持纵向滚动");

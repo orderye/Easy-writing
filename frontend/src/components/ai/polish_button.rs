@@ -5,7 +5,8 @@ use leptos::prelude::*;
 #[component]
 pub fn PolishButton(
     module_key: &'static str,
-    content: RwSignal<String>,
+    #[prop(into)] content: Signal<String>,
+    on_adopt: Callback<String>,
     #[prop(optional)] label: Option<&'static str>,
 ) -> impl IntoView {
     let is_open = RwSignal::new(false);
@@ -51,8 +52,8 @@ pub fn PolishButton(
         });
     };
 
-    let on_adopt = move |new_text: String| {
-        content.set(new_text);
+    let adopt = move |new_text: String| {
+        on_adopt.run(new_text);
     };
 
     view! {
@@ -74,7 +75,7 @@ pub fn PolishButton(
                         original_text=original_draft
                         polished_text=polished_draft
                         is_loading=is_loading
-                        on_adopt=on_adopt
+                        on_adopt=adopt
                     />
                 }.into_any()
             } else {

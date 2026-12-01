@@ -1,3 +1,4 @@
+use crate::save_state::SaveStatus;
 use leptos::prelude::*;
 use shared_types::{
     Chapter, ChapterHeader, ConflictInfo, DeviceStateInfo, ExportProgress, ExportSummary,
@@ -20,7 +21,7 @@ pub struct AppContext {
     pub ai_chat_open: RwSignal<bool>,
     
     // Editor status
-    pub save_status: RwSignal<String>,
+    pub save_status: RwSignal<SaveStatus>,
     pub word_count: RwSignal<u32>,
     pub is_editor_mounted: RwSignal<bool>,
     pub is_ghost_completion_enabled: RwSignal<bool>,
@@ -137,7 +138,7 @@ impl AppContext {
             right_panel_open: RwSignal::new(true),
             active_settings_tab: RwSignal::new("worldview".to_string()),
             ai_chat_open: RwSignal::new(false),
-            save_status: RwSignal::new("saved".to_string()),
+            save_status: RwSignal::new(SaveStatus::Saved),
             word_count: RwSignal::new(0),
             is_editor_mounted: RwSignal::new(false),
             is_ghost_completion_enabled: RwSignal::new(true),
@@ -203,7 +204,7 @@ impl AppContext {
     /// `Saved`，把保存期间新写的文字静默丢掉。
     pub fn mark_editor_dirty(&self) {
         self.edit_seq.update(|n| *n += 1);
-        self.save_status.set("dirty".to_string());
+        self.save_status.set(SaveStatus::Dirty);
         self.word_count
             .set(crate::bridge::tiptap::get_word_count());
     }

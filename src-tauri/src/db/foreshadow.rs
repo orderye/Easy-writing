@@ -25,7 +25,7 @@ pub const DEFAULT_OVERDUE_CHAPTERS: usize = 30;
 /// 读取失败不阻断看板：默认值是「30 章」，与产品默认一致，
 // 而不是悄悄变成「永不高亮」。
 pub fn overdue_threshold_chars(conn: &Connection) -> usize {
-    crate::db::app_setting::get_setting(conn, "foreshadow_overdue_chapters")
+    crate::db::app_setting::get_setting(conn, shared_types::settings_keys::FORESHADOW_OVERDUE_CHAPTERS)
         .ok()
         .flatten()
         .and_then(|v| v.trim().parse::<usize>().ok())

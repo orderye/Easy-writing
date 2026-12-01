@@ -1,6 +1,7 @@
 use crate::components::icons::{
     IconAlertTriangle, IconCheck, IconHistory, IconMaximize, IconRefresh, IconZap,
 };
+use crate::save_state::SaveStatus;
 use crate::state::AppContext;
 use leptos::prelude::*;
 
@@ -18,26 +19,26 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
         }
     };
 
-    let status_view = move || match app_ctx.save_status.get().as_str() {
-        "dirty" => view! {
+    let status_view = move || match app_ctx.save_status.get() {
+        SaveStatus::Dirty => view! {
             <span class="flex items-center gap-1.5 text-amber-500 dark:text-amber-400 font-medium">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                 <span>"有未保存修改"</span>
             </span>
         }.into_any(),
-        "saving" => view! {
+        SaveStatus::Saving => view! {
             <span class="flex items-center gap-1.5 text-blue-500 dark:text-blue-400 font-medium">
                 <IconRefresh class="w-3 h-3 animate-spin" />
                 <span>"正在保存..."</span>
             </span>
         }.into_any(),
-        "error" => view! {
+        SaveStatus::Error => view! {
             <span class="flex items-center gap-1.5 text-rose-500 dark:text-rose-400 font-medium">
                 <IconAlertTriangle class="w-3 h-3" />
                 <span>"保存失败"</span>
             </span>
         }.into_any(),
-        _ => view! {
+        SaveStatus::Saved => view! {
             <span class="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400 font-medium">
                 <IconCheck class="w-3 h-3" />
                 <span>"已保存"</span>

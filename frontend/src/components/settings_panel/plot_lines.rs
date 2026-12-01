@@ -149,7 +149,7 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                             >
                                                 {move || if status.get() == "planted" { "已埋设" } else { "已回收" }}
                                             </button>
-                                            <PolishButton module_key="plot" content=content />
+                                            <PolishButton module_key="plot" content=content on_adopt=Callback::new(move |text| content.set(text)) />
                                             <button
                                                 class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                 title="删除伏笔/事件（移入回收站）"

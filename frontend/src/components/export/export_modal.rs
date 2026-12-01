@@ -13,6 +13,7 @@
 //! 导出文件是作者要拿去投稿或发布的，落到哪儿得他自己选。
 //! 应用替他猜一个目录，猜错了就是「文件去哪了」的问题。
 
+use crate::components::common::modal::ModalShell;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
@@ -219,15 +220,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
             let selected_chapters_now = selected_chapters.get();
 
             view! {
-                <div
-                    class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4"
-                    on:click=move |_| {
-                        // 导出进行中不关闭：关了弹层就看不到进度，也没法取消。
-                        if !app_ctx.export_running.get() {
-                            on_close(());
-                        }
-                    }
-                >
+                <ModalShell on_close=Callback::new(move |_| on_close(())) overlay="z-[60] items-center justify-center bg-slate-900/50 p-4" close_on_backdrop=Signal::derive(move || !app_ctx.export_running.get())>
                     <div
                         class="w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700"
                         on:click=|ev| ev.stop_propagation()
@@ -617,7 +610,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                             </div>
                         </div>
                     </div>
-                </div>
+                </ModalShell>
             }.into_any()
         }}
     }

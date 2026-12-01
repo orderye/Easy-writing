@@ -3,7 +3,7 @@ use crate::components::layout::app_shell::AppShell;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
 use leptos::prelude::*;
-use shared_types::{DeviceStateInfo, MissingKeyInfo, Novel};
+use shared_types::{settings_keys as keys, DeviceStateInfo, MissingKeyInfo, Novel};
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -16,7 +16,7 @@ pub fn App() -> impl IntoView {
         leptos::task::spawn_local(async move {
             // Load application preferences
             if let Ok(Some(theme_val)) = invoke_cmd("get_app_setting")
-                .arg("key", "theme".to_string())
+                .arg("key", keys::THEME.to_string())
                 .send::<Option<String>>()
                 .await
             {
@@ -28,7 +28,7 @@ pub fn App() -> impl IntoView {
 
             let mut fs_val: u32 = 16;
             if let Ok(Some(fs)) = invoke_cmd("get_app_setting")
-                .arg("key", "font_size".to_string())
+                .arg("key", keys::FONT_SIZE.to_string())
                 .send::<Option<String>>()
                 .await
             {
@@ -40,7 +40,7 @@ pub fn App() -> impl IntoView {
 
             let mut lh_val = "1.8".to_string();
             if let Ok(Some(lh)) = invoke_cmd("get_app_setting")
-                .arg("key", "line_height".to_string())
+                .arg("key", keys::LINE_HEIGHT.to_string())
                 .send::<Option<String>>()
                 .await
             {
@@ -75,7 +75,7 @@ pub fn App() -> impl IntoView {
             set_editor_style(fs_val, &lh_val);
 
             if let Ok(Some(interval)) = invoke_cmd("get_app_setting")
-                .arg("key", "auto_save_interval".to_string())
+                .arg("key", keys::AUTO_SAVE_INTERVAL.to_string())
                 .send::<Option<String>>()
                 .await
             {

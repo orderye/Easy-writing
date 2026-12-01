@@ -1,3 +1,4 @@
+use shared_types::settings_keys as keys;
 use crate::components::config::app_settings::{read_setting, write_setting};
 use crate::state::AppContext;
 use leptos::prelude::*;
@@ -28,34 +29,34 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
     Effect::new(move |_| {
         leptos::task::spawn_local(async move {
             // Load Preferences
-            if let Ok(Some(val)) = read_setting("theme").await {
+            if let Ok(Some(val)) = read_setting(keys::THEME).await {
                 theme.set(val);
             }
-            if let Ok(Some(val)) = read_setting("font_size").await {
+            if let Ok(Some(val)) = read_setting(keys::FONT_SIZE).await {
                 font_size.set(val);
             }
-            if let Ok(Some(val)) = read_setting("line_height").await {
+            if let Ok(Some(val)) = read_setting(keys::LINE_HEIGHT).await {
                 line_height.set(val);
             }
-            if let Ok(Some(val)) = read_setting("auto_save_interval").await {
+            if let Ok(Some(val)) = read_setting(keys::AUTO_SAVE_INTERVAL).await {
                 auto_save_interval.set(val);
             }
-            if let Ok(Some(val)) = read_setting("auto_extract").await {
+            if let Ok(Some(val)) = read_setting(keys::AUTO_EXTRACT).await {
                 auto_extract.set(val == "true" || val == "1");
             }
-            if let Ok(Some(val)) = read_setting("extraction_mode").await {
+            if let Ok(Some(val)) = read_setting(keys::EXTRACTION_MODE).await {
                 extraction_mode.set(val);
             }
-            if let Ok(Some(val)) = read_setting("extraction_chunk_threshold").await {
+            if let Ok(Some(val)) = read_setting(keys::EXTRACTION_CHUNK_THRESHOLD).await {
                 chunk_threshold.set(val);
             }
-            if let Ok(Some(val)) = read_setting("conflict_check_enabled").await {
+            if let Ok(Some(val)) = read_setting(keys::CONFLICT_CHECK_ENABLED).await {
                 conflict_check_enabled.set(val == "true" || val == "1");
             }
-            if let Ok(Some(val)) = read_setting("conflict_check_scope").await {
+            if let Ok(Some(val)) = read_setting(keys::CONFLICT_CHECK_SCOPE).await {
                 conflict_scope.set(val);
             }
-            if let Ok(Some(val)) = read_setting("conflict_confidence_threshold").await {
+            if let Ok(Some(val)) = read_setting(keys::CONFLICT_CONFIDENCE_THRESHOLD).await {
                 conflict_threshold.set(val);
             }
         });
@@ -76,12 +77,12 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
         let current_conflict_threshold = conflict_threshold.get();
 
         leptos::task::spawn_local(async move {
-            let _ = write_setting("theme", current_theme.clone()).await;
-            let _ = write_setting("font_size", current_fs.clone()).await;
-            let _ = write_setting("line_height", current_lh.clone()).await;
-            let _ = write_setting("auto_save_interval", current_intv.clone()).await;
+            let _ = write_setting(keys::THEME, current_theme.clone()).await;
+            let _ = write_setting(keys::FONT_SIZE, current_fs.clone()).await;
+            let _ = write_setting(keys::LINE_HEIGHT, current_lh.clone()).await;
+            let _ = write_setting(keys::AUTO_SAVE_INTERVAL, current_intv.clone()).await;
             let _ = write_setting(
-                "auto_extract",
+                keys::AUTO_EXTRACT,
                 if current_auto_extract {
                     "true".to_string()
                 } else {
@@ -89,8 +90,8 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                 },
             )
             .await;
-            let _ = write_setting("extraction_mode", current_mode).await;
-            let _ = write_setting("extraction_chunk_threshold", current_threshold).await;
+            let _ = write_setting(keys::EXTRACTION_MODE, current_mode).await;
+            let _ = write_setting(keys::EXTRACTION_CHUNK_THRESHOLD, current_threshold).await;
             // 阈值在保存时夹到 [0,1]：写进 1.5 会让所有提示都被抑制，
             // 而作者以为自己只是「稍微严格一点」。
             let threshold_value = current_conflict_threshold
@@ -98,7 +99,7 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                 .unwrap_or(0.6)
                 .clamp(0.0, 1.0);
             let _ = write_setting(
-                "conflict_check_enabled",
+                keys::CONFLICT_CHECK_ENABLED,
                 if current_conflict_enabled {
                     "true".to_string()
                 } else {
@@ -106,9 +107,9 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                 },
             )
             .await;
-            let _ = write_setting("conflict_check_scope", current_conflict_scope).await;
+            let _ = write_setting(keys::CONFLICT_CHECK_SCOPE, current_conflict_scope).await;
             let _ = write_setting(
-                "conflict_confidence_threshold",
+                keys::CONFLICT_CONFIDENCE_THRESHOLD,
                 format!("{:.2}", threshold_value),
             )
             .await;

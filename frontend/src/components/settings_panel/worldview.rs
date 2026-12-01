@@ -238,7 +238,7 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                         on:input=move |ev| title.set(event_target_value(&ev))
                                                                     />
                                                                     <div class="flex items-center gap-1 shrink-0">
-                                                                        <PolishButton module_key="worldview" content=content />
+                                                                        <PolishButton module_key="worldview" content=content on_adopt=Callback::new(move |text| content.set(text)) />
                                                                         <button
                                                                             class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                                                             title="删除此条目（移入回收站）"

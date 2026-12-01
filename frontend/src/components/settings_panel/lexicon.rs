@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::settings_panel::loaders::load_list_for_novel;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
@@ -342,7 +343,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
             {move || {
                 if is_batch_modal_open.get() {
                     view! {
-                        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+                        <ModalShell on_close=Callback::new(move |_| is_batch_modal_open.set(false)) overlay="z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4">
                             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-w-md w-full p-4 space-y-3">
                                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                                     <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">
@@ -396,7 +397,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 } else {
                     view! { <div class="hidden"></div> }.into_any()

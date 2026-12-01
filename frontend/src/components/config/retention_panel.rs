@@ -1,3 +1,4 @@
+use shared_types::settings_keys as keys;
 use crate::components::config::app_settings::{read_setting, write_setting};
 use crate::tauri_api::invoke_no_args;
 use leptos::prelude::*;
@@ -27,16 +28,16 @@ pub fn RetentionPanel() -> impl IntoView {
     // 载入当前设置
     Effect::new(move |_| {
         leptos::task::spawn_local(async move {
-            if let Ok(Some(v)) = read_setting("backup_keep_recent").await {
+            if let Ok(Some(v)) = read_setting(keys::BACKUP_KEEP_RECENT).await {
                 keep_recent.set(v);
             }
-            if let Ok(Some(v)) = read_setting("backup_keep_daily").await {
+            if let Ok(Some(v)) = read_setting(keys::BACKUP_KEEP_DAILY).await {
                 keep_daily.set(v);
             }
-            if let Ok(Some(v)) = read_setting("backup_keep_weekly").await {
+            if let Ok(Some(v)) = read_setting(keys::BACKUP_KEEP_WEEKLY).await {
                 keep_weekly.set(v);
             }
-            if let Ok(Some(v)) = read_setting("revision_snapshot_limit").await {
+            if let Ok(Some(v)) = read_setting(keys::REVISION_SNAPSHOT_LIMIT).await {
                 snapshot_limit.set(v);
             }
         });
@@ -77,10 +78,10 @@ pub fn RetentionPanel() -> impl IntoView {
 
         status.set("正在保存保留策略……".to_string());
         leptos::task::spawn_local(async move {
-            let _ = write_setting("backup_keep_recent", r.to_string()).await;
-            let _ = write_setting("backup_keep_daily", d.to_string()).await;
-            let _ = write_setting("backup_keep_weekly", w.to_string()).await;
-            let _ = write_setting("revision_snapshot_limit", l.to_string()).await;
+            let _ = write_setting(keys::BACKUP_KEEP_RECENT, r.to_string()).await;
+            let _ = write_setting(keys::BACKUP_KEEP_DAILY, d.to_string()).await;
+            let _ = write_setting(keys::BACKUP_KEEP_WEEKLY, w.to_string()).await;
+            let _ = write_setting(keys::REVISION_SNAPSHOT_LIMIT, l.to_string()).await;
             status.set("✓ 保留策略已保存，将在下一次备份时生效。".to_string());
         });
     };

@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::icons::{
     IconBookOpen, IconDownload, IconHistory, IconImage,
     IconMaximize, IconSave, IconSearch, IconSettings, IconSparkles, IconZap,
@@ -134,7 +135,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
         crate::bridge::theme::apply_app_theme(theme_val);
         leptos::task::spawn_local(async move {
             let _ = crate::tauri_api::invoke_cmd("set_app_setting")
-                .arg("key", "theme".to_string())
+                .arg("key", shared_types::settings_keys::THEME.to_string())
                 .arg("value", theme_val.to_string())
                 .send_unit()
                 .await;
@@ -173,10 +174,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
         {move || {
             if is_open() {
                 Some(view! {
-                    <div
-                        class="fixed inset-0 z-50 flex items-start justify-center pt-24 bg-slate-900/40 backdrop-blur-xs select-none"
-                        on:click=move |_| app_ctx.is_command_palette_open.set(false)
-                    >
+                    <ModalShell on_close=Callback::new(move |_| app_ctx.is_command_palette_open.set(false)) overlay="z-50 items-start justify-center pt-24 bg-slate-900/40 backdrop-blur-xs select-none">
                         <div
                             class="w-full max-w-xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col"
                             on:click=move |e| e.stop_propagation()
@@ -293,7 +291,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                 <span>"⌘K 随时唤起"</span>
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 })
             } else {
                 None

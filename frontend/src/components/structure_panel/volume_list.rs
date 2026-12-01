@@ -76,7 +76,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
     let on_delete_volume = move |v_id: String| {
         // 若当前正在编辑的章节属于被删卷且未保存，阻断并提醒
         if let Some(curr) = app_ctx.current_chapter.get() {
-            if curr.volume_id == v_id && app_ctx.save_status.get() != "saved" {
+            if curr.volume_id == v_id && !app_ctx.save_status.get().is_saved() {
                 app_ctx.save_alert.set(Some(
                     "该卷包含当前未保存的章节，请先保存或放弃修改后再删除。".to_string(),
                 ));
@@ -109,7 +109,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                 crate::bridge::tiptap::set_content("");
                                 crate::bridge::tiptap::set_editable(false);
                                 app_ctx.word_count.set(0);
-                                app_ctx.save_status.set("saved".to_string());
+                                app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
                             }
                         }
                     }

@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::settings_panel::loaders::load_for_novel;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
@@ -137,7 +138,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
             }
 
             view! {
-                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/60 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
                         // Header
                         <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
@@ -412,7 +413,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                             }}
                         </div>
                     </div>
-                </div>
+                </ModalShell>
             }.into_any()
         }}
     }

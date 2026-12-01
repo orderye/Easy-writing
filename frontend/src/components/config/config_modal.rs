@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::config::agent_tab::AgentTab;
 use crate::components::config::app_settings::{read_setting, write_setting};
 use crate::components::config::pref_tab::PrefTab;
@@ -5,6 +6,7 @@ use crate::components::config::prompt_tab::PromptTab;
 use crate::components::config::webdav_tab::WebdavTab;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
+use shared_types::settings_keys as keys;
 use leptos::prelude::*;
 use shared_types::{
     Agent, AppUpdateInfo, GenerationParams, LlmProfile, PromptTemplate, RemoteModel,
@@ -100,13 +102,13 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
             }
 
             // Load Update Preferences
-            if let Ok(Some(val)) = read_setting("auto_check_update").await {
+            if let Ok(Some(val)) = read_setting(keys::AUTO_CHECK_UPDATE).await {
                 auto_check_update.set(val != "false");
             }
-            if let Ok(Some(val)) = read_setting("update_check_url").await {
+            if let Ok(Some(val)) = read_setting(keys::UPDATE_CHECK_URL).await {
                 custom_update_url.set(val);
             }
-            if let Ok(Some(val)) = read_setting("last_update_check_time").await {
+            if let Ok(Some(val)) = read_setting(keys::LAST_UPDATE_CHECK_TIME).await {
                 last_check_time_str.set(val);
             }
         });
@@ -367,7 +369,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
         let custom_url = custom_update_url.get().trim().to_string();
         leptos::task::spawn_local(async move {
             let _ = write_setting(
-                "auto_check_update",
+                keys::AUTO_CHECK_UPDATE,
                 if is_auto {
                     "true".to_string()
                 } else {
@@ -375,7 +377,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                 },
             )
             .await;
-            let _ = write_setting("update_check_url", custom_url).await;
+            let _ = write_setting(keys::UPDATE_CHECK_URL, custom_url).await;
             update_status_msg.set("✓ 更新检测设置已保存！".to_string());
         });
     };
@@ -394,7 +396,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
             if is_open.get() {
                 let tab = active_tab.get();
                 view! {
-                    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-6 select-none">
+                    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/40 backdrop-blur-xs items-center justify-center z-50 p-6 select-none">
                         <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-4xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col h-[650px] animate-in fade-in zoom-in-95">
                             // Header
                             <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
@@ -1028,7 +1030,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                 }}
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 }.into_any()
             } else {
                 view! { <div></div> }.into_any()

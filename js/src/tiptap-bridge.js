@@ -10,6 +10,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { decode_editor_content } from './content-codec.js';
+import { canonicalize_asset_src } from './asset-path.js';
 
 let activeEditor = null;
 let updateCallback = null;
@@ -340,26 +341,8 @@ export function resolve_asset_url(src) {
 }
 
 export function normalize_asset_url(src) {
-  if (!src) return '';
-  if (src.startsWith('asset://local/')) return src;
-  if (src.startsWith('data:') || src.startsWith('blob:')) return src;
-  if ((src.startsWith('http://') || src.startsWith('https://')) && !src.includes('asset.localhost')) {
-    return src;
-  }
-  try {
-    const decoded = decodeURIComponent(src);
-    const imgIdx = decoded.indexOf('images/');
-    if (imgIdx !== -1) {
-      return 'asset://local/' + decoded.slice(imgIdx);
-    }
-  } catch (e) {}
-  const imgIdx = src.indexOf('images/');
-  if (imgIdx !== -1) {
-    return 'asset://local/' + src.slice(imgIdx);
-  }
-  return src;
+  return canonicalize_asset_src(src);
 }
-
 function convertRelToLocalUrl(relPath, appDataDir) {
   if (!relPath) return '';
   let base = appDataDir || '';

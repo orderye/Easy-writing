@@ -48,8 +48,6 @@ const CANDIDATE_DIR_NAME: &str = "ew_restore_candidates";
 /// 候选文件保留时长。超过即视为上一次恢复流程的残留。
 const CANDIDATE_TTL_SECS: u64 = 6 * 60 * 60;
 
-/// 本机需要保留、不被远端全库覆盖的界面设置键。
-const PRESERVED_SETTING_KEYS: &str = "'theme', 'left_panel_visible', 'right_panel_visible'";
 
 pub async fn list_remote_backups(
     client: &WebDavClient,
@@ -675,13 +673,19 @@ pub fn read_preserved_local_config(pool: &DbPool) -> Result<PreservedLocalConfig
         Err(e) => return Err(format!("读取本机 WebDAV 连接配置失败: {e}")),
     };
 
+    // 所有 app_setting 都是设备/界面偏好，不属于作品内容。
+    // 远端恢复后必须继续使用本机的值，而不是被来源设备覆盖。
+    let keys = shared_types::settings_keys::LOCAL_ONLY_KEYS;
+    let placeholders = vec!["?"; keys.len()].join(",");
     let mut stmt = conn
         .prepare(&format!(
-            "SELECT key, value FROM app_setting WHERE key IN ({PRESERVED_SETTING_KEYS})"
+            "SELECT key, value FROM app_setting WHERE key IN ({placeholders})"
         ))
         .map_err(|e| format!("准备界面设置查询失败: {e}"))?;
     let settings = stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .query_map(rusqlite::params_from_iter(keys.iter().copied()), |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
         .map_err(|e| format!("查询本机界面设置失败: {e}"))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("读取本机界面设置失败: {e}"))?;

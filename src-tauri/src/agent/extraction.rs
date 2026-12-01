@@ -592,8 +592,9 @@ impl ExtractionMode {
     }
 }
 
-pub const SETTING_EXTRACTION_MODE: &str = "extraction_mode";
-pub const SETTING_EXTRACTION_CHUNK_THRESHOLD: &str = "extraction_chunk_threshold";
+pub const SETTING_EXTRACTION_MODE: &str = shared_types::settings_keys::EXTRACTION_MODE;
+pub const SETTING_EXTRACTION_CHUNK_THRESHOLD: &str =
+    shared_types::settings_keys::EXTRACTION_CHUNK_THRESHOLD;
 /// 默认分块阈值（字符）。约 1.2 万汉字，给 prompt 与输出留出上下文余量。
 pub const DEFAULT_CHUNK_THRESHOLD_CHARS: usize = 12_000;
 

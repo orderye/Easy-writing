@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
 use crate::workspace::{load_novel_workspace, refresh_novels_list};
@@ -196,7 +197,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
 
     // 切换作品
     let on_switch = move |novel_stats: NovelWithStats| {
-        if app_ctx.save_status.get() == "dirty" {
+        if app_ctx.save_status.get().is_dirty() {
             status_msg.set("✕ 当前章节有未保存修改，请先保存后再切换作品".to_string());
             return;
         }
@@ -283,7 +284,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                 return view! { <div></div> }.into_any();
             }
             view! {
-                <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 sm:p-6 animate-in fade-in duration-150">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-4 sm:p-6 animate-in fade-in duration-150">
                     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
                         // 1. 顶部标题栏
                         <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-850/80">
@@ -677,7 +678,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                             </div>
                         </div>
                     </div>
-                </div>
+                </ModalShell>
 
                 // 4. 编辑作品信息模态框
                 {move || {
@@ -685,7 +686,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                         return view! { <div></div> }.into_any();
                     };
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
+                        <ModalShell on_close=Callback::new(move |_| editing_novel.set(None)) overlay="bg-slate-900/60 backdrop-blur-xs items-center justify-center z-[60] p-4">
                             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                 <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
                                     <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
@@ -742,7 +743,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 }}
 
@@ -752,7 +753,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                         return view! { <div></div> }.into_any();
                     };
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[60] p-4">
+                        <ModalShell on_close=Callback::new(move |_| pending_delete.set(None)) overlay="bg-slate-900/60 backdrop-blur-xs items-center justify-center z-[60] p-4">
                             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-red-200 dark:border-red-900/60 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                 <div class="px-5 py-3.5 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900/60 flex items-center gap-2">
                                     <span class="text-lg">"⚠️"</span>
@@ -784,7 +785,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 }}
             }.into_any()

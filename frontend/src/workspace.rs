@@ -25,7 +25,7 @@ fn clear_workspace(app_ctx: AppContext) {
     crate::bridge::tiptap::set_content("");
     crate::bridge::tiptap::set_editable(false);
     app_ctx.pending_editor_content.set(None);
-    app_ctx.save_status.set("saved".to_string());
+    app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
 }
 
 /// 把一个作品装载为当前工作区：载入其卷、章节并选中第一卷第一章。
@@ -77,7 +77,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
         app_ctx.word_count.set(0);
         crate::bridge::tiptap::set_content("");
         crate::bridge::tiptap::set_editable(false);
-        app_ctx.save_status.set("saved".to_string());
+        app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
         return;
     }
 
@@ -135,7 +135,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
             }
             crate::bridge::tiptap::set_editable(true);
             app_ctx.word_count.set(0);
-            app_ctx.save_status.set("saved".to_string());
+            app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
             return;
         }
     }
@@ -146,7 +146,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
         app_ctx.word_count.set(0);
         crate::bridge::tiptap::set_content("");
         crate::bridge::tiptap::set_editable(false);
-        app_ctx.save_status.set("saved".to_string());
+        app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
         return;
     }
 
@@ -168,7 +168,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
             }
             crate::bridge::tiptap::set_editable(true);
             app_ctx.word_count.set(full_ch.word_count as u32);
-            app_ctx.save_status.set("saved".to_string());
+            app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
             app_ctx.current_chapter.set(Some(full_ch));
         }
         Ok(None) => {

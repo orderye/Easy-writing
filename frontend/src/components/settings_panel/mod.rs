@@ -258,7 +258,7 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                             let nt = next_theme.to_string();
                             leptos::task::spawn_local(async move {
                                 let _ = invoke_cmd("set_app_setting")
-                                    .arg("key", "theme".to_string())
+                                    .arg("key", shared_types::settings_keys::THEME.to_string())
                                     .arg("value", nt)
                                     .send_unit()
                                     .await;

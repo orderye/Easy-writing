@@ -504,6 +504,52 @@ fn missing_entity_count_in_manifest_is_rejected() {
     );
 }
 
+
+#[test]
+fn v2_manifest_without_v3_counts_is_accepted_with_notes() {
+    // 老 v2 清单没有 prompt_template/chat_*/daily_stat 等键，不能因此拒绝恢复。
+    let dir = temp_dir("mf_v2_counts");
+    let (snap, mut m, gz) = seed_backup_with_manifest(&dir);
+    m.manifest_version = 2;
+    for table in manifest::COUNTED_SINCE_V3 {
+        m.entity_counts.remove(*table);
+    }
+
+    let v = manifest::verify_manifest(&m, &snap, Some(gz.len() as u64), None, None).unwrap();
+    assert!(v.is_ok(), "v2 清单缺 v3 新表计数不应阻断：{:?}", v.fatal);
+    assert!(
+        v.notes.iter().any(|n| n.contains("v3")),
+        "必须明确告诉作者这份老清单少校验了哪些表：{:?}",
+        v.notes
+    );
+}
+
+#[test]
+fn v3_manifest_missing_new_table_count_is_rejected() {
+    let dir = temp_dir("mf_v3_missing");
+    let (snap, mut m, gz) = seed_backup_with_manifest(&dir);
+    m.entity_counts.remove("daily_stat");
+
+    let v = manifest::verify_manifest(&m, &snap, Some(gz.len() as u64), None, None).unwrap();
+    assert!(
+        v.fatal.iter().any(|f| f.contains("daily_stat")),
+        "v3 清单缺少新表计数必须 fatal：{:?}",
+        v.fatal
+    );
+}
+
+#[test]
+fn manifest_records_v3_new_tables() {
+    let dir = temp_dir("mf_v3_tables");
+    let (_snap, m, _gz) = seed_backup_with_manifest(&dir);
+    for table in manifest::COUNTED_SINCE_V3 {
+        assert!(
+            m.entity_counts.contains_key(*table),
+            "新产生的清单必须包含 {table} 的计数"
+        );
+    }
+}
+
 #[test]
 fn negative_entity_count_is_rejected() {
     let dir = temp_dir("mf_negative");

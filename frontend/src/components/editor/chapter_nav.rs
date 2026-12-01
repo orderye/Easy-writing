@@ -208,7 +208,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                 {move || {
                     if !app_ctx.right_panel_open.get() {
                         let save_status = app_ctx.save_status.get();
-                        let is_dirty = save_status == "dirty";
+                        let is_dirty = save_status.is_dirty();
                         view! {
                             <div class="flex items-center gap-2">
                                 <button

@@ -29,9 +29,9 @@ use shared_types::RetentionPolicy;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 设置项键名（存 `app_setting` 表，写行即可，无需迁移）。
-pub const SETTING_KEEP_RECENT: &str = "backup_keep_recent";
-pub const SETTING_KEEP_DAILY: &str = "backup_keep_daily";
-pub const SETTING_KEEP_WEEKLY: &str = "backup_keep_weekly";
+pub const SETTING_KEEP_RECENT: &str = shared_types::settings_keys::BACKUP_KEEP_RECENT;
+pub const SETTING_KEEP_DAILY: &str = shared_types::settings_keys::BACKUP_KEEP_DAILY;
+pub const SETTING_KEEP_WEEKLY: &str = shared_types::settings_keys::BACKUP_KEEP_WEEKLY;
 
 /// 默认值。`recent` 与旧实现写死的 `KEEP = 20` 一致 ——
 /// 升级后作者在不做任何设置的情况下，行为与升级前相同。

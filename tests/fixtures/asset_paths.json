@@ -1,0 +1,13 @@
+[
+  { "input": "asset://local/images/a.png", "expected": "asset://local/images/a.png" },
+  { "input": "http://asset.localhost/images/a.png", "expected": "asset://local/images/a.png" },
+  { "input": "https://asset.localhost/images/a.png", "expected": "asset://local/images/a.png" },
+  { "input": "/images/a.png", "expected": "asset://local/images/a.png" },
+  { "input": "images/a/../b.png", "expected": "asset://local/images/b.png" },
+  { "input": "images/../../etc/passwd", "expected": "" },
+  { "input": "images/a%20b.png", "expected": "asset://local/images/a b.png" },
+  { "input": "https://example.com/images/x.png", "expected": "https://example.com/images/x.png" },
+  { "input": "data:image/png;base64,AAAA", "expected": "data:image/png;base64,AAAA" },
+  { "input": "blob:http://localhost/abc", "expected": "blob:http://localhost/abc" },
+  { "input": "", "expected": "" }
+]

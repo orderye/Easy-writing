@@ -238,7 +238,7 @@ test('4. 深色模式与面板收起的布局：编译生成的样式与结构�
   const galleryCodePath = path.join(repoRoot, 'frontend/src/components/editor/asset_gallery.rs');
   const galleryCode = fs.readFileSync(galleryCodePath, 'utf8');
 
-  assert.ok(galleryCode.includes('fixed inset-0'), '图库 Modal 根节点必须采用 fixed inset-0 悬浮视口');
+  assert.ok(galleryCode.includes('<ModalShell'), '图库 Modal 必须使用公共 ModalShell');
   assert.ok(galleryCode.includes('z-50'), '图库 Modal 需具备高 z-index（z-50）以遮罩侧栏');
   assert.ok(galleryCode.includes('grid grid-cols-3'), '图库主体须具备弹性网格列布局');
   assert.ok(galleryCode.includes('w-64 shrink-0'), '右侧详情栏需固定宽度并禁止收缩');

@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
@@ -125,7 +126,7 @@ pub fn ExtractionModal(
                 let extracting = is_extracting.get();
 
                 view! {
-                    <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-6">
+                    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-6">
                         <div class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
                             // Header
                             <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-amber-50/50 dark:bg-amber-950/20">
@@ -340,7 +341,7 @@ pub fn ExtractionModal(
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </ModalShell>
                 }.into_any()
             } else {
                 view! { <div></div> }.into_any()

@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::components::ai::polish_button::PolishButton;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
@@ -143,7 +144,7 @@ pub fn CharacterExplosionModal(
         {move || if let Some(ch) = character.get() {
             let ch_name = ch.name.clone();
             view! {
-                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+                <ModalShell on_close=Callback::new(move |_| character.set(None)) overlay="z-50 items-center justify-center bg-black/60 backdrop-blur-xs p-4">
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
                         // Modal Header
                         <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
@@ -524,12 +525,12 @@ pub fn CharacterExplosionModal(
                         <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="text-slate-500 font-medium">"AI 解构/润色:"</span>
-                                <PolishButton module_key="character" content=raw_notes />
+                                <PolishButton module_key="character" content=raw_notes on_adopt=Callback::new(move |text| raw_notes.set(text)) />
                             </div>
                             <span class="text-[11px] text-slate-400">"数据已自动采用结构化 ExplodedProfile JSON 保存，兼容全系统"</span>
                         </div>
                     </div>
-                </div>
+                </ModalShell>
             }.into_any()
         } else {
             view! { <div></div> }.into_any()

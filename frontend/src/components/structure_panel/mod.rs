@@ -243,7 +243,7 @@ pub fn StructurePanel(app_ctx: AppContext) -> impl IntoView {
                             <div class="space-y-1">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">"本章梗概摘要（同步章纲）"</span>
-                                    <PolishButton module_key="chapter_summary" content=current_chapter_summary label="修饰" />
+                                    <PolishButton module_key="chapter_summary" content=current_chapter_summary on_adopt=Callback::new(move |text| current_chapter_summary.set(text)) label="修饰" />
                                 </div>
                                 <textarea
                                     class="w-full text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded p-1.5 focus:bg-white dark:focus:bg-slate-900 focus:outline-blue-500 min-h-[48px]"

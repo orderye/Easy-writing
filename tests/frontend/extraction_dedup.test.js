@@ -84,16 +84,16 @@ test('审核面板展示疑似提示并提供合并入口', () => {
 });
 
 test('提炼设置前后端同名且默认值一致', () => {
-  assert.ok(engine.includes('"extraction_mode"'), '引擎需读取 extraction_mode');
+  assert.ok(engine.includes('shared_types::settings_keys::EXTRACTION_MODE'), '引擎需读取 EXTRACTION_MODE');
   assert.ok(
-    engine.includes('"extraction_chunk_threshold"'),
-    '引擎需读取 extraction_chunk_threshold',
+    engine.includes('shared_types::settings_keys::EXTRACTION_CHUNK_THRESHOLD'),
+    '引擎需读取 EXTRACTION_CHUNK_THRESHOLD',
   );
   assert.ok(engine.includes('DEFAULT_CHUNK_THRESHOLD_CHARS: usize = 12_000'));
-  assert.ok(pref.includes('"extraction_mode"'), '偏好页需持久化 extraction_mode');
+  assert.ok(pref.includes('keys::EXTRACTION_MODE'), '偏好页需持久化 EXTRACTION_MODE');
   assert.ok(
-    pref.includes('"extraction_chunk_threshold"'),
-    '偏好页需持久化 extraction_chunk_threshold',
+    pref.includes('keys::EXTRACTION_CHUNK_THRESHOLD'),
+    '偏好页需持久化 EXTRACTION_CHUNK_THRESHOLD',
   );
   assert.ok(pref.includes('"single_call"'), '偏好页需提供 single_call 选项');
   assert.ok(pref.includes('"parallel_4"'), '偏好页需提供 parallel_4 选项');

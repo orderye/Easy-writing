@@ -695,6 +695,42 @@ fn config_restore_error_never_echoes_credentials_or_keychain_refs() {
 }
 
 #[test]
+fn all_local_settings_are_preserved_across_remote_restore() {
+    // 恢复远端全库后，设备偏好不能被来源设备覆盖。
+    let dir = common::temp_dir("commit_settings_preserve");
+    let app = dir.join("app");
+    let pool = local_library(&app, &["本机原有作品"]);
+    {
+        let conn = pool.get().unwrap();
+        for (key, value) in [
+            (shared_types::settings_keys::THEME, "dark"),
+            (shared_types::settings_keys::DAILY_GOAL, "3000"),
+            (shared_types::settings_keys::AUTO_EXTRACT, "true"),
+            (shared_types::settings_keys::BACKUP_KEEP_RECENT, "30"),
+            (shared_types::settings_keys::CONFLICT_CHECK_ENABLED, "false"),
+            (shared_types::settings_keys::FONT_SIZE, "18"),
+        ] {
+            db::app_setting::set_setting(&conn, key, value).unwrap();
+        }
+    }
+
+    let preserved = restore::read_preserved_local_config(&pool).unwrap();
+    for key in [
+        shared_types::settings_keys::THEME,
+        shared_types::settings_keys::DAILY_GOAL,
+        shared_types::settings_keys::AUTO_EXTRACT,
+        shared_types::settings_keys::BACKUP_KEEP_RECENT,
+        shared_types::settings_keys::CONFLICT_CHECK_ENABLED,
+        shared_types::settings_keys::FONT_SIZE,
+    ] {
+        assert!(
+            preserved.settings.iter().any(|(k, _)| k == key),
+            "恢复时应保留本机设置 {key}"
+        );
+    }
+}
+
+#[test]
 fn preserved_config_query_failure_is_not_confused_with_absent_config() {
     // 旧实现用 `.ok()` 把「查询失败」和「本机没有配置」压成同一个 None，
     // 前者会导致恢复后 WebDAV 凭据凭空消失且无人知晓。

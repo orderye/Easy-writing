@@ -89,13 +89,13 @@ impl ConflictCheckSettings {
                 .flatten()
         };
 
-        let enabled = read("conflict_check_enabled")
+        let enabled = read(shared_types::settings_keys::CONFLICT_CHECK_ENABLED)
             .map(|v| matches!(v.trim(), "true" | "1" | "yes" | "on"))
             .unwrap_or(true);
-        let scope = read("conflict_check_scope")
+        let scope = read(shared_types::settings_keys::CONFLICT_CHECK_SCOPE)
             .map(|v| CheckScope::parse(&v))
             .unwrap_or(CheckScope::All);
-        let threshold = read("conflict_confidence_threshold")
+        let threshold = read(shared_types::settings_keys::CONFLICT_CONFIDENCE_THRESHOLD)
             .and_then(|v| v.trim().parse::<f32>().ok())
             .map(normalize_confidence_value)
             .unwrap_or(DEFAULT_CONFIDENCE_THRESHOLD);
@@ -747,9 +747,9 @@ mod tests {
             ConflictCheckSettings::default()
         );
 
-        crate::db::app_setting::set_setting(&conn, "conflict_check_enabled", "false").unwrap();
-        crate::db::app_setting::set_setting(&conn, "conflict_check_scope", "pinned").unwrap();
-        crate::db::app_setting::set_setting(&conn, "conflict_confidence_threshold", "0.75")
+        crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::CONFLICT_CHECK_ENABLED, "false").unwrap();
+        crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::CONFLICT_CHECK_SCOPE, "pinned").unwrap();
+        crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::CONFLICT_CONFIDENCE_THRESHOLD, "0.75")
             .unwrap();
         let s = ConflictCheckSettings::from_conn(&conn);
         assert!(!s.enabled);
@@ -757,7 +757,7 @@ mod tests {
         assert!((s.threshold - 0.75).abs() < f32::EPSILON);
 
         // 非法值回落缺省，而不是把阈值弄成 0（那会关闭所有提示）
-        crate::db::app_setting::set_setting(&conn, "conflict_confidence_threshold", "abc")
+        crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::CONFLICT_CONFIDENCE_THRESHOLD, "abc")
             .unwrap();
         assert_eq!(
             ConflictCheckSettings::from_conn(&conn).threshold,

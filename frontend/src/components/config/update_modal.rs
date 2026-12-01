@@ -1,3 +1,4 @@
+use crate::components::common::modal::ModalShell;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
@@ -37,7 +38,7 @@ pub fn UpdateModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                     let assets = info.assets.clone();
 
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 select-none">
+                        <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/60 backdrop-blur-xs items-center justify-center z-50 p-4 select-none">
                             <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
                                 // Header Banner
                                 <div class="px-6 py-5 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white flex items-center justify-between">
@@ -166,7 +167,7 @@ pub fn UpdateModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 } else {
                     view! { <div></div> }.into_any()

@@ -38,12 +38,12 @@ const sharedTypes = fs.readFileSync(SHARED_TYPES_SRC, 'utf8');
 
 test('1. 设置项：写作偏好写入三个键，后端逐个读取', () => {
   for (const key of [
-    'conflict_check_enabled',
-    'conflict_check_scope',
-    'conflict_confidence_threshold',
+    'CONFLICT_CHECK_ENABLED',
+    'CONFLICT_CHECK_SCOPE',
+    'CONFLICT_CONFIDENCE_THRESHOLD',
   ]) {
     assert.ok(
-      prefTab.includes(`"${key}"`),
+      prefTab.includes(`keys::${key}`),
       `前端设置页没有读写 ${key}`
     );
     assert.ok(
@@ -51,19 +51,19 @@ test('1. 设置项：写作偏好写入三个键，后端逐个读取', () => {
       `后端没有通过 ConflictCheckSettings 读取设置（键 ${key}）`
     );
     assert.ok(
-      moduleSrc.includes(`"${key}"`),
+      moduleSrc.includes(`shared_types::settings_keys::${key}`),
       `后端 ai/consistency.rs 没有读取设置键 ${key}`
     );
   }
   // 默认值：开关默认开、范围默认全部、阈值默认 0.6
   assert.ok(
-    moduleSrc.includes('"conflict_check_enabled"') &&
-      moduleSrc.includes('"conflict_check_scope"') &&
-      moduleSrc.includes('"conflict_confidence_threshold"'),
-    '后端设置读取必须用与前端一致的键名'
+    moduleSrc.includes('shared_types::settings_keys::CONFLICT_CHECK_ENABLED') &&
+      moduleSrc.includes('shared_types::settings_keys::CONFLICT_CHECK_SCOPE') &&
+      moduleSrc.includes('shared_types::settings_keys::CONFLICT_CONFIDENCE_THRESHOLD'),
+    '后端设置读取必须使用 shared-types 的键常量'
   );
   assert.ok(
-    moduleSrc.includes('conflict_check_enabled') &&
+    moduleSrc.includes('CONFLICT_CHECK_ENABLED') &&
       moduleSrc.includes('CheckScope::All') &&
       moduleSrc.includes('DEFAULT_CONFIDENCE_THRESHOLD'),
     '后端缺少设置解析链'

@@ -8,7 +8,7 @@
 use rusqlite::{params, Connection, Result};
 use shared_types::DailyStat;
 
-const SETTING_KEY: &str = "daily_goal";
+const SETTING_KEY: &str = shared_types::settings_keys::DAILY_GOAL;
 
 /// 当天日期（本地时区，UTC+8 的作者看到的就是 8 日当天）。
 ///

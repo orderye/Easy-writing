@@ -181,7 +181,7 @@ pub fn revert_chapter_to_revision(
 pub const DEFAULT_SNAPSHOT_LIMIT: usize = 50;
 
 /// 设置项键名（存 `app_setting` 表）。
-pub const SETTING_SNAPSHOT_LIMIT: &str = "revision_snapshot_limit";
+pub const SETTING_SNAPSHOT_LIMIT: &str = shared_types::settings_keys::REVISION_SNAPSHOT_LIMIT;
 
 /// 读取每章自动快照上限。缺失或非法时回落到默认值。
 pub fn snapshot_limit(conn: &Connection) -> usize {

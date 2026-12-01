@@ -1,3 +1,4 @@
+use crate::save_state::SaveStatus;
 use crate::bridge::tiptap;
 use crate::save_state;
 use crate::state::AppContext;
@@ -22,7 +23,7 @@ pub fn perform_save(app_ctx: AppContext) {
 /// （`edit_seq` 已变），保存成功也不能标记为 "saved" —— 否则切章逻辑看到
 /// "saved" 就直接切走，那段输入会被静默丢弃。
 pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome {
-    if app_ctx.save_status.get_untracked() == "saving" {
+    if app_ctx.save_status.get_untracked() == SaveStatus::Saving {
         return save_state::SaveOutcome::EditedDuringSave;
     }
 
@@ -61,7 +62,7 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
     }
 
     let seq_at_save = app_ctx.edit_seq.get_untracked();
-    app_ctx.save_status.set("saving".to_string());
+    app_ctx.save_status.set(crate::save_state::SaveStatus::Saving);
 
     chapter.content = content_json.clone();
     chapter.content_plain = content_plain.clone();
@@ -111,7 +112,7 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
     let outcome = save_state::resolve_save_outcome(succeeded, edited_since);
     app_ctx
         .save_status
-        .set(outcome.as_status_str().to_string());
+        .set(outcome.status());
 
     outcome
 }
@@ -119,7 +120,7 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
 #[component]
 pub fn SaveButton(app_ctx: AppContext) -> impl IntoView {
     let save_status = move || app_ctx.save_status.get();
-    let is_dirty = move || save_status() == "dirty";
+    let is_dirty = move || save_status().is_dirty();
 
     view! {
         <button
@@ -128,9 +129,9 @@ pub fn SaveButton(app_ctx: AppContext) -> impl IntoView {
                     "w-full py-2 px-3 rounded-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all {}",
                     if is_dirty() {
                         "bg-blue-600 hover:bg-blue-700 text-white animate-pulse"
-                    } else if save_status() == "saving" {
+                    } else if save_status() == SaveStatus::Saving {
                         "bg-slate-200 text-slate-500 cursor-wait"
-                    } else if save_status() == "error" {
+                    } else if save_status() == SaveStatus::Error {
                         "bg-red-500 text-white"
                     } else {
                         "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
@@ -140,11 +141,11 @@ pub fn SaveButton(app_ctx: AppContext) -> impl IntoView {
             on:click=move |_| perform_save(app_ctx)
         >
             <span>
-                {move || match save_status().as_str() {
-                    "dirty" => "💾 保存当前章节 *",
-                    "saving" => "⏳ 正在保存...",
-                    "error" => "⚠️ 保存失败 (点击重试)",
-                    _ => "✓ 章节已保存",
+                {move || match save_status() {
+                    SaveStatus::Dirty => "💾 保存当前章节 *",
+                    SaveStatus::Saving => "⏳ 正在保存...",
+                    SaveStatus::Error => "⚠️ 保存失败 (点击重试)",
+                    SaveStatus::Saved => "✓ 章节已保存",
                 }}
             </span>
             <span class="text-xs opacity-75 font-normal">"(⌘S)"</span>

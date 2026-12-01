@@ -1,3 +1,5 @@
+use crate::components::common::modal::ModalShell;
+use crate::save_state::SaveStatus;
 use crate::bridge::tiptap;
 use crate::components::ai::conflict_modal::ConflictModal;
 use crate::components::ai::extraction_modal::ExtractionModal;
@@ -167,8 +169,8 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 );
                 TimeoutFuture::new(wait_secs * 1000).await;
 
-                match ctx.save_status.get_untracked().as_str() {
-                    "dirty" | "error" => {
+                match ctx.save_status.get_untracked() {
+                    SaveStatus::Dirty | SaveStatus::Error => {
                         let outcome = perform_save_async(ctx).await;
                         if outcome == save_state::SaveOutcome::Saved
                             || outcome == save_state::SaveOutcome::EditedDuringSave
@@ -184,7 +186,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                             }
                         }
                     }
-                    _ => {
+                    SaveStatus::Saved | SaveStatus::Saving => {
                         failures = 0;
                     }
                 }
@@ -198,7 +200,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
         leptos::task::spawn_local(async move {
             TimeoutFuture::new(4000).await;
             let is_auto_enabled = if let Ok(Some(val)) = invoke_cmd("get_app_setting")
-                .arg("key", "auto_check_update".to_string())
+                .arg("key", shared_types::settings_keys::AUTO_CHECK_UPDATE.to_string())
                 .send::<Option<String>>()
                 .await
             {
@@ -457,7 +459,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     let modal_error = RwSignal::new(Option::<String>::None);
 
                     view! {
-                        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-6 select-none animate-in fade-in">
+                        <ModalShell on_close=Callback::new(move |_| { app_ctx.pending_switch_chapter.set(None); app_ctx.is_unsaved_modal_open.set(false); }) overlay="bg-slate-900/40 backdrop-blur-xs items-center justify-center z-50 p-6 select-none animate-in fade-in">
                             <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 p-6 space-y-4">
                                 <div class="flex items-center gap-3 text-amber-600 dark:text-amber-400">
                                     <span class="text-2xl">"⚠️"</span>
@@ -466,9 +468,9 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                 <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                                     {move || {
                                         let status = app_ctx.save_status.get();
-                                        if status == "error" {
+                                        if status == SaveStatus::Error {
                                             "当前章节此前保存失败，修改内容尚未持久化到磁盘。切换至目标章节前，请务必选择处理方式："
-                                        } else if status == "saving" {
+                                        } else if status == SaveStatus::Saving {
                                             "当前正文正在保存中。切换至目标章节前，请选择处理方式："
                                         } else {
                                             "当前章节有尚未保存的正文内容。切换至「"
@@ -476,7 +478,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                     }}
                                     {move || {
                                         let status = app_ctx.save_status.get();
-                                        if status != "error" && status != "saving" {
+                                        if status != SaveStatus::Error && status != SaveStatus::Saving {
                                             view! { <span class="font-bold text-slate-800 dark:text-slate-100">{target_title.clone()}</span> "」前，请选择处理方式：" }.into_any()
                                         } else {
                                             view! { <span class="font-bold text-slate-800 dark:text-slate-100">{format!("「{}」", target_title)}</span> }.into_any()
@@ -515,7 +517,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                             move |_| {
                                                 app_ctx.is_unsaved_modal_open.set(false);
                                                 app_ctx.pending_switch_chapter.set(None);
-                                                app_ctx.save_status.set("saved".to_string());
+                                                app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
                                                 do_switch_chapter(app_ctx, tid.clone());
                                             }
                                         }
@@ -556,7 +558,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </ModalShell>
                     }.into_any()
                 } else {
                     view! { <div></div> }.into_any()

@@ -103,8 +103,8 @@ pub async fn check_app_update(
     let current_version = env!("CARGO_PKG_VERSION").to_string();
 
     let conn = pool.get().map_err(|e| e.to_string())?;
-    let custom_url = crate::db::app_setting::get_setting(&conn, "update_check_url").unwrap_or(None);
-    let ignored_version = crate::db::app_setting::get_setting(&conn, "ignored_update_version").unwrap_or(None);
+    let custom_url = crate::db::app_setting::get_setting(&conn, shared_types::settings_keys::UPDATE_CHECK_URL).unwrap_or(None);
+    let ignored_version = crate::db::app_setting::get_setting(&conn, shared_types::settings_keys::IGNORED_UPDATE_VERSION).unwrap_or(None);
     drop(conn);
 
     let check_url = custom_url
@@ -247,7 +247,7 @@ pub async fn check_app_update(
     // 记录最近检查更新时间
     if let Ok(conn) = pool.get() {
         let now_str = chrono::Utc::now().to_rfc3339();
-        let _ = crate::db::app_setting::set_setting(&conn, "last_update_check_time", &now_str);
+        let _ = crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::LAST_UPDATE_CHECK_TIME, &now_str);
     }
 
     Ok(AppUpdateInfo {
@@ -402,7 +402,7 @@ fn is_local_or_private_host(host: &str) -> bool {
 #[tauri::command(rename_all = "snake_case")]
 pub fn set_ignored_update_version(pool: State<DbPool>, version: String) -> Result<(), String> {
     let conn = pool.get().map_err(|e| e.to_string())?;
-    crate::db::app_setting::set_setting(&conn, "ignored_update_version", &version)
+    crate::db::app_setting::set_setting(&conn, shared_types::settings_keys::IGNORED_UPDATE_VERSION, &version)
         .map_err(|e| e.to_string())
 }
 

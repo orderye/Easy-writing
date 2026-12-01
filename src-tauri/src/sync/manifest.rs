@@ -34,10 +34,11 @@ use std::path::Path;
 /// 清单格式版本。**只有当字段语义发生不兼容变化时才递增**，
 /// 读取方必须能处理比自己旧的版本。
 ///
-/// v2 相对 v1 增加了 `compressed_sha256` 与 `missing_assets` 两个字段，
-/// 都是**附加**字段（`#[serde(default)]`），v1 清单仍可解析，
-/// 因此 `MIN_SUPPORTED_MANIFEST_VERSION` 保持为 1。
-pub const MANIFEST_VERSION: u32 = 2;
+/// v2 相对 v1 增加了 `compressed_sha256` 与 `missing_assets` 两个字段。
+/// v3 把 `prompt_template` / `chat_*` / `chapter_conflict_ignore` / `daily_stat`
+/// 纳入实体计数；老清单缺这些键时按 note 放行，不阻断恢复。
+/// 因此 `MIN_SUPPORTED_MANIFEST_VERSION` 仍保持为 1。
+pub const MANIFEST_VERSION: u32 = 3;
 
 /// 当前客户端仍能读懂的最旧清单版本。低于它的清单必须被明确拒绝，
 /// 不能因为「解析不出来」就退化成历史无清单备份。
@@ -62,6 +63,24 @@ const COUNTED_TABLES: &[&str] = &[
     "extraction_candidate",
     "setting_change",
     "novel_lexicon",
+    // v3 新增：用户模板、AI 对话、冲突忽略与统计。
+    "prompt_template",
+    "chat_session",
+    "chat_message",
+    "chapter_conflict_ignore",
+    "daily_stat",
+];
+
+/// v3 才纳入计数的表。
+///
+/// 老 v1/v2 清单没有这些键，不能因为「缺键」把老备份判死；
+/// 对它们只提示「这份老清单未校验该表」，其余校验照常。
+pub const COUNTED_SINCE_V3: &[&str] = &[
+    "prompt_template",
+    "chat_session",
+    "chat_message",
+    "chapter_conflict_ignore",
+    "daily_stat",
 ];
 
 /// 迁移里存在、但**刻意不计入清单**的表。每张表必须写明理由。
@@ -70,10 +89,9 @@ const COUNTED_TABLES: &[&str] = &[
 /// 决定的是「校验时能发现哪张表被截断/篡改」。以前没有这张清单，
 /// 新增一张表后既不计数也不会报错，完整性校验静默漏掉它。
 ///
-/// 注意：现在把 `prompt_template` / 聊天记录 / `chapter_conflict_ignore` /
-/// `daily_stat` 加入计数会改变清单契约 —— 旧清单缺这些键，
-/// `verify_manifest` 会把「缺少计数」判成致命错误，导致老备份无法恢复。
-/// 因此本轮只做**显式分类 + 机器护栏**，是否升级清单版本另行决策。
+/// 清单版本 v3 已把 `prompt_template` / 聊天记录 / `chapter_conflict_ignore` /
+/// `daily_stat` 纳入计数；老 v1/v2 清单缺这些键时只记 note（见
+/// `COUNTED_SINCE_V3`），不会阻断恢复。
 #[cfg(test)]
 const EXCLUDED_FROM_COUNTS: &[(&str, &str)] = &[
     ("llm_profile", "含钥匙串 key_ref，属凭据引用"),
@@ -81,11 +99,7 @@ const EXCLUDED_FROM_COUNTS: &[(&str, &str)] = &[
     ("asset", "由 assets[] 逐文件清点，另有独立完整性校验"),
     ("app_setting", "设备本地偏好，恢复时保留本机值"),
     ("agent", "内置 Agent 种子，不是用户内容"),
-    ("prompt_template", "旧清单兼容：加入计数会让缺键的老清单变成致命错误"),
-    ("chat_session", "旧清单兼容：AI 对话历史暂不计入"),
-    ("chat_message", "旧清单兼容：AI 对话历史暂不计入"),
-    ("chapter_conflict_ignore", "旧清单兼容：冲突忽略记录暂不计入"),
-    ("daily_stat", "旧清单兼容：统计派生值暂不计入"),
+
     ("chapter_fts", "FTS5 派生索引，随 chapter 表重建，不是独立业务数据"),
 ];
 
@@ -358,6 +372,14 @@ pub fn verify_manifest(
         let declared = match manifest.entity_counts.get(*table) {
             Some(n) => *n,
             None => {
+                if manifest.manifest_version < 3 && COUNTED_SINCE_V3.contains(table) {
+                    // 老清单没有这些键是正常的：只提示，不阻断恢复。
+                    v.notes.push(format!(
+                        "这份 v{} 备份清单未校验 {table} 的行数（v3 起才纳入）。",
+                        manifest.manifest_version
+                    ));
+                    continue;
+                }
                 v.fatal.push(format!("清单缺少 {table} 的实体计数，无法确认备份完整性。"));
                 continue;
             }
