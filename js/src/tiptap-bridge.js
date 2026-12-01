@@ -9,6 +9,7 @@ import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { decode_editor_content } from './content-codec.js';
 
 let activeEditor = null;
 let updateCallback = null;
@@ -411,15 +412,15 @@ export function mount_editor(elementId, initialJson, onUpdateCb) {
 
   updateCallback = onUpdateCb;
 
-  let content = {};
-  if (initialJson && initialJson.trim() !== '') {
-    try {
-      content = JSON.parse(initialJson);
-      content = transformDocImages(content, resolve_asset_url);
-    } catch (e) {
-      console.warn('[TiptapBridge] Failed to parse initial JSON, fallback to empty:', e);
-      content = {};
-    }
+  // 历史导入数据把正文存成 HTML（<p>…</p>）。不能退化成空文档 ——
+  // 那会让作者以为整章内容丢了。Tiptap 能直接解析 HTML，交还给它，
+  // 下次保存时 getJSON() 会自然迁移成 JSON。
+  const decoded = decode_editor_content(initialJson);
+  let content = decoded.value;
+  if (decoded.isJson) {
+    content = transformDocImages(content, resolve_asset_url);
+  } else {
+    console.warn('[TiptapBridge] Initial content is not JSON, treating as HTML');
   }
 
   activeEditor = new Editor({
@@ -500,15 +501,19 @@ export function get_word_count() {
   return activeEditor.storage.characterCount.characters();
 }
 
-export function set_content(jsonStr) {
+export function set_content(payload) {
   if (!activeEditor) return false;
   try {
-    const json = JSON.parse(jsonStr || '{}');
-    const resolved = transformDocImages(json, resolve_asset_url);
+    const decoded = decode_editor_content(payload);
+    const resolved = decoded.isJson
+      ? transformDocImages(decoded.value, resolve_asset_url)
+      // 兼容历史导入：content 可能是 HTML。Tiptap 可直接解析；
+      // 若仍当 JSON 失败并返回 false，用户看到的是空白编辑区。
+      : decoded.value;
     activeEditor.commands.setContent(resolved, false);
     return true;
   } catch (err) {
-    console.error('[TiptapBridge] Failed to set content JSON:', err);
+    console.error('[TiptapBridge] Failed to set content:', err);
     return false;
   }
 }

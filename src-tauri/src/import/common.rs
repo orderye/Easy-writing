@@ -87,25 +87,42 @@ pub fn clean_file_name_to_title(file_name: &str) -> String {
     }
 }
 
-/// 统一字数统计：排除所有空白字符后的字符总数
+/// 导入预览字数。
+///
+/// 唯一实现见 [`crate::text_metrics::plain_char_count`]：与编辑器口径一致，
+/// 只去掉段落分隔符，保留段内空格与标点。**不要**在这里再写一套
+/// 「排除所有空白」的算法 —— 那会让导入字数与应用内字数对不上。
 pub fn count_words(text: &str) -> i32 {
-    text.chars().filter(|c| !c.is_whitespace()).count() as i32
+    crate::text_metrics::plain_char_count(text) as i32
 }
 
-/// 将段落列表转为标准 HTML 格式（转义基本字符并包裹在 <p> 标签中）
-pub fn format_paragraphs_to_html(paragraphs: &[String]) -> String {
-    let mut html = String::new();
-    for p in paragraphs {
-        let trimmed = p.trim();
-        if !trimmed.is_empty() {
-            let escaped = trimmed
-                .replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;");
-            html.push_str(&format!("<p>{}</p>", escaped));
-        }
-    }
-    html
+/// 将段落列表转为 Tiptap/ProseMirror 文档 JSON。
+///
+/// 这是 `chapter.content` 的**唯一合法格式**：编辑器桥、导出器、批量替换器
+/// 都按 JSON 读取。历史上导入写的是 `<p>…</p>` HTML，导致：
+/// - 编辑器 `set_content` 的 `JSON.parse` 失败，导入的章节打开是空白；
+/// - 导出把这些章节标成 `degraded`；
+/// - 批量替换直接跳过这些章节。
+///
+/// 因此导入必须在这里就生成 JSON，而不是先写 HTML 等以后再转换。
+/// 用 `serde_json` 构造节点，段落文本里的引号/反斜杠由序列化器转义，
+/// 不再需要手写 HTML 转义。
+pub fn paragraphs_to_tiptap_json(paragraphs: &[String]) -> String {
+    let content: Vec<serde_json::Value> = paragraphs
+        .iter()
+        .filter_map(|p| {
+            let trimmed = p.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(serde_json::json!({
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": trimmed }]
+                }))
+            }
+        })
+        .collect();
+    serde_json::json!({ "type": "doc", "content": content }).to_string()
 }
 
 /// 将章节标题和段落组装为最终的 ImportChapterPreview
@@ -118,11 +135,11 @@ pub fn finalize_chapter(title: &str, paragraphs: &[String]) -> Option<ImportChap
         return None;
     }
 
-    let html = format_paragraphs_to_html(paragraphs);
+    let content = paragraphs_to_tiptap_json(paragraphs);
 
     Some(ImportChapterPreview {
         title: normalize_title(title),
-        content: html,
+        content,
         content_plain: plain,
         word_count,
     })

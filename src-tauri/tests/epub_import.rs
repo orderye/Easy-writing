@@ -172,7 +172,9 @@ fn test_parse_import_epub_success() {
     assert_eq!(v1.title, "第一卷 苍穹遗迹");
     assert_eq!(v1.chapters.len(), 2);
     assert_eq!(v1.chapters[0].title, "第1章 觉醒时刻");
-    assert!(v1.chapters[0].content.contains("<p>"));
+    let content_doc: serde_json::Value =
+        serde_json::from_str(&v1.chapters[0].content).expect("导入正文必须是 Tiptap JSON");
+    assert_eq!(content_doc["type"], "doc");
     assert!(v1.chapters[0].content_plain.contains("休眠仓"));
 
     assert_eq!(v1.chapters[1].title, "第2章 废弃基地");

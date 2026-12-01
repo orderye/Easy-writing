@@ -1,6 +1,6 @@
 use crate::import::common::{
-    clean_file_name_to_title, count_words, finalize_chapter, format_paragraphs_to_html,
-    is_chapter_header, is_volume_header, normalize_title,
+    clean_file_name_to_title, count_words, finalize_chapter, is_chapter_header, is_volume_header,
+    normalize_title, paragraphs_to_tiptap_json,
 };
 use shared_types::{ImportChapterPreview, ImportPreview, ImportVolumePreview};
 
@@ -77,13 +77,13 @@ pub fn parse_import_document(file_name: &str, raw_text: &str) -> ImportPreview {
             .map(|l| l.trim().to_string())
             .filter(|l| !l.is_empty())
             .collect();
-        let html = format_paragraphs_to_html(&paragraphs);
+        let content = paragraphs_to_tiptap_json(&paragraphs);
 
         volumes.push(ImportVolumePreview {
             title: "正文".to_string(),
             chapters: vec![ImportChapterPreview {
                 title: "第一章".to_string(),
-                content: html,
+                content,
                 content_plain: plain,
                 word_count,
             }],

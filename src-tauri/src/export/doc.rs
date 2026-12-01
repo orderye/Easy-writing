@@ -103,56 +103,11 @@ pub struct ChapterDoc {
     pub degraded: bool,
 }
 
-/// 节点类型 → 结构类别。
+/// 字数实现已收敛到 `crate::text_metrics`。
 ///
-/// 之所以要显式列出而不是「有 content 就当容器」：
-/// ProseMirror 里**空段落**的 JSON 是 `{"type":"paragraph"}`（没有 content），
-/// 按 content 判断会把它误当成叶节点而多算 1 字。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum NodeKind {
-    /// 文本节点。
-    Text,
-    /// 叶节点：贡献 1 个字符（图片 / 硬换行 / 分割线）。
-    Leaf,
-    /// 容器节点：递归子节点。
-    Container,
-}
-
-fn kind_of(node_type: &str) -> NodeKind {
-    match node_type {
-        "text" => NodeKind::Text,
-        "image" | "hardBreak" | "horizontalRule" => NodeKind::Leaf,
-        // 未知类型按容器处理：少算总比多算好，且我们只支持本应用自己的 schema。
-        _ => NodeKind::Container,
-    }
-}
-
-/// 按应用口径统计字数：文本字符数之和 + 叶节点个数。
-///
-/// 见模块注释里对 `CharacterCount.characters()` 的拆解。
-pub fn tiptap_char_count(doc: &Value) -> i64 {
-    count_node(doc)
-}
-
-fn count_node(node: &Value) -> i64 {
-    let Some(map) = node.as_object() else {
-        return 0;
-    };
-    let node_type = map.get("type").and_then(|t| t.as_str()).unwrap_or("");
-    match kind_of(node_type) {
-        NodeKind::Text => map
-            .get("text")
-            .and_then(|t| t.as_str())
-            .map(|s| s.chars().count() as i64)
-            .unwrap_or(0),
-        NodeKind::Leaf => 1,
-        NodeKind::Container => map
-            .get("content")
-            .and_then(|c| c.as_array())
-            .map(|arr| arr.iter().map(count_node).sum())
-            .unwrap_or(0),
-    }
-}
+/// 这里保留 re-export，避免已有调用方（`replace.rs`、集成测试）大范围改路径；
+/// 真正的实现只有一份。
+pub use crate::text_metrics::tiptap_char_count;
 
 /// 解析一章正文。
 ///
@@ -174,11 +129,8 @@ pub fn parse_chapter(content: &str, content_plain: &str) -> ChapterDoc {
             .map(block_text)
             .map(|s| s.chars().count() as i64)
             .sum();
-        // 降级章节的口径与导入时写入的 word_count 一致：非空白字符数。
-        let char_count = content_plain
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .count() as i64;
+        // 降级章节也使用与导入/编辑器一致的口径。
+        let char_count = crate::text_metrics::plain_char_count(content_plain);
         return ChapterDoc {
             blocks,
             char_count,

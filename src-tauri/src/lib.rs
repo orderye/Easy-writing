@@ -10,6 +10,7 @@ pub mod keyring;
 pub mod keys;
 pub mod replace;
 pub mod sync;
+pub mod text_metrics;
 
 use tauri::Manager;
 
