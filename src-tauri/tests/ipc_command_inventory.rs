@@ -94,6 +94,34 @@ fn backend_commands() -> BTreeSet<String> {
     cmds
 }
 
+/// 从 `lib.rs` 的 `tauri::generate_handler![...]` 提取已注册命令名。
+///
+/// 这是 `ipc_command_inventory` 原先完全没有覆盖的一面：
+/// 命令可以「被定义、被前端调用，但忘记注册」，运行时直接 command not found。
+fn registered_commands() -> BTreeSet<String> {
+    let src = std::fs::read_to_string(repo_root().join("src-tauri/src/lib.rs"))
+        .expect("读取 lib.rs");
+    let start = src
+        .find("tauri::generate_handler![")
+        .expect("lib.rs 中找不到 generate_handler!");
+    let body = &src[start + "tauri::generate_handler![".len()..];
+    let end = body.find(']').expect("generate_handler! 未闭合");
+    let mut commands = BTreeSet::new();
+    for line in body[..end].lines() {
+        let t = line.split("//").next().unwrap_or("").trim();
+        let t = t.trim_end_matches(',');
+        if t.is_empty() {
+            continue;
+        }
+        // `commands::create_novel` / `commands::ai_cmd::ai_polish`
+        let name = t.rsplit("::").next().unwrap_or("").trim();
+        if !name.is_empty() {
+            commands.insert(name.to_string());
+        }
+    }
+    commands
+}
+
 /// 从 `pub fn foo(` / `pub async fn foo(` 提取 `foo`。
 fn parse_fn_name(line: &str) -> Option<String> {
     let rest = line
@@ -185,6 +213,40 @@ fn every_frontend_invoked_command_exists_in_backend() {
          若确实是新增命令，请确认后端已用 #[tauri::command] 标注；\n\
          若是笔误，请修正前端调用点。",
         missing
+            .iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
+}
+
+/// 双向断言：后端定义的每个命令都必须在 `generate_handler!` 里注册，
+/// 注册表里也不能出现不存在的命令。
+///
+/// 以前这一层只有人工核对（current-state-map 的「无未注册/孤儿命令」
+/// 是一次性结论）。现在它由测试持续保证。
+#[test]
+fn every_backend_command_is_registered_and_vice_versa() {
+    let backend = backend_commands();
+    let registered = registered_commands();
+
+    let unregistered: Vec<&String> = backend.difference(&registered).collect();
+    let orphans: Vec<&String> = registered.difference(&backend).collect();
+
+    assert!(
+        unregistered.is_empty(),
+        "这些命令已定义但没注册进 lib.rs 的 generate_handler!，运行时调用会报 \
+         command not found：\n  {}",
+        unregistered
+            .iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n  ")
+    );
+    assert!(
+        orphans.is_empty(),
+        "generate_handler! 注册了不存在的命令（拼写错误或命令已删除）：\n  {}",
+        orphans
             .iter()
             .map(|s| s.as_str())
             .collect::<Vec<_>>()

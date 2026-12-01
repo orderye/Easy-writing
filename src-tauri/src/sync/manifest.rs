@@ -64,6 +64,30 @@ const COUNTED_TABLES: &[&str] = &[
     "novel_lexicon",
 ];
 
+/// 迁移里存在、但**刻意不计入清单**的表。每张表必须写明理由。
+///
+/// 为什么需要这张表：备份是整库快照，行其实都在备份里；`COUNTED_TABLES`
+/// 决定的是「校验时能发现哪张表被截断/篡改」。以前没有这张清单，
+/// 新增一张表后既不计数也不会报错，完整性校验静默漏掉它。
+///
+/// 注意：现在把 `prompt_template` / 聊天记录 / `chapter_conflict_ignore` /
+/// `daily_stat` 加入计数会改变清单契约 —— 旧清单缺这些键，
+/// `verify_manifest` 会把「缺少计数」判成致命错误，导致老备份无法恢复。
+/// 因此本轮只做**显式分类 + 机器护栏**，是否升级清单版本另行决策。
+#[cfg(test)]
+const EXCLUDED_FROM_COUNTS: &[(&str, &str)] = &[
+    ("llm_profile", "含钥匙串 key_ref，属凭据引用"),
+    ("webdav_config", "含服务器地址与密码引用"),
+    ("asset", "由 assets[] 逐文件清点，另有独立完整性校验"),
+    ("app_setting", "设备本地偏好，恢复时保留本机值"),
+    ("agent", "内置 Agent 种子，不是用户内容"),
+    ("prompt_template", "旧清单兼容：加入计数会让缺键的老清单变成致命错误"),
+    ("chat_session", "旧清单兼容：AI 对话历史暂不计入"),
+    ("chat_message", "旧清单兼容：AI 对话历史暂不计入"),
+    ("chapter_conflict_ignore", "旧清单兼容：冲突忽略记录暂不计入"),
+    ("daily_stat", "旧清单兼容：统计派生值暂不计入"),
+];
+
 /// 资产相对路径必须落在此目录内。
 const ASSET_DIR_PREFIX: &str = "images/";
 
@@ -517,6 +541,60 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 每张迁移表必须被显式分类：计入清单，或写入排除清单并给出理由。
+    ///
+    /// 新增表却忘了更新 `COUNTED_TABLES` 时，备份完整性校验会静默漏掉它。
+    /// 这条测试把「记得改」变成「不改就红」。
+    #[test]
+    fn every_migration_table_is_explicitly_classified() {
+        let migrations = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let re = regex::Regex::new(
+            r"(?i)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)",
+        )
+        .unwrap();
+
+        let mut tables = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(&migrations).unwrap().flatten() {
+            let path = entry.path();
+            if path.extension().map(|e| e == "sql").unwrap_or(false) {
+                let sql = std::fs::read_to_string(&path).unwrap();
+                // 跳过整行注释，避免把注释里的示例表名算进来。
+                let sql: String = sql
+                    .lines()
+                    .map(|l| l.split("--").next().unwrap_or(""))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                for cap in re.captures_iter(&sql) {
+                    tables.insert(cap[1].to_string());
+                }
+            }
+        }
+        assert!(!tables.is_empty(), "未从迁移文件解析到任何表");
+
+        let counted: std::collections::BTreeSet<&str> =
+            COUNTED_TABLES.iter().copied().collect();
+        let excluded: std::collections::BTreeSet<&str> =
+            EXCLUDED_FROM_COUNTS.iter().map(|(t, _)| *t).collect();
+
+        let unclassified: Vec<&String> = tables
+            .iter()
+            .filter(|t| !counted.contains(t.as_str()) && !excluded.contains(t.as_str()))
+            .collect();
+        assert!(
+            unclassified.is_empty(),
+            "这些迁移表既未计入 COUNTED_TABLES，也没有在 EXCLUDED_FROM_COUNTS 写明理由：{unclassified:?}"
+        );
+
+        // 排除清单里不能留空理由，也不能指向不存在的表。
+        for (table, reason) in EXCLUDED_FROM_COUNTS {
+            assert!(!reason.trim().is_empty(), "{table} 的排除理由不能为空");
+            assert!(
+                tables.contains(*table),
+                "EXCLUDED_FROM_COUNTS 里的 {table} 在迁移中不存在（拼写错误或表已删除）"
+            );
+        }
+    }
 
     fn sample_manifest() -> BackupManifest {
         BackupManifest {

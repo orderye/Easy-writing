@@ -18,16 +18,29 @@ use tauri::test::{mock_builder, mock_context, noop_assets, INVOKE_KEY};
 use tauri::webview::InvokeRequest;
 use tauri::Manager;
 
-const COMMAND_SOURCES: &[&str] = &[
-    include_str!("../src/commands/mod.rs"),
-    include_str!("../src/commands/ai_cmd.rs"),
-    include_str!("../src/commands/config_cmd.rs"),
-    include_str!("../src/commands/diagnostics_cmd.rs"),
-    include_str!("../src/commands/export_cmd.rs"),
-    include_str!("../src/commands/search_cmd.rs"),
-    include_str!("../src/commands/sync_cmd.rs"),
-    include_str!("../src/commands/update_cmd.rs"),
-];
+/// 递归收集 `src/commands/` 下所有 `.rs`。
+///
+/// 旧实现把文件清单写死在这里；新增命令模块若忘了登记，就会完全绕过
+/// snake_case 检查，而 CI 仍是绿的。目录自动发现让「新增模块」自动纳入护栏。
+fn command_sources() -> Vec<String> {
+    fn walk(dir: &std::path::Path, out: &mut Vec<String>) {
+        let entries = std::fs::read_dir(dir).expect("读取 commands 目录");
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().map(|e| e == "rs").unwrap_or(false) {
+                out.push(std::fs::read_to_string(&path).expect("读取命令源文件"));
+            }
+        }
+    }
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/commands");
+    let mut sources = Vec::new();
+    walk(&dir, &mut sources);
+    sources.sort();
+    assert!(!sources.is_empty(), "commands 目录扫描结果为空");
+    sources
+}
 
 /// Every `#[tauri::command]` must declare the snake_case contract; a new command added
 /// without it would silently reject the frontend payload.
@@ -35,7 +48,7 @@ const COMMAND_SOURCES: &[&str] = &[
 fn every_command_declares_snake_case() {
     let mut total = 0;
     let mut offenders = Vec::new();
-    for src in COMMAND_SOURCES {
+    for src in command_sources() {
         for chunk in src.split("#[tauri::command").skip(1) {
             total += 1;
             if !chunk.starts_with("(rename_all = \"snake_case\")]") {
@@ -43,76 +56,10 @@ fn every_command_declares_snake_case() {
             }
         }
     }
-    // 77 → 85：PRD §4.1/§5.1 补齐 8 个命令（6 个对话记录 + update_llm_profile +
-    // fetch_remote_models）。已逐条确认均带 rename_all = "snake_case"，
-    // 且已加入 command_key_sweep 的参数键契约用例。
-    // 85 → 86：作品删除功能补齐 list_deleted_novels（跨作品作用域的回收站入口）。
-    // 86 → 88：编辑器插图补齐 get_app_data_dir 与 list_image_assets。
-    // 三者均确认带 snake_case 属性；其中 get_app_data_dir 首参为 AppHandle，
-    // 在 MockRuntime 下无法注册（见 command_key_sweep 的说明），
-    // 另两个已加入 sweep 用例。
-    // 88 → 87：删除 get_novel 命令（前端无调用，等价数据源为 list_novels 与
-    // 前端持有的 current_novel；db::novel::get_novel 作为内部函数保留）。
-    // 87 → 93：图库素材管理补齐 6 个命令（rename/delete/list_deleted/restore/
-    // purge/get_image_asset_usage），均确认带 rename_all = "snake_case"
-    // 并已加入 command_key_sweep 的参数键用例。
-    // 93 → 95：图库「维护」补齐 scan_image_storage 与 prune_orphan_images
-    // （均带 snake_case；首参为 AppHandle，故无法进入 command_key_sweep，
-    //  与 save_image_asset / get_app_data_dir 同属已知的 MockRuntime 限制）。
-    // 95 → 96：导入作品增加 parse_import_epub（带 snake_case，已加入 command_key_sweep）。
-    // 96 → 97：作品管理增加 list_novels_with_stats（带 snake_case，已加入 command_key_sweep）。
-    // 97 → 98：改动传播（P2-4）增加 find_affected_chapters。
-    // 确定性影响面扫描：给定一个词，列出正文里提到它的章节与命中次数。
-    // 已加入 command_key_sweep 的参数键用例。
-    // 98 → 99：恢复两阶段化（V0.3.8 补充任务书 P0-3）增加 webdav_restore_preflight。
-    // 空库覆盖确认必须发生在覆盖之前，因此把恢复拆成「预检」+「执行」两个命令。
-    // 同时 webdav_restore_backup 增加 preflight_token 与 confirm_empty_overwrite 两个参数，
-    // webdav_backup_now 的返回类型由 String 改为 BackupReport（完整性缺口不再被边界吞掉）。
-    // 新命令首参为 AppHandle，与 webdav_restore_backup 同属 MockRuntime 已知限制，
-    // 不进入 command_key_sweep；两者的前端调用点均已核对（webdav_tab.rs）。
-    // 99 → 100：备份保留策略（任务书 T03）增加 webdav_preview_retention。
-    // 保留策略是本应用唯一会主动删除远端数据的机制，因此提供 dry-run 预览命令，
-    // 让作者先看「会删掉哪些」再决定。带 snake_case；首参为 State<DbPool>，
-    // 但它需要 WebDAV 凭据才能列举远端目录，在 MockRuntime 下无法进入
-    // command_key_sweep（与 webdav_list_backups 同属同类限制）。
-    // 100 → 103：跨设备覆盖保护（任务书 T04）增加 3 个命令：
-    // webdav_backup_preflight（上传前的冲突预检）、sync_get_device_state
-    // （本机设备身份与待处理提示）、sync_clear_device_notice（作者处理完冲突后清除提示）。
-    // 三者均带 rename_all；前两个与第三个都需要 WebDAV 凭据 / AppHandle，
-    // 无法进入 command_key_sweep（与 webdav_list_backups 同属已知限制）。
-    // 103 → 104：密钥缺失统一处理（任务书 T05）增加 check_missing_keys
-    // （启动时体检钥匙串，设置页据此显示「缺少密钥」徽标）。
-    // 104 → 107：作品导出（任务书 T02）增加 3 个命令：
-    // choose_export_file（系统「另存为」对话框）、export_novel（执行导出）、
-    // cancel_export（置取消位）。三者均带 rename_all；
-    // 前两个首参为 AppHandle，在 MockRuntime 下无法进入 command_key_sweep
-    // （与 webdav_backup_now 同属已知限制），cancel_export 已加入 sweep。
-    // 107 → 109：上下文装配透明度（任务书 T06）增加 2 个命令：
-    // get_context_manifest（「本次上下文」面板的数据源）、set_entry_pinned
-    // （切换条目「恒入」标记）。二者均带 snake_case 并已加入 command_key_sweep。
-    // 109 → 113：全书搜索与替换（任务书 T09）增加 4 个命令：
-    // search_chapters（全文搜索，纯读）、preview_replace（替换预览，纯读）、
-    // apply_replace（执行替换，先快照后改写、同一事务）、
-    // undo_replace_batch（按 batch_id 整批撤销）。
-    // 四者均带 snake_case 并已加入 command_key_sweep。
-    // 113 → 114：提炼去重（任务书 T07）增加 merge_character_candidate：
-    // 把一条「疑似同人」的角色候选合并进既有角色（写别名 + 并入角色卡）。
-    // 带 snake_case 并已加入 command_key_sweep。
-    // 114 → 115：冲突检测结构化（任务书 T08）增加 ignore_chapter_conflict：
-    // 记录「本章忽略此类提示」。带 snake_case 并已加入 command_key_sweep。
-    // 115 → 117：伏笔看板（任务书 T10）增加 list_foreshadow_board 与 resolve_plot：
-    // 前者返回伏笔看板（含章距/超期/关联角色）；后者标记回收并记录回收章节。
-    // 两者均带 snake_case 并已加入 command_key_sweep。
-    // 117 → 121：写作辅助（任务书 T11）增加 4 个命令：
-    // get_daily_stat（今日净增字数）、get_daily_goal / set_daily_goal（每日目标）、
-    // update_chapter_pov（视角角色 + 故事时间）。
-    // 四者均带 snake_case 并已加入 command_key_sweep。
-    // 121 → 122：作品诊断中心（V0.4.0 / P2-4）增加 get_diagnostics：
-    // 只读聚合诊断报告。带 snake_case；首参为 AppHandle（需 app_data_dir），
-    // 与 scan_image_storage 同属 MockRuntime 已知限制，不进入 command_key_sweep；
-    // 它的前端调用点暂未接入（UI 由后续处理），登记进 ipc_command_inventory 的
-    // RESERVED_COMMANDS。
-    assert_eq!(total, 122, "command count changed — re-audit the frontend call sites");
+    // 不再断言硬编码的 122：每次新增命令都要改测试常量，既没增加保障
+    // 又让人习惯性改数字。命令是否被前端调用由 ipc_command_inventory 比对，
+    // 是否注册进 generate_handler! 由同名测试比对。
+    assert!(total > 0, "未扫描到任何 #[tauri::command]");
     assert!(
         offenders.is_empty(),
         "these commands are missing rename_all = \"snake_case\" and will reject the \

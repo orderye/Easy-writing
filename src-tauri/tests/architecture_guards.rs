@@ -42,11 +42,17 @@ fn word_count_has_a_single_implementation() {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap();
-        for (idx, line) in text.lines().enumerate() {
-            let code = line.split("//").next().unwrap_or("");
-            if code.contains("!c.is_whitespace()") && code.contains(".count()") {
-                offenders.push(format!("{rel}:{}", idx + 1));
-            }
+        // 去掉注释与所有空白后再匹配，避免多行链式写法绕过。
+        let code: String = text
+            .lines()
+            .map(|line| line.split("//").next().unwrap_or(""))
+            .collect::<Vec<_>>()
+            .join("")
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        if code.contains("filter(|c|!c.is_whitespace()).count()") {
+            offenders.push(rel);
         }
     }
     assert!(
