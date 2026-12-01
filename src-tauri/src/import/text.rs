@@ -68,15 +68,17 @@ pub fn parse_import_document(file_name: &str, raw_text: &str) -> ImportPreview {
         });
     }
 
-    // 回退兜底：如果文稿中没有识别出任何分卷分章标记，则作为单章处理
+    // 回退兜底：如果文稿中没有识别出任何分卷分章标记，则作为单章处理。
+    // plain、word_count、JSON 必须用同一份 trim 后的段落，否则全角缩进
+    // 会被算进预览字数却不会出现在正文里。
     if volumes.is_empty() {
-        let plain = raw_text.trim().to_string();
-        let word_count = count_words(&plain);
         let paragraphs: Vec<String> = raw_text
             .lines()
             .map(|l| l.trim().to_string())
             .filter(|l| !l.is_empty())
             .collect();
+        let plain = paragraphs.join("\n\n");
+        let word_count = count_words(&plain);
         let content = paragraphs_to_tiptap_json(&paragraphs);
 
         volumes.push(ImportVolumePreview {

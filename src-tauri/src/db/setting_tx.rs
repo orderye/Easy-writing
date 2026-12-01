@@ -130,7 +130,7 @@ pub fn save_worldview_with_reason(
     })?;
 
     // 词库联动是附属副作用：失败只留日志，绝不让设定保存回滚。
-    crate::db::lexicon::index_setting_terms(
+    crate::db::lexicon::reindex_setting_terms(
         conn,
         &entry.novel_id,
         crate::db::lexicon::CATEGORY_WORLDVIEW,
@@ -214,7 +214,7 @@ pub fn save_character_with_reason(
     let mut terms: Vec<&str> = Vec::with_capacity(aliases.len() + 1);
     terms.push(entry.name.as_str());
     terms.extend(aliases.iter().map(|a| a.as_str()));
-    crate::db::lexicon::index_setting_terms(
+    crate::db::lexicon::reindex_setting_terms(
         conn,
         &entry.novel_id,
         crate::db::lexicon::CATEGORY_CHARACTER,
@@ -302,7 +302,7 @@ pub fn save_plot_with_reason(
         })
     })?;
 
-    crate::db::lexicon::index_setting_terms(
+    crate::db::lexicon::reindex_setting_terms(
         conn,
         &entry.novel_id,
         crate::db::lexicon::CATEGORY_PLOT,

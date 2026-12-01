@@ -29,6 +29,9 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                             // 等 EditorWrapper 挂载完成后回放。不这么做的话用户会看到空白编辑区，
                             // 而正文其实好端端躺在库里。
                             app_ctx.pending_editor_content.set(Some(ch.content.clone()));
+                        } else {
+                            // 装载成功必须清掉旧的 pending，否则保存会被永久拦住。
+                            app_ctx.pending_editor_content.set(None);
                         }
                         // 同步当前卷：以前只换章节不换卷，面包屑和
                         // 「在哪个卷里新建章节」都会停留在旧卷。

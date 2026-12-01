@@ -51,9 +51,11 @@ fn test_gallery_insert_to_cursor_contract() {
     // 1. tiptap bridge 必须声明 insert_image
     assert!(tiptap_bridge.contains("pub fn insert_image"), "tiptap.rs 缺少 insert_image 声明");
 
-    // 2. 图库 on_insert 动作必须触发 insert_image 并将 save_status 标记为 dirty
+    // 2. 图库 on_insert 动作必须触发 insert_image 并走统一的“正文已改”入口。
+    //    mark_editor_dirty 同时自增 edit_seq 并置 dirty；只置 dirty 会让
+    //    保存期间的输入被误判为已保存。
     assert!(gallery_src.contains("crate::bridge::tiptap::insert_image"), "图库未接入 insert_image");
-    assert!(gallery_src.contains("app_ctx.save_status.set(\"dirty\".to_string())"), "插入图片后未标记 dirty 状态");
+    assert!(gallery_src.contains("app_ctx.mark_editor_dirty()"), "插入图片后未走 mark_editor_dirty");
     assert!(gallery_src.contains("\"插入到光标处\""), "图库缺少「插入到光标处」用户交互按钮");
 }
 

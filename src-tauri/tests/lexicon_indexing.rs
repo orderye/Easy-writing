@@ -127,6 +127,90 @@ fn deleting_a_character_removes_its_unshared_terms() {
 }
 
 #[test]
+fn renaming_a_character_removes_the_old_term() {
+    let (pool, novel_id) = setup();
+    let conn = pool.get().unwrap();
+
+    let ch = db::setting_tx::save_character_with_reason(
+        &conn, None, &novel_id, "沈砚", "[]", "{}", "测试",
+    )
+    .unwrap();
+    db::setting_tx::save_character_with_reason(
+        &conn,
+        Some(ch.id.clone()),
+        &novel_id,
+        "沈砚之",
+        "[]",
+        "{}",
+        "测试",
+    )
+    .unwrap();
+
+    assert_eq!(term_category(&pool, &novel_id, "沈砚"), None, "旧名字不应继续补全");
+    assert_eq!(
+        term_category(&pool, &novel_id, "沈砚之").as_deref(),
+        Some(CATEGORY_CHARACTER)
+    );
+}
+
+#[test]
+fn removing_an_alias_removes_the_old_term() {
+    let (pool, novel_id) = setup();
+    let conn = pool.get().unwrap();
+
+    let ch = db::setting_tx::save_character_with_reason(
+        &conn,
+        None,
+        &novel_id,
+        "沈砚",
+        r#"["小沈","沈师兄"]"#,
+        "{}",
+        "测试",
+    )
+    .unwrap();
+    assert!(term_category(&pool, &novel_id, "沈师兄").is_some());
+
+    db::setting_tx::save_character_with_reason(
+        &conn,
+        Some(ch.id.clone()),
+        &novel_id,
+        "沈砚",
+        r#"["小沈"]"#,
+        "{}",
+        "测试",
+    )
+    .unwrap();
+
+    assert!(term_category(&pool, &novel_id, "小沈").is_some());
+    assert_eq!(term_category(&pool, &novel_id, "沈师兄"), None, "删掉的别名不应继续补全");
+}
+
+#[test]
+fn deleting_a_setting_preserves_user_curated_term_and_frequency() {
+    let (pool, novel_id) = setup();
+    let conn = pool.get().unwrap();
+
+    // 用户先手工加了一个自定义词，后来同名角色出现又被删除。
+    db::lexicon::upsert_lexicon_term(&conn, &novel_id, "沈砚", "custom", None).unwrap();
+    db::lexicon::record_term_usage(&conn, &novel_id, "沈砚").unwrap();
+    db::lexicon::record_term_usage(&conn, &novel_id, "沈砚").unwrap();
+
+    let ch = db::setting_tx::save_character_with_reason(
+        &conn, None, &novel_id, "沈砚", "[]", "{}", "测试",
+    )
+    .unwrap();
+    db::settings::delete_character(&conn, &ch.id).unwrap();
+
+    let entry = db::lexicon::list_lexicon(&conn, &novel_id)
+        .unwrap()
+        .into_iter()
+        .find(|e| e.term == "沈砚")
+        .expect("用户自定义词条不能被删除设定的操作带走");
+    assert_eq!(entry.category, "custom");
+    assert_eq!(entry.frequency, 3, "累计使用频率不能归零");
+}
+
+#[test]
 fn upsert_reports_real_source_and_never_downgrades_curated_category() {
     let (pool, novel_id) = setup();
     let conn = pool.get().unwrap();

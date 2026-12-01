@@ -99,22 +99,30 @@ pub fn upsert_lexicon_term(
         Some((id, freq, existing_category, created_at, existing_source)) => {
             // 语料扫描可以补充新词，但**不得**把已分类的角色/设定/剧情词条
             // 降级成 corpus —— 否则自动补全的权重会从 90 掉到 50。
-            let effective_category = if category == CATEGORY_CORPUS
-                && existing_category != CATEGORY_CORPUS
+            //
+            // 自定义词条（custom）与语料词条（corpus）是用户/扫描器自己的数据，
+            // 不能被设定保存"接管"：否则删除角色时会把用户手工加的同名词条
+            // 一并删掉，频率也归零。保留原分类与原 source_id。
+            let existing_is_user_owned =
+                matches!(existing_category.as_str(), CATEGORY_CUSTOM | CATEGORY_CORPUS);
+            let effective_category = if existing_is_user_owned
+                || (category == CATEGORY_CORPUS && existing_category != CATEGORY_CORPUS)
             {
                 existing_category.as_str()
             } else {
                 category
             };
+            let effective_source = if existing_is_user_owned {
+                existing_source.clone()
+            } else {
+                source_id.map(|s| s.to_string()).or(existing_source)
+            };
             conn.execute(
                 "UPDATE novel_lexicon
-                 SET category = ?1, source_id = coalesce(?2, source_id), updated_at = datetime('now')
+                 SET category = ?1, source_id = ?2, updated_at = datetime('now')
                  WHERE id = ?3",
-                params![effective_category, source_id, id],
+                params![effective_category, effective_source, id],
             )?;
-            let effective_source = source_id
-                .map(|s| s.to_string())
-                .or(existing_source);
             Ok(LexiconEntry {
                 id,
                 novel_id: novel_id.to_string(),
@@ -153,11 +161,117 @@ pub fn upsert_lexicon_term(
 /// 词条按 `(novel_id, term)` 唯一，`source_id` 只保留「最后一次写入者」。
 /// 因此删除设定后还要让上层重新同步其余设定，把仍被别的角色/条目使用的
 /// 同名关键词补回来。调用方见 `db::settings::delete_*`。
-pub fn remove_source_terms(conn: &Connection, source_id: &str) -> Result<usize> {
-    conn.execute(
+pub fn remove_source_terms(
+    conn: &Connection,
+    source_id: &str,
+) -> Result<Vec<(String, String, String, i32)>> {
+    // 先记下这些词条，删除/重建后尽量恢复：
+    // - 共享别名被别的设定重新收录时，保留累计 frequency；
+    // - user-owned（custom / corpus）词条即使暂时没有设定引用，也不能丢。
+    let rows: Vec<(String, String, String, i32)> = {
+        let mut stmt = conn.prepare(
+            "SELECT novel_id, term, category, frequency
+             FROM novel_lexicon WHERE source_id = ?1",
+        )?;
+        let mapped = stmt.query_map(params![source_id], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?;
+        mapped.collect::<Result<Vec<_>>>()?
+    };
+
+    let _deleted = conn.execute(
         "DELETE FROM novel_lexicon WHERE source_id = ?1",
         params![source_id],
-    )
+    )?;
+
+    for (novel_id, term, category, frequency) in &rows {
+        if matches!(category.as_str(), CATEGORY_CUSTOM | CATEGORY_CORPUS) {
+            // 用户自己的词条：原样放回（source_id 置空，不再属于已删除的设定）。
+            conn.execute(
+                "INSERT INTO novel_lexicon
+                    (id, novel_id, term, category, frequency, source_id, created_at, updated_at)
+                 SELECT ?1, ?2, ?3, ?4, ?5, NULL, datetime('now'), datetime('now')
+                 WHERE NOT EXISTS (
+                    SELECT 1 FROM novel_lexicon WHERE novel_id = ?2 AND term = ?3
+                 )",
+                params![
+                    Uuid::new_v4().to_string(),
+                    novel_id,
+                    term,
+                    category,
+                    frequency
+                ],
+            )?;
+        } else {
+            // 设定词条：如果另一个设定仍在使用，sync 会重新插入；这里只补频率。
+            conn.execute(
+                "UPDATE novel_lexicon SET frequency = MAX(frequency, ?1)
+                 WHERE novel_id = ?2 AND term = ?3",
+                params![frequency, novel_id, term],
+            )?;
+        }
+    }
+
+    Ok(rows)
+}
+
+/// 重新索引一条设定的词条：先删掉它不再拥有的旧词，再写入当前词。
+///
+/// 只更新不删除会让重命名/删别名后旧词永远留在自动补全里。
+/// 删除旧词后要重新同步其余设定，避免把「仍被别的角色当别名」的词误删。
+pub fn reindex_setting_terms(
+    conn: &Connection,
+    novel_id: &str,
+    category: &str,
+    terms: &[&str],
+    source_id: Option<&str>,
+) {
+    let Some(source_id) = source_id else {
+        index_setting_terms(conn, novel_id, category, terms, None);
+        return;
+    };
+
+    let keep: Vec<&str> = terms
+        .iter()
+        .copied()
+        .map(str::trim)
+        .filter(|t| is_indexable_term(category, t))
+        .collect();
+
+    let owned: Vec<String> = match conn
+        .prepare("SELECT term FROM novel_lexicon WHERE source_id = ?1")
+        .and_then(|mut stmt| {
+            stmt.query_map(params![source_id], |row| row.get::<_, String>(0))?
+                .collect::<Result<Vec<_>>>()
+        }) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("[lexicon] 读取待清理词条失败（{source_id}）: {e}");
+            return;
+        }
+    };
+
+    let mut removed = false;
+    for term in owned {
+        if !keep.iter().any(|k| *k == term) {
+            if let Err(e) = conn.execute(
+                "DELETE FROM novel_lexicon WHERE source_id = ?1 AND term = ?2",
+                params![source_id, term],
+            ) {
+                eprintln!("[lexicon] 清理旧词条失败（{term}）: {e}");
+            } else {
+                removed = true;
+            }
+        }
+    }
+
+    index_setting_terms(conn, novel_id, category, &keep, Some(source_id));
+
+    if removed {
+        if let Err(e) = sync_lexicon_from_settings(conn, novel_id) {
+            eprintln!("[lexicon] 重建共享词条失败（{novel_id}）: {e}");
+        }
+    }
 }
 
 /// 把一条设定（及其别名）写入词库。best-effort：失败只留日志，不回滚设定。

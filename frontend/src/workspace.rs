@@ -11,6 +11,23 @@ use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 use shared_types::{Chapter, ChapterHeader, Novel, Volume};
 
+/// 清空当前工作区。
+///
+/// 切换作品后读取失败时使用：当前作品已经指向新作品，若继续保留旧作品的
+/// 卷章与正文，用户会在「新作品标题 + 旧作品内容」的状态下写作。
+/// 调用前作品管理器已确认当前章节没有未保存修改。
+fn clear_workspace(app_ctx: AppContext) {
+    app_ctx.volumes_list.set(Vec::new());
+    app_ctx.current_volume.set(None);
+    app_ctx.chapters_map.set(Vec::new());
+    app_ctx.current_chapter.set(None);
+    app_ctx.word_count.set(0);
+    crate::bridge::tiptap::set_content("");
+    crate::bridge::tiptap::set_editable(false);
+    app_ctx.pending_editor_content.set(None);
+    app_ctx.save_status.set("saved".to_string());
+}
+
 /// 把一个作品装载为当前工作区：载入其卷、章节并选中第一卷第一章。
 ///
 /// `ensure_content` 为真时，若该作品没有任何卷/章则自动创建初始卷章
@@ -31,6 +48,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
     {
         Ok(v) => v,
         Err(err) => {
+            clear_workspace(app_ctx);
             app_ctx.save_alert.set(Some(format!(
                 "读取卷列表失败，已停止加载以避免误建空卷：{err}"
             )));
@@ -77,6 +95,7 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
     {
         Ok(v) => v,
         Err(err) => {
+            clear_workspace(app_ctx);
             app_ctx.save_alert.set(Some(format!(
                 "读取章节列表失败，已停止加载以避免误建空章：{err}"
             )));
@@ -111,6 +130,8 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
             // 新建章节内容为空，直接装载空文档并恢复可编辑
             if !crate::bridge::tiptap::set_content(&new_ch.content) {
                 app_ctx.pending_editor_content.set(Some(new_ch.content.clone()));
+            } else {
+                app_ctx.pending_editor_content.set(None);
             }
             crate::bridge::tiptap::set_editable(true);
             app_ctx.word_count.set(0);
@@ -142,6 +163,8 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
         Ok(Some(full_ch)) => {
             if !crate::bridge::tiptap::set_content(&full_ch.content) {
                 app_ctx.pending_editor_content.set(Some(full_ch.content.clone()));
+            } else {
+                app_ctx.pending_editor_content.set(None);
             }
             crate::bridge::tiptap::set_editable(true);
             app_ctx.word_count.set(full_ch.word_count as u32);

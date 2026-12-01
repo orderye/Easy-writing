@@ -39,6 +39,14 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
         ));
         return save_state::SaveOutcome::Failed;
     }
+    // 切章/装载的 set_content 失败时，编辑器里仍是上一章内容；
+    // 此时保存会把上一章正文写进当前 chapter.id。pending 未回放就不许保存。
+    if app_ctx.pending_editor_content.get_untracked().is_some() {
+        app_ctx.save_alert.set(Some(
+            "编辑器尚未装好当前章节正文，已阻止保存以免串章。".to_string(),
+        ));
+        return save_state::SaveOutcome::Failed;
+    }
 
     let content_json = tiptap::get_content_json();
     let content_plain = tiptap::get_content_plain();

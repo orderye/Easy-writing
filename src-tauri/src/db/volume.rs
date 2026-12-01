@@ -114,14 +114,16 @@ pub fn reorder_volumes(conn: &Connection, volume_ids: &[String]) -> Result<()> {
 pub fn delete_volume(conn: &Connection, id: &str) -> Result<()> {
     // 卷与章的软删除必须同生共死：否则会出现「卷没了、章节还在」。
     crate::db::setting_tx::with_savepoint(conn, "sp_delete_volume", || {
+        // 同一时间戳，恢复时才能识别「卷与章是同一次删除」。
+        let ts: String = conn.query_row("SELECT datetime('now')", [], |row| row.get(0))?;
         conn.execute(
-            "UPDATE volume SET deleted_at = datetime('now') WHERE id = ?1",
-            params![id],
+            "UPDATE volume SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+            params![id, &ts],
         )?;
         conn.execute(
-            "UPDATE chapter SET deleted_at = datetime('now')
+            "UPDATE chapter SET deleted_at = ?2
              WHERE volume_id = ?1 AND deleted_at IS NULL",
-            params![id],
+            params![id, &ts],
         )?;
         Ok(())
     })

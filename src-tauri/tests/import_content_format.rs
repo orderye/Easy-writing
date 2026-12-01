@@ -69,6 +69,22 @@ fn import_preview_word_count_matches_editor_semantics() {
 }
 
 #[test]
+fn fullwidth_indentation_is_trimmed_consistently_in_count_and_json() {
+    // 中文稿常见全角空格缩进。旧实现 plain 不 trim、JSON trim，
+    // 预览字数会多算缩进，打开后保存就跳变。
+    let raw = "\u{3000}\u{3000}第一段\n\u{3000}\u{3000}第二段";
+    let preview = parse_import_document("缩进.txt", raw);
+    let chapter = &preview.volumes[0].chapters[0];
+
+    assert!(!chapter.content_plain.contains('\u{3000}'));
+    assert_eq!(
+        chapter.word_count as i64,
+        tiptap_json_char_count(&chapter.content).unwrap()
+    );
+    assert_eq!(chapter.word_count, 6);
+}
+
+#[test]
 fn degraded_export_uses_the_same_plain_count() {
     // 历史 HTML/纯文本章节：导出降级路径的字数也必须与统一口径一致。
     let parsed = parse_chapter("<p>旧数据</p>", "旧 数据\n\n第二段");

@@ -12,8 +12,12 @@ use std::path::PathBuf;
 /// 名字里带 pid 与纳秒时间戳，因此并行运行不会互相踩踏；
 /// 全部数据都在系统临时目录下，**绝不接触用户真实数据库与真实 WebDAV 目录**。
 pub fn temp_dir(tag: &str) -> PathBuf {
+    // 纳秒时间戳在并行测试里仍可能撞（同一时钟 tick）；再加一个进程内
+    // 原子序号，保证同一进程的并发测试目录绝不重复。
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "ew_it_{}_{}_{:?}",
+        "ew_it_{}_{}_{:?}_{seq}",
         tag,
         std::process::id(),
         std::time::SystemTime::now()

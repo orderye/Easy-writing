@@ -419,8 +419,10 @@ export function mount_editor(elementId, initialJson, onUpdateCb) {
   let content = decoded.value;
   if (decoded.isJson) {
     content = transformDocImages(content, resolve_asset_url);
+  } else if (decoded.isHtml) {
+    console.warn('[TiptapBridge] Initial content is legacy HTML');
   } else {
-    console.warn('[TiptapBridge] Initial content is not JSON, treating as HTML');
+    console.warn('[TiptapBridge] Initial content is neither JSON nor HTML; refusing to guess');
   }
 
   activeEditor = new Editor({
@@ -505,10 +507,9 @@ export function set_content(payload) {
   if (!activeEditor) return false;
   try {
     const decoded = decode_editor_content(payload);
+    // 历史 HTML 交给 Tiptap；损坏/未知格式则退化为空文档（不再猜测）。
     const resolved = decoded.isJson
       ? transformDocImages(decoded.value, resolve_asset_url)
-      // 兼容历史导入：content 可能是 HTML。Tiptap 可直接解析；
-      // 若仍当 JSON 失败并返回 false，用户看到的是空白编辑区。
       : decoded.value;
     activeEditor.commands.setContent(resolved, false);
     return true;

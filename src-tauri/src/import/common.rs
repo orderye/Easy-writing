@@ -127,7 +127,15 @@ pub fn paragraphs_to_tiptap_json(paragraphs: &[String]) -> String {
 
 /// 将章节标题和段落组装为最终的 ImportChapterPreview
 pub fn finalize_chapter(title: &str, paragraphs: &[String]) -> Option<ImportChapterPreview> {
-    let plain = paragraphs.join("\n\n");
+    // 预览字数、落库 plain、JSON 三者必须来自同一份「已 trim 的段落」。
+    // 旧实现 plain 未 trim、JSON 却 trim：中文常见的全角缩进（U+3000）
+    // 会被算进预览字数，但不会出现在正文里，首次保存时字数就会跳变。
+    let cleaned: Vec<String> = paragraphs
+        .iter()
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+        .collect();
+    let plain = cleaned.join("\n\n");
     let word_count = count_words(&plain);
 
     // 若章节正文完全为空且标题为序章/引言，忽略无意义占位
@@ -135,7 +143,7 @@ pub fn finalize_chapter(title: &str, paragraphs: &[String]) -> Option<ImportChap
         return None;
     }
 
-    let content = paragraphs_to_tiptap_json(paragraphs);
+    let content = paragraphs_to_tiptap_json(&cleaned);
 
     Some(ImportChapterPreview {
         title: normalize_title(title),

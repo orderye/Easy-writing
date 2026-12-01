@@ -28,6 +28,10 @@ test('工作区加载失败不会被当成空作品而自动建卷建章', () =>
     workspace.includes('读取卷列表失败') && workspace.includes('读取章节列表失败'),
     '加载失败必须显式提示并停止，而不是继续自动建内容',
   );
+  assert.ok(
+    workspace.includes('clear_workspace(app_ctx)'),
+    '切换作品后加载失败必须清空旧作品工作区，避免「新标题 + 旧正文」',
+  );
 });
 
 test('保存前必须有编辑器挂载与空文档双重保护', () => {
@@ -43,6 +47,10 @@ test('保存前必须有编辑器挂载与空文档双重保护', () => {
   assert.ok(
     saveButton.includes('chapters_map'),
     '保存后必须同步章节列表字数，否则侧栏一直显示旧值',
+  );
+  assert.ok(
+    saveButton.includes('pending_editor_content'),
+    'set_content 失败尚未回放时必须阻止保存，否则会把上一章写进当前章',
   );
 });
 

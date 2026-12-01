@@ -73,6 +73,11 @@ jobs:
       - name: Build frontend bridge and styles
         run: pnpm build:assets
 
+      # 仓库跟踪了构建后的 bridge 与 CSS。CI 重新构建后若与提交内容不一致，
+      # 说明提交的是过期产物；不检查就会把旧 bundle 发出去（运行时行为与源码不符）。
+      - name: Committed frontend assets must match source
+        run: git diff --exit-code -- frontend/public/tiptap-bridge.bundle.js frontend/public/graph-bridge.bundle.js frontend/public/styles.css
+
       - name: Frontend tests（含 Tiptap 依赖护栏）
         run: pnpm test:frontend
 

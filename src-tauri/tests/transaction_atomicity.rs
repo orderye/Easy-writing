@@ -116,10 +116,11 @@ fn restoring_a_chapter_does_not_resurrect_a_separately_deleted_volume() {
     // 之后整卷被删除（这次不会覆盖已删章节的时间戳）。
     db::volume::delete_volume(&conn, &vol).unwrap();
 
-    db::trash::restore_trash_item(&conn, "chapter", &chapters[0]).unwrap();
-
-    assert!(!deleted(&conn, "chapter", &chapters[0]));
-    assert!(deleted(&conn, "volume", &vol), "不是同批删除的卷不应被章节恢复带回来");
+    // 卷删除得更晚：恢复章会把「不再属于任何卷」的章塞回一个仍隐藏的卷，
+    // 列表与回收站都看不到。必须明确报错，而不是假成功。
+    assert!(db::trash::restore_trash_item(&conn, "chapter", &chapters[0]).is_err());
+    assert!(deleted(&conn, "chapter", &chapters[0]));
+    assert!(deleted(&conn, "volume", &vol));
 }
 
 #[test]
@@ -140,6 +141,49 @@ fn restoring_a_novel_does_not_resurrect_chapters_deleted_earlier() {
     assert!(!deleted(&conn, "novel", &novel));
     assert!(!deleted(&conn, "chapter", &chapters[0]));
     assert!(deleted(&conn, "chapter", &chapters[2]));
+}
+
+#[test]
+fn cascade_uses_one_timestamp_across_parent_and_children() {
+    // 跨秒会导致恢复时「同一次删除」判定失败。三条 UPDATE 必须共用一个时间戳。
+    let (pool, novel, vol, chapters) = setup();
+    let conn = pool.get().unwrap();
+    db::novel::delete_novel(&conn, &novel).unwrap();
+
+    let novel_ts: String = conn
+        .query_row("SELECT deleted_at FROM novel WHERE id = ?1", params![novel], |r| r.get(0))
+        .unwrap();
+    let vol_ts: String = conn
+        .query_row("SELECT deleted_at FROM volume WHERE id = ?1", params![vol], |r| r.get(0))
+        .unwrap();
+    let ch_ts: String = conn
+        .query_row(
+            "SELECT deleted_at FROM chapter WHERE id = ?1",
+            params![chapters[0]],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(novel_ts, vol_ts);
+    assert_eq!(novel_ts, ch_ts);
+}
+
+#[test]
+fn volume_cascade_uses_one_timestamp() {
+    let (pool, _novel, vol, chapters) = setup();
+    let conn = pool.get().unwrap();
+    db::volume::delete_volume(&conn, &vol).unwrap();
+
+    let vol_ts: String = conn
+        .query_row("SELECT deleted_at FROM volume WHERE id = ?1", params![vol], |r| r.get(0))
+        .unwrap();
+    let ch_ts: String = conn
+        .query_row(
+            "SELECT deleted_at FROM chapter WHERE id = ?1",
+            params![chapters[0]],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(vol_ts, ch_ts);
 }
 
 #[test]

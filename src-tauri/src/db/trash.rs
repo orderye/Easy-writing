@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection, Result};
+use rusqlite::{params, Connection, OptionalExtension, Result};
 use shared_types::TrashItem;
 
 /// 列出**已删除的作品**。
@@ -40,20 +40,24 @@ pub fn list_deleted_novels(conn: &Connection) -> Result<Vec<TrashItem>> {
 /// 或「卷还留在别的作品的回收站里」这类不一致。
 pub fn soft_delete_novel(conn: &Connection, novel_id: &str) -> Result<()> {
     // 作品/卷/章三条软删除必须原子：否则恢复时会看到「作品回来了但里面空了」。
+    //
+    // 三条语句共用同一个时间戳。旧实现各写一次 datetime('now')，大作品在
+    // 跨秒时卷/章时间戳会差 1 秒，恢复的「同一时刻删除」判定就对不上。
     crate::db::setting_tx::with_savepoint(conn, "sp_soft_delete_novel", || {
+        let ts: String = conn.query_row("SELECT datetime('now')", [], |row| row.get(0))?;
         conn.execute(
-            "UPDATE novel SET deleted_at = datetime('now') WHERE id = ?1",
-            params![novel_id],
+            "UPDATE novel SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+            params![novel_id, &ts],
         )?;
         conn.execute(
-            "UPDATE volume SET deleted_at = datetime('now')
+            "UPDATE volume SET deleted_at = ?2
              WHERE novel_id = ?1 AND deleted_at IS NULL",
-            params![novel_id],
+            params![novel_id, &ts],
         )?;
         conn.execute(
-            "UPDATE chapter SET deleted_at = datetime('now')
+            "UPDATE chapter SET deleted_at = ?2
              WHERE novel_id = ?1 AND deleted_at IS NULL",
-            params![novel_id],
+            params![novel_id, &ts],
         )?;
         Ok(())
     })
@@ -72,13 +76,13 @@ pub fn restore_novel(conn: &Connection, novel_id: &str) -> Result<()> {
         conn.execute(
             "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now')
              WHERE novel_id = ?1
-               AND deleted_at = (SELECT deleted_at FROM novel WHERE id = ?1)",
+               AND deleted_at >= (SELECT deleted_at FROM novel WHERE id = ?1)",
             params![novel_id],
         )?;
         conn.execute(
             "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now')
              WHERE novel_id = ?1
-               AND deleted_at = (SELECT deleted_at FROM novel WHERE id = ?1)",
+               AND deleted_at >= (SELECT deleted_at FROM novel WHERE id = ?1)",
             params![novel_id],
         )?;
         conn.execute(
@@ -138,21 +142,38 @@ pub fn list_trash_items(conn: &Connection, novel_id: &str) -> Result<Vec<TrashIt
     Ok(list)
 }
 
+/// 确认条目确实在回收站里；未知/已恢复的 id 不能再返回成功。
+fn ensure_trashed(conn: &Connection, table: &str, id: &str) -> Result<()> {
+    let n: i32 = conn.query_row(
+        &format!("SELECT COUNT(*) FROM {table} WHERE id = ?1 AND deleted_at IS NOT NULL"),
+        params![id],
+        |row| row.get(0),
+    )?;
+    if n == 0 {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "回收站条目不存在或已恢复：{id}"
+        )));
+    }
+    Ok(())
+}
+
 pub fn restore_trash_item(conn: &Connection, item_type: &str, item_id: &str) -> Result<()> {
     // 恢复一个条目经常要连带恢复父子记录，必须原子；未知类型不再静默成功，
     // 否则前端传错 item_type 会得到「恢复成功」但什么都没发生。
     crate::db::setting_tx::with_savepoint(conn, "sp_restore_trash_item", || {
         match item_type {
             "novel" => {
+                ensure_trashed(conn, "novel", item_id)?;
                 restore_novel(conn, item_id)?;
             }
             "volume" => {
+                ensure_trashed(conn, "volume", item_id)?;
                 // 先按「卷被删除的同一时刻」恢复章节，再恢复卷本身；
                 // 早先单独删除的章节时间戳更早，不应被这次恢复顺手复活。
                 conn.execute(
                     "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now')
                      WHERE volume_id = ?1
-                       AND deleted_at = (SELECT deleted_at FROM volume WHERE id = ?1)",
+                       AND deleted_at >= (SELECT deleted_at FROM volume WHERE id = ?1)",
                     params![item_id],
                 )?;
                 conn.execute(
@@ -161,32 +182,69 @@ pub fn restore_trash_item(conn: &Connection, item_type: &str, item_id: &str) -> 
                 )?;
             }
             "chapter" => {
-                // 只有当卷与章是同一时刻被级联删除时，才把卷一起恢复；
-                // 卷若另有更早的删除原因，保持删除状态。
-                conn.execute(
-                    "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now')
-                     WHERE id = (SELECT volume_id FROM chapter WHERE id = ?1)
-                       AND deleted_at = (SELECT deleted_at FROM chapter WHERE id = ?1)",
-                    params![item_id],
-                )?;
-                conn.execute(
+                // 先看卷与章是不是同一次删除。
+                // 若不是：仅恢复章会让它落在一个仍在回收站的卷里 —— 列表里
+                // 看不到、回收站里也没有，等于「恢复成功但内容消失」。
+                let state: Option<(Option<String>, Option<String>)> = conn
+                    .query_row(
+                        "SELECT c.deleted_at, v.deleted_at
+                         FROM chapter c JOIN volume v ON v.id = c.volume_id
+                         WHERE c.id = ?1",
+                        params![item_id],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )
+                    .optional()?;
+                let Some((chapter_deleted, volume_deleted)) = state else {
+                    return Err(rusqlite::Error::InvalidParameterName(format!(
+                        "回收站条目不存在：{item_id}"
+                    )));
+                };
+                if chapter_deleted.is_none() {
+                    return Err(rusqlite::Error::InvalidParameterName(format!(
+                        "章节不在回收站：{item_id}"
+                    )));
+                }
+                if let Some(volume_deleted) = volume_deleted {
+                    let chapter_deleted = chapter_deleted.as_deref().unwrap_or("");
+                    // 卷比章删得更晚：说明卷另有删除原因，不能借恢复章把它带回。
+                    if volume_deleted.as_str() > chapter_deleted {
+                        return Err(rusqlite::Error::InvalidParameterName(
+                            "所在卷仍在回收站且删除晚于本章，请先恢复卷".to_string(),
+                        ));
+                    }
+                    // 卷与章同批删除（或老数据跨秒导致卷略早）→ 一起恢复。
+                    conn.execute(
+                        "UPDATE volume SET deleted_at = NULL, updated_at = datetime('now')
+                         WHERE id = (SELECT volume_id FROM chapter WHERE id = ?1)",
+                        params![item_id],
+                    )?;
+                }
+                let changed = conn.execute(
                     "UPDATE chapter SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
                     params![item_id],
                 )?;
+                if changed == 0 {
+                    return Err(rusqlite::Error::InvalidParameterName(format!(
+                        "章节不在回收站：{item_id}"
+                    )));
+                }
             }
             "worldview" => {
+                ensure_trashed(conn, "worldview_entry", item_id)?;
                 conn.execute(
                     "UPDATE worldview_entry SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
                     params![item_id],
                 )?;
             }
             "character" => {
+                ensure_trashed(conn, "character", item_id)?;
                 conn.execute(
                     "UPDATE character SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
                     params![item_id],
                 )?;
             }
             "plot" => {
+                ensure_trashed(conn, "plot_item", item_id)?;
                 conn.execute(
                     "UPDATE plot_item SET deleted_at = NULL, updated_at = datetime('now') WHERE id = ?1",
                     params![item_id],

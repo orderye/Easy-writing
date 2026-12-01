@@ -109,6 +109,8 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                         app_ctx
                             .pending_editor_content
                             .set(Some(reverted_ch.content.clone()));
+                    } else {
+                        app_ctx.pending_editor_content.set(None);
                     }
                     app_ctx.current_chapter.set(Some(reverted_ch));
                     app_ctx.word_count.set(tiptap::get_word_count());

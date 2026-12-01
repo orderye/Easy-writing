@@ -51,7 +51,8 @@ fn word_count_has_a_single_implementation() {
             .chars()
             .filter(|c| !c.is_whitespace())
             .collect();
-        if code.contains("filter(|c|!c.is_whitespace()).count()") {
+        // 不绑定变量名：filter(|ch| ...) / filter(char::is_whitespace) 都算。
+        if code.contains("is_whitespace()).count()") {
             offenders.push(rel);
         }
     }
@@ -77,4 +78,18 @@ fn import_content_is_always_tiptap_json() {
         !common.contains("format_paragraphs_to_html"),
         "旧的 HTML 导入实现仍在"
     );
+
+    // import 目录下任何文件都不得再拼 <p> HTML。
+    let import_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/import");
+    for entry in std::fs::read_dir(import_dir).unwrap().flatten() {
+        let path = entry.path();
+        if path.extension().map(|e| e == "rs").unwrap_or(false) {
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                !text.contains("<p>{}</p>") && !text.contains("push_str(\"<p>"),
+                "{} 仍在生成 HTML 正文",
+                path.display()
+            );
+        }
+    }
 }

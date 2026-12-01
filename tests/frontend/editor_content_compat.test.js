@@ -23,7 +23,18 @@ test('历史导入的 HTML 不会被当成空文档', () => {
   // 修复前：JSON.parse 失败后返回 false/空文档，用户看到空白编辑区。
   const decoded = codec.decode_editor_content('<p>休眠仓里的第一句话</p>');
   assert.equal(decoded.isJson, false);
+  assert.equal(decoded.isHtml, true);
   assert.equal(decoded.value, '<p>休眠仓里的第一句话</p>');
+});
+
+test('损坏的 JSON 不会被当成 HTML 部分解析', () => {
+  // 截断 JSON 里也可能出现 '<'，交给 HTML 解析器会丢掉一半原文。
+  const decoded = codec.decode_editor_content(
+    '{"type":"doc","content":[{"type":"text","text":"<危险>"}',
+  );
+  assert.equal(decoded.isJson, false);
+  assert.equal(decoded.isHtml, false);
+  assert.deepEqual(decoded.value, {});
 });
 
 test('空载荷等价于空文档，而不是 HTML', () => {

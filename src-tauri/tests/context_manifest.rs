@@ -226,14 +226,15 @@ fn manifest_reports_budget_and_entry_reasons() {
         "已回收伏笔不应出现在清单里"
     );
 
-    // 词库术语命中正文 → lexicon
+    // 词库术语命中正文 → lexicon。
+    // 角色/世界观保存现在会自动进入词库，因此清单里可能同时有「沈砚」
+    // 这类角色词条；这里只断言手动词条「灵气」以 lexicon 理由入选。
     let lex = m
         .entries
         .iter()
-        .find(|e| e.entity_type == "lexicon")
-        .expect("正文命中的词库术语应产生 lexicon 条目");
+        .find(|e| e.entity_type == "lexicon" && e.title == "灵气")
+        .expect("正文命中的手动词库术语应产生 lexicon 条目");
     assert_eq!(lex.reason, "lexicon");
-    assert_eq!(lex.title, "灵气");
     assert!(lex.included);
 
     // 世界观：优先级最低，但默认预算下仍入选

@@ -86,6 +86,7 @@ const EXCLUDED_FROM_COUNTS: &[(&str, &str)] = &[
     ("chat_message", "旧清单兼容：AI 对话历史暂不计入"),
     ("chapter_conflict_ignore", "旧清单兼容：冲突忽略记录暂不计入"),
     ("daily_stat", "旧清单兼容：统计派生值暂不计入"),
+    ("chapter_fts", "FTS5 派生索引，随 chapter 表重建，不是独立业务数据"),
 ];
 
 /// 资产相对路径必须落在此目录内。
@@ -550,7 +551,7 @@ mod tests {
     fn every_migration_table_is_explicitly_classified() {
         let migrations = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
         let re = regex::Regex::new(
-            r"(?i)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)",
+            r"(?i)CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)",
         )
         .unwrap();
 

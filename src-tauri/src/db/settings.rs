@@ -54,19 +54,7 @@ pub fn save_worldview(
 }
 
 pub fn delete_worldview(conn: &Connection, id: &str) -> Result<()> {
-    let novel_id: Option<String> = conn
-        .query_row(
-            "SELECT novel_id FROM worldview_entry WHERE id = ?1",
-            params![id],
-            |row| row.get(0),
-        )
-        .ok();
-    conn.execute(
-        "UPDATE worldview_entry SET deleted_at = datetime('now') WHERE id = ?1",
-        params![id],
-    )?;
-    forget_setting_terms(conn, id, novel_id.as_deref());
-    Ok(())
+    soft_delete_setting(conn, "worldview_entry", id)
 }
 
 /// 删除设定后清理它写入的词条，并让其余设定把同名关键词补回来。
@@ -75,14 +63,25 @@ pub fn delete_worldview(conn: &Connection, id: &str) -> Result<()> {
 /// 一个词可能同时是角色 A 的名字与角色 B 的别名，所以不能只删不补。
 /// 失败只留日志：词库是附属功能，不能因此让删除失败。
 fn forget_setting_terms(conn: &Connection, source_id: &str, novel_id: Option<&str>) {
-    if let Err(e) = crate::db::lexicon::remove_source_terms(conn, source_id) {
-        eprintln!("[lexicon] 清理设定词条失败（{source_id}）: {e}");
-        return;
-    }
+    let removed = match crate::db::lexicon::remove_source_terms(conn, source_id) {
+        Ok(rows) => rows,
+        Err(e) => {
+            eprintln!("[lexicon] 清理设定词条失败（{source_id}）: {e}");
+            return;
+        }
+    };
     if let Some(novel_id) = novel_id {
         if let Err(e) = crate::db::lexicon::sync_lexicon_from_settings(conn, novel_id) {
             eprintln!("[lexicon] 重新同步设定词条失败（{novel_id}）: {e}");
         }
+    }
+    // sync 会以 frequency=1 重新插入共享词条；把删除前的累计频率补回去。
+    for (novel, term, _category, frequency) in removed {
+        let _ = conn.execute(
+            "UPDATE novel_lexicon SET frequency = MAX(frequency, ?1)
+             WHERE novel_id = ?2 AND term = ?3",
+            params![frequency, novel, term],
+        );
     }
 }
 
@@ -139,19 +138,7 @@ pub fn save_character(
 }
 
 pub fn delete_character(conn: &Connection, id: &str) -> Result<()> {
-    let novel_id: Option<String> = conn
-        .query_row(
-            "SELECT novel_id FROM character WHERE id = ?1",
-            params![id],
-            |row| row.get(0),
-        )
-        .ok();
-    conn.execute(
-        "UPDATE character SET deleted_at = datetime('now') WHERE id = ?1",
-        params![id],
-    )?;
-    forget_setting_terms(conn, id, novel_id.as_deref());
-    Ok(())
+    soft_delete_setting(conn, "character", id)
 }
 
 // --- Plot ---
@@ -214,19 +201,28 @@ pub fn save_plot(
 }
 
 pub fn delete_plot(conn: &Connection, id: &str) -> Result<()> {
+    soft_delete_setting(conn, "plot_item", id)
+}
+
+/// 软删除一条设定 + 清理它拥有的词条，整组原子。
+///
+/// `table` 只来自本文件的三个静态调用点，不接受外部输入。
+fn soft_delete_setting(conn: &Connection, table: &str, id: &str) -> Result<()> {
     let novel_id: Option<String> = conn
         .query_row(
-            "SELECT novel_id FROM plot_item WHERE id = ?1",
+            &format!("SELECT novel_id FROM {table} WHERE id = ?1"),
             params![id],
             |row| row.get(0),
         )
         .ok();
-    conn.execute(
-        "UPDATE plot_item SET deleted_at = datetime('now') WHERE id = ?1",
-        params![id],
-    )?;
-    forget_setting_terms(conn, id, novel_id.as_deref());
-    Ok(())
+    crate::db::setting_tx::with_savepoint(conn, "sp_delete_setting", || {
+        conn.execute(
+            &format!("UPDATE {table} SET deleted_at = datetime('now') WHERE id = ?1"),
+            params![id],
+        )?;
+        forget_setting_terms(conn, id, novel_id.as_deref());
+        Ok(())
+    })
 }
 
 // --- Setting Changes Audit & Rollback ---
