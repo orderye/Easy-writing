@@ -16,11 +16,11 @@
 
 | 维度 | 实际值 | 证据 |
 |---|---|---|
-| 版本 | 0.3.8（`package.json` / `src-tauri/Cargo.toml` / `frontend/Cargo.toml` / `shared-types/Cargo.toml` / `src-tauri/tauri.conf.json` 五处一致） | `scripts/check-version.mjs` 守护 |
-| Tauri 命令数 | **109**（全部在 `src-tauri/src/lib.rs` 的 `generate_handler!` 中注册，无未注册/孤儿命令） | `src-tauri/src/commands/*.rs`、`src-tauri/tests/ipc_argcase.rs:91` |
+| 版本 | 0.3.8（`package.json` / 三个 `Cargo.toml` / `tauri.conf.json` / `Cargo.lock` 三个内部 crate 一致） | `scripts/check-version.mjs` 守护 |
+| Tauri 命令数 | **122**（全部在 `src-tauri/src/lib.rs` 的 `generate_handler!` 中注册，无未注册/孤儿命令） | `src-tauri/src/commands/**/*.rs`、`src-tauri/tests/ipc_command_inventory.rs` |
 | 数据库表 | 迁移文件内 **21** 张；另有运行时创建的 `schema_version`（不计入护栏比对的 21 张） | `src-tauri/migrations/*.sql`、`src-tauri/src/db/mod.rs:30` |
-| 集成测试文件 | `src-tauri/tests/` 下 **35** 个 `.rs`（+ `common/` 脚手架 2 个） | 另有 `tests/frontend` 12 个、`tests/scripts` 3 个 JS 契约测试（2026-11-03 目录整理时核对） |
-| 前端 IPC 调用点 | **132** 处 | `frontend/src/**/*.rs` 的 `invoke_cmd` / `invoke_no_args` |
+| 集成测试文件 | `src-tauri/tests/` 下 **42** 个 `.rs`（+ `common/` 脚手架） | 另有 `tests/frontend` 19 个、`tests/scripts` 3 个 JS 契约测试（2026-12-02 核对） |
+| 前端 IPC 调用点 | **约 165 处** | `frontend/src/**/*.rs` 的 `invoke_cmd` / `invoke_no_args` |
 | SQLite | rusqlite 0.32.1（`bundled`）→ libsqlite3-sys 0.30.1 → **SQLite 3.46.0**，`-DSQLITE_ENABLE_FTS5` 已启用，**含 trigram 分词器** | `src-tauri/Cargo.toml:19`、`libsqlite3-sys-0.30.1/build.rs:127-129`、`sqlite3.c:255381` |
 | 数据库文件 | `<app_data_dir>/easy-writing.db`，WAL，`foreign_keys=ON`，连接池 `r2d2` max_size=8 | `src-tauri/src/db/mod.rs:117-130` |
 | 「字数」口径 | 应用内「字数」= Tiptap `CharacterCount.characters()`，**是字符数（含标点），不是词数** —— T02「导出字数与应用统计一致」与 T11「净增字数」都以此为准 | `js/src/tiptap-bridge.js:485-488` |
@@ -70,9 +70,9 @@ CREATE TABLE IF NOT EXISTS app_setting (key TEXT PRIMARY KEY, value TEXT NOT NUL
 
 | 文件 | 约束 |
 |---|---|
-| `src-tauri/tests/ipc_argcase.rs` | 每个 `#[tauri::command]` **必须**声明 `rename_all = "snake_case"`。该测试只扫描 `COMMAND_SOURCES` 里写死的 **5 个文件**（`commands/mod.rs`、`ai_cmd.rs`、`config_cmd.rs`、`sync_cmd.rs`、`update_cmd.rs`）——**新建命令模块必须加进这个列表**，否则不被覆盖 |
-| `src-tauri/tests/command_key_sweep.rs` | handler 列表与 `cases` 是**手工维护**的，新增命令必须同步登记 |
-| `src-tauri/tests/ipc_command_inventory.rs` | 自动比对「前端调用的命令」与「后端存在的命令」；新增命令若暂不接 UI，必须登记进 `RESERVED_COMMANDS`（`:29`），一旦接上 UI 就必须摘掉 |
+| `src-tauri/tests/ipc_argcase.rs` | 每个 `#[tauri::command]` **必须**声明 `rename_all = "snake_case"`。测试递归扫描 `commands/**/*.rs`，新增命令模块自动纳入 |
+| `src-tauri/tests/command_key_sweep.rs` | handler 与 `cases` 手工维护；新增命令必须加进 `cases` 或 `EXEMPT_FROM_KEY_SWEEP` 并写明原因，覆盖测试会拦住漏登记 |
+| `src-tauri/tests/ipc_command_inventory.rs` | 双向比对「前端调用 / 后端定义 / `generate_handler!` 注册」；新增命令若暂不接 UI，必须登记进 `RESERVED_COMMANDS`，一旦接上 UI 就必须摘掉 |
 
 ### 1.4 软删除与 CHECK 约束
 
@@ -438,9 +438,9 @@ PR-19 T18 CHANGELOG 与 README 截图  ← 已完成（2026-10-26，截图待人
 
 ## 五、全局实施约束（每个 PR 都要满足）
 
-1. **迁移四步**（§1.1）：加 `.sql` 文件 + `init_db` 加 `if applied < N` 块 + 递 `BASELINE_VERSION` + 扩展 `src-tauri/tests/migration_ladder.rs`。只新增，不改 V001–V003。
+1. **迁移四步**（§1.1）：加 `.sql` 文件 + 在 `init_db` 的 `migrations` 数组登记 + 递 `BASELINE_VERSION` + 扩展 `src-tauri/tests/migration_ladder.rs`。只新增，不改历史迁移；前两步由 `migration_inventory.rs` 守护。
 2. **迁移测试**：每个新迁移都要有「旧库升级后数据不丢」的用例（`src-tauri/tests/migration_ladder.rs` 已有 `HistoricalState` 夹具可复用：枚举见 `:185`，构造 fixture 见 `:399`）。
-3. **IPC 契约三处**（§1.3）：`ipc_argcase.rs` 的 `COMMAND_SOURCES`、`command_key_sweep.rs` 的 handler 列表、`ipc_command_inventory.rs` 的前端对接（暂不接 UI 的命令登记进 `RESERVED_COMMANDS`）。
+3. **IPC 契约三处**（§1.3）：`ipc_argcase.rs` 的目录自动扫描、`command_key_sweep.rs` 的 cases/豁免表、`ipc_command_inventory.rs` 的前后端与注册表双向比对（暂不接 UI 的命令登记进 `RESERVED_COMMANDS`）。
 4. **命令命名**：`#[tauri::command(rename_all = "snake_case")]` 不可省。
 5. **测试门**：`pnpm test:frontend` + `pnpm test:scripts` + `cargo test -p easy-writing-core -p easy-writing-frontend` 全绿；不得删除或放宽既有测试。
 6. **新依赖**：PR 描述须说明用途、许可证（须与 MIT 兼容）、体积影响。

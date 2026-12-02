@@ -209,3 +209,22 @@ Structure 修改后旧快照会把新值覆盖回去。
   Tiptap 桥的 `normalize_asset_url` 委托 `js/src/asset-path.js`，不再自己一套。
 
 **状态**：已采纳。
+
+---
+
+## ADR-015 主题/设置保存/历史版本回退各自只保留一个入口
+
+**主题**：`frontend/src/theme.rs` 提供 `apply_theme` / `set_theme` /
+`cycle_theme`。所有用户操作只调 `set_theme` 或 `cycle_theme`，启动加载只调
+`apply_theme`，不再各页面手写 `set_app_setting(THEME)`。护眼 `sepia`
+同时出现在偏好页与快速切换循环里。
+
+**设置保存**：偏好页与保留策略收集每一条 `write_setting` 的错误；
+只要有一条失败，就显示「未保存」并且不应用 live 值，避免 UI 显示一个
+没有落库的状态。
+
+**历史版本回退**：回退命令写库后，不再手写 `set_content`，而是走
+`do_switch_chapter`，由统一通道同步 `current_volume`、章节列表与 pending。
+
+**状态**：已采纳。
+

@@ -107,11 +107,24 @@
 > 24 个弹层统计口径：源码中 24 处 `fixed inset-0` 根节点，迁移后只剩
 > `components/common/modal.rs` 一处；业务文件均使用 `<ModalShell>`。
 
-## 八、验证记录
 
-- `pnpm test:frontend`：89/89
+## 八、第三轮：A1–A4 + B1–B3
+
+| 项 | 处理 | 检查 |
+|---|---|---|
+| A1 文档事实回填 | `current-state-map` / `目录架构` / `README` 更新为 122 命令、42 个 Rust 测试、19 个前端测试、6 个 CI job、Node ≥20、IPC 目录自动发现 | 人工核对源码计数 |
+| A2 版本门禁补 `Cargo.lock` | `check-version.mjs` 增加 3 个内部 crate 版本；缺文件/不一致都失败；测试补 lock 落后用例 | `check_version.test.js` 10 例 |
+| A3 key sweep 覆盖断言 | 新增 `EXEMPT_FROM_KEY_SWEEP` 与覆盖测试：注册命令必须进 cases 或写豁免原因 | `command_key_sweep` 2 例 |
+| A4 迁移四步护栏 | 新增 `migration_inventory`：版本连续、每个 SQL 被 `include_str!`、`BASELINE_VERSION` 等于最大版本 | `migration_inventory` 2 例 |
+| B1 主题单一写入口 | 新增 `frontend/src/theme.rs`：`apply_theme` / `set_theme` / `cycle_theme` / `THEME_OPTIONS`；偏好页、命令面板、快速切换统一使用；护眼 `sepia` 可从两处到达 | `theme_and_settings.test.js` |
+| B2 设置保存失败可见 | 偏好页与保留策略不再 `let _ = write_setting`；收集失败并显示“未保存” | 同上 |
+| B3 历史版本回退统一切章 | 回退后走 `do_switch_chapter`，同步 `current_volume` / 章节列表 / pending | 同上 |
+
+## 九、验证记录
+
+- `pnpm test:frontend`：100/100
 - `pnpm test:scripts`：31/31
-- `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types`：47 个测试 binary 全部通过（exit=0）
+- `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types`：49 个测试 binary 全部通过（exit=0）
 - `cargo clippy --workspace --all-targets -- -D warnings`：通过
 - `cargo check --target wasm32-unknown-unknown -p easy-writing-frontend`：通过
 - `node scripts/check-version.mjs` / `node scripts/check-docs-schema.mjs`：通过

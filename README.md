@@ -111,7 +111,7 @@
 ## 🚀 快速开始
 
 ### 准备环境
-- **Node.js** ≥ 18 & **pnpm** ≥ 9
+- **Node.js** ≥ 20 & **pnpm** ≥ 9
 - **Rust** (stable) 并添加 WASM 目标：`rustup target add wasm32-unknown-unknown`
 - **Trunk**：`cargo install trunk --locked`
 
@@ -128,7 +128,7 @@ pnpm tauri dev      # 终端 B: 启动 Tauri 桌面应用
 ### 运行全量测试
 ```bash
 pnpm test:frontend  # 运行前端与 Tiptap 桥接自动化测试
-pnpm test:backend   # 运行后端 10 大测试套件（命令自省、契约检查、数据库级联等）
+pnpm test:backend   # 运行后端 42 个测试 binary（命令自省、契约检查、数据库级联等）
 ```
 
 ### 生产打包

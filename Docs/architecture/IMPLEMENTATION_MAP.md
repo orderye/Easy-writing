@@ -41,7 +41,7 @@
 
 | 需求 | 唯一实现 | 说明 |
 |---|---|---|
-| 切章 | `frontend/src/components/structure_panel/chapter_list.rs::request_switch_chapter` → `do_switch_chapter` | 负责未保存拦截、读取期间锁编辑器、pending 回放、同步 `current_volume`。所有跳章入口（大纲、导入、搜索、上一/下一章）必须走它 |
+| 切章 | `frontend/src/components/structure_panel/chapter_list.rs::request_switch_chapter` → `do_switch_chapter` | 负责未保存拦截、读取期间锁编辑器、pending 回放、同步 `current_volume`。所有跳章入口（大纲、导入、搜索、历史版本回退、上一/下一章）必须走它 |
 | 标记正文已改 | `frontend/src/state/mod.rs::AppContext::mark_editor_dirty` | 同时自增 `edit_seq`、置 `dirty`、刷新字数；禁止只置 dirty |
 | 保存章节 | `frontend/src/components/structure_panel/save_button.rs::perform_save_async` | 已含编辑器挂载检查、空文档覆盖保护、保存后同步 `chapters_map` 字数 |
 | 排序卷/章 | `db/volume.rs::reorder_volumes` / `db/chapter.rs::reorder_chapters` | 已包 savepoint，失败保持原顺序 |
@@ -85,6 +85,7 @@
 | 需求 | 现状 | 注意 |
 |---|---|---|
 | 读写 `app_setting` | `shared-types/src/settings_keys.rs` 的键常量；`db/app_setting.rs`；前端 `components/config/app_settings.rs` | 前后端统一用常量。新增键必须加入 `ALL_KEYS`，护栏 `settings_keys_guard` 会扫描裸字符串 |
+| 切换主题 | `frontend/src/theme.rs` | `apply_theme` 只应用；`set_theme` 应用并持久化；`cycle_theme` 是快速切换唯一顺序。禁止各页面再手写 `set_app_setting(THEME)` |
 | 本地设置恢复保留 | `sync/restore.rs` + `settings_keys::LOCAL_ONLY_KEYS` | 所有 `app_setting` 都属于本机偏好，远端恢复后保留本机值 |
 | 凭据缺失 | `src-tauri/src/keys.rs`，错误码 `KEY_MISSING:` | 调用 AI / WebDAV 前预检；不要新写自由文本错误 |
 
