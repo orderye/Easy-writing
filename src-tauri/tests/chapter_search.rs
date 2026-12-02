@@ -151,6 +151,57 @@ fn soft_deleted_chapters_are_excluded_and_index_is_synced() {
 }
 
 #[test]
+fn fts_rowid_mapping_survives_update_soft_delete_restore_and_hard_delete() {
+    // V010 的核心契约：FTS 行按稳定 rowid 删除/重建，
+    // 且软删保留映射、恢复复用同一 rowid、彻底删除清掉映射。
+    let (pool, _novel_id, _vol, ids) = seed("fts_rowid", &[("甲", "断水剑在此。")]);
+    let conn = pool.get().unwrap();
+
+    let map_rowid = |id: &str| -> Option<i64> {
+        conn.query_row(
+            "SELECT fts_rowid FROM chapter_fts_map WHERE chapter_id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .ok()
+    };
+    let fts_rowid = |id: &str| -> Option<i64> {
+        conn.query_row(
+            "SELECT rowid FROM chapter_fts WHERE chapter_id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .ok()
+    };
+
+    let before = map_rowid(&ids[0]).expect("新建章节必须有 rowid 映射");
+    assert_eq!(fts_rowid(&ids[0]), Some(before), "FTS 行应使用映射 rowid");
+
+    // 更新正文：rowid 保持稳定，旧词消失、新词命中。
+    db::chapter::save_chapter_content(&conn, &ids[0], &tiptap("青霜剑在此。"), "青霜剑在此。", 6)
+        .unwrap();
+    assert_eq!(map_rowid(&ids[0]), Some(before), "更新不得更换映射 rowid");
+    assert_eq!(fts_rowid(&ids[0]), Some(before), "更新后应复用同一 FTS rowid");
+
+    // 软删：FTS 行移除，但映射保留，供恢复复用。
+    db::chapter::delete_chapter(&conn, &ids[0]).unwrap();
+    assert_eq!(map_rowid(&ids[0]), Some(before), "软删应保留映射");
+    assert_eq!(fts_rowid(&ids[0]), None, "软删应从 FTS 移除");
+
+    // 恢复：重新插入同一 rowid。
+    conn.execute("UPDATE chapter SET deleted_at = NULL WHERE id = ?1", [&ids[0]])
+        .unwrap();
+    assert_eq!(map_rowid(&ids[0]), Some(before), "恢复不得更换映射 rowid");
+    assert_eq!(fts_rowid(&ids[0]), Some(before), "恢复应复用同一 FTS rowid");
+
+    // 彻底删除：FTS 行与映射都必须清掉。
+    conn.execute("DELETE FROM chapter WHERE id = ?1", [&ids[0]])
+        .unwrap();
+    assert_eq!(map_rowid(&ids[0]), None, "彻底删除应清理映射");
+    assert_eq!(fts_rowid(&ids[0]), None, "彻底删除应清理 FTS 行");
+}
+
+#[test]
 fn index_follows_content_updates() {
     // 触发器必须在 UPDATE 后重建该章索引行，否则搜索会命中「已经删掉的词」。
     let (pool, novel_id, _vol, ids) = seed("update", &[("甲", "断水剑在此。")]);

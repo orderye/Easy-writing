@@ -381,6 +381,80 @@ fn assert_v009_objects_present(conn: &Connection) {
     );
 }
 
+/// V010：把 FTS 删除从按 `chapter_id` 全表扫描改为按稳定 `rowid`。
+///
+/// fixture 从当前库退化时，除了删掉映射表，还要把触发器恢复成 V005 版本，
+/// 否则后续对 `chapter` 的 ALTER TABLE 可能触发引用已删除映射表的触发器。
+fn drop_v010_objects(conn: &Connection) {
+    for trigger in ["chapter_fts_ai", "chapter_fts_au", "chapter_fts_ad"] {
+        conn.execute(&format!("DROP TRIGGER IF EXISTS {trigger}"), [])
+            .unwrap();
+    }
+    conn.execute("DROP TABLE IF EXISTS chapter_fts_map", []).unwrap();
+    conn.execute_batch(
+        "CREATE TRIGGER chapter_fts_ai AFTER INSERT ON chapter
+         WHEN new.deleted_at IS NULL
+         BEGIN
+             INSERT INTO chapter_fts (chapter_id, novel_id, title, content_plain)
+             VALUES (new.id, new.novel_id, new.title, new.content_plain);
+         END;
+         CREATE TRIGGER chapter_fts_au AFTER UPDATE ON chapter
+         BEGIN
+             DELETE FROM chapter_fts WHERE chapter_id = old.id;
+             INSERT INTO chapter_fts (chapter_id, novel_id, title, content_plain)
+             SELECT new.id, new.novel_id, new.title, new.content_plain
+             WHERE new.deleted_at IS NULL;
+         END;
+         CREATE TRIGGER chapter_fts_ad AFTER DELETE ON chapter
+         BEGIN
+             DELETE FROM chapter_fts WHERE chapter_id = old.id;
+         END;",
+    )
+    .unwrap();
+}
+
+fn assert_v010_objects_absent(conn: &Connection) {
+    assert!(
+        !table_exists(conn, "chapter_fts_map"),
+        "历史状态不应有 V010 的 chapter_fts_map"
+    );
+    let trigger_sql: Option<String> = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'chapter_fts_au'",
+            [],
+            |r| r.get(0),
+        )
+        .ok();
+    if let Some(sql) = trigger_sql {
+        assert!(
+            !sql.contains("chapter_fts_map"),
+            "V010 之前的触发器不应引用映射表"
+        );
+    }
+}
+
+fn assert_v010_objects_present(conn: &Connection) {
+    assert!(
+        table_exists(conn, "chapter_fts_map"),
+        "V010 必须创建 chapter_fts_map"
+    );
+    let trigger_sql: String = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'chapter_fts_au'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        trigger_sql.contains("chapter_fts_map"),
+        "V010 的更新触发器必须按映射表 rowid 删除"
+    );
+    assert!(
+        count(conn, "chapter_fts_map") > 0,
+        "V010 必须为存量章节回填 rowid 映射"
+    );
+}
+
 /// 目标历史状态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum HistoricalState {
@@ -402,6 +476,8 @@ enum HistoricalState {
     V7,
     /// 引入 PR-12（T10）之后、PR-13（T11）之前的产物：V001–V008 已应用，V009 未应用。
     V8,
+    /// V001–V009 已应用，V010（FTS rowid 映射）未应用。
+    V9,
 }
 
 fn index_exists(conn: &Connection, name: &str) -> bool {
@@ -616,6 +692,8 @@ fn verify_business_data(conn: &Connection, expect_lexicon: bool) {
             .unwrap();
         assert_eq!(term, LEXICON_TERM);
     }
+
+    assert_v010_objects_present(conn);
 }
 
 /// 造一个处于指定历史状态的库（含业务数据）。
@@ -636,6 +714,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
                 drop_v006_objects(&conn);
+                drop_v010_objects(&conn);
                 drop_v005_objects(&conn);
                 drop_v004_columns(&conn);
             }
@@ -656,6 +735,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
                 drop_v006_objects(&conn);
+                drop_v010_objects(&conn);
                 drop_v005_objects(&conn);
                 drop_v004_columns(&conn);
                 conn.execute("DELETE FROM schema_version WHERE version <> 1", [])
@@ -669,6 +749,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
                 drop_v006_objects(&conn);
+                drop_v010_objects(&conn);
                 drop_v005_objects(&conn);
                 drop_v004_columns(&conn);
                 conn.execute("DELETE FROM schema_version WHERE version > 2", [])
@@ -680,6 +761,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
                 drop_v006_objects(&conn);
+                drop_v010_objects(&conn);
                 drop_v005_objects(&conn);
                 for table in ["character", "worldview_entry", "plot_item"] {
                     conn.execute(&format!("ALTER TABLE {table} DROP COLUMN pinned"), [])
@@ -694,12 +776,14 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
                 drop_v006_objects(&conn);
+                drop_v010_objects(&conn);
                 drop_v005_objects(&conn);
                 conn.execute("DELETE FROM schema_version WHERE version > 4", [])
                     .unwrap();
             }
             HistoricalState::V5 => {
                 // T09 之后、T10 之前的库：有 FTS，但没有去重锚点列
+                drop_v010_objects(&conn);
                 drop_v009_objects(&conn);
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
@@ -709,6 +793,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
             }
             HistoricalState::V6 => {
                 // PR-10 之后、PR-11 之前的库：V001–V006 齐全，只缺 V007 的忽略表
+                drop_v010_objects(&conn);
                 drop_v009_objects(&conn);
                 drop_v008_objects(&conn);
                 drop_v007_objects(&conn);
@@ -717,6 +802,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
             }
             HistoricalState::V7 => {
                 // PR-11 之后、PR-12 之前的库：V001–V007 齐全，只缺 V008 的 resolved_chapter_id 列
+                drop_v010_objects(&conn);
                 drop_v008_objects(&conn);
                 drop_v009_objects(&conn);
                 conn.execute("DELETE FROM schema_version WHERE version > 7", [])
@@ -724,8 +810,15 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
             }
             HistoricalState::V8 => {
                 // PR-12 之后、PR-13 之前的库：V001–V008 齐全，只缺 V009 的 daily_stat 与 POV 列
+                drop_v010_objects(&conn);
                 drop_v009_objects(&conn);
                 conn.execute("DELETE FROM schema_version WHERE version > 8", [])
+                    .unwrap();
+            }
+            HistoricalState::V9 => {
+                // V001–V009 齐全，只缺 V010 的 FTS rowid 映射
+                drop_v010_objects(&conn);
+                conn.execute("DELETE FROM schema_version WHERE version > 9", [])
                     .unwrap();
             }
         }
@@ -836,13 +929,26 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
             assert_v008_objects_present(&conn);
             assert_v009_objects_absent(&conn);
         }
+        HistoricalState::V9 => {
+            assert_eq!(
+                versions(&conn),
+                vec![1, 2, 3, 4, 5, 6, 7, 8, 9],
+                "fixture 应处于 v9"
+            );
+            assert_v005_objects_present(&conn);
+            assert_v006_objects_present(&conn);
+            assert_v007_objects_present(&conn);
+            assert_v008_objects_present(&conn);
+            assert_v009_objects_present(&conn);
+        }
     }
+    assert_v010_objects_absent(&conn);
     drop(conn);
     dir
 }
 
 #[test]
-fn v1_database_upgrades_continuously_to_v9_keeping_all_data() {
+fn v1_database_upgrades_continuously_to_v10_keeping_all_data() {
     // v1 → v2 → v3 → v4 → v5 → v6 的完整阶梯。这是任务书要求的「连续升级、不跳过任何 migration」。
     let dir = historical_fixture("ladder_v1", HistoricalState::V1);
 
@@ -854,7 +960,7 @@ fn v1_database_upgrades_continuously_to_v9_keeping_all_data() {
         db::BASELINE_VERSION,
         "升级后必须到达基线版本"
     );
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9], "八级版本记录都必须存在");
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "八级版本记录都必须存在");
 
     // V002 的产物必须被真正创建（证明 V002 没有被跳过）
     assert!(
@@ -894,7 +1000,7 @@ fn v1_database_upgrades_continuously_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v2_database_upgrades_to_v9_keeping_all_data() {
+fn v2_database_upgrades_to_v10_keeping_all_data() {
     // v0.3.4 用户升级到新版本的真实路径：补 V003 + V004 + V005 + V006 + V007。
     let dir = historical_fixture("ladder_v2", HistoricalState::V2);
 
@@ -902,7 +1008,7 @@ fn v2_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for idx in V003_INDEXES {
         assert!(index_exists(&conn, idx), "V003 索引 {idx} 必须被补上");
     }
@@ -921,7 +1027,7 @@ fn v2_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v3_database_upgrades_to_v9_keeping_all_data() {
+fn v3_database_upgrades_to_v10_keeping_all_data() {
     // v0.3.5–v0.3.8 用户升级的真实路径：补 V004（pinned）+ V005（FTS5）+ V006（去重锚点）+ V007 + V008。
     let dir = historical_fixture("ladder_v3", HistoricalState::V3);
 
@@ -929,7 +1035,7 @@ fn v3_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for table in ["character", "worldview_entry", "plot_item"] {
         assert!(
             column_exists(&conn, table, "pinned"),
@@ -954,7 +1060,7 @@ fn v3_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v4_database_upgrades_to_v9_keeping_all_data() {
+fn v4_database_upgrades_to_v10_keeping_all_data() {
     // T06 之后、T09 之前的用户升级的真实路径：补 V005（FTS5 + batch_id）+ V006 + V007。
     let dir = historical_fixture("ladder_v4", HistoricalState::V4);
 
@@ -962,7 +1068,7 @@ fn v4_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_v005_objects_present(&conn);
     assert_v006_objects_present(&conn);
     assert_v007_objects_present(&conn);
@@ -972,7 +1078,7 @@ fn v4_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v5_database_upgrades_to_v9_keeping_all_data() {
+fn v5_database_upgrades_to_v10_keeping_all_data() {
     // PR-09 之后、PR-10 之前的用户升级路径：补 V006（去重锚点列）+ V007 + V008。
     let dir = historical_fixture("ladder_v5", HistoricalState::V5);
 
@@ -980,7 +1086,7 @@ fn v5_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_v006_objects_present(&conn);
     // V005 的全文索引必须原样保留（V006/V007/V008 只加列建表，不得碰索引）
     assert_v005_objects_present(&conn);
@@ -990,7 +1096,7 @@ fn v5_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v6_database_upgrades_to_v9_keeping_all_data() {
+fn v6_database_upgrades_to_v10_keeping_all_data() {
     // PR-10 之后、PR-11 之前的用户升级路径：只需要补 V007（本章忽略记录表）+ V008（回收章节列）。
     let dir = historical_fixture("ladder_v6", HistoricalState::V6);
 
@@ -998,7 +1104,7 @@ fn v6_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_v006_objects_present(&conn);
     assert_v007_objects_present(&conn);
     assert_v008_objects_present(&conn);
@@ -1008,7 +1114,7 @@ fn v6_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn v7_database_upgrades_to_v9_keeping_all_data() {
+fn v7_database_upgrades_to_v10_keeping_all_data() {
     // PR-11 之后、PR-12 之前的用户升级路径：只需要补 V008（plot_item 回收章节列）。
     let dir = historical_fixture("ladder_v7", HistoricalState::V7);
 
@@ -1016,7 +1122,7 @@ fn v7_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_v006_objects_present(&conn);
     assert_v007_objects_present(&conn);
     assert_v008_objects_present(&conn);
@@ -1026,7 +1132,7 @@ fn v7_database_upgrades_to_v9_keeping_all_data() {
 }
 
 #[test]
-fn pre_ladder_database_without_version_table_upgrades_to_v9() {
+fn pre_ladder_database_without_version_table_upgrades_to_v10() {
     // ≤ v0.3.3 的库连 schema_version 表都没有 —— 这是最老、也是数量最多的
     // 一类真实用户库。它必须能一路升到 v8 且数据完好。
     let dir = historical_fixture("ladder_legacy", HistoricalState::NoVersionTable);
@@ -1035,7 +1141,7 @@ fn pre_ladder_database_without_version_table_upgrades_to_v9() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for idx in V003_INDEXES {
         assert!(index_exists(&conn, idx));
     }
@@ -1075,7 +1181,7 @@ fn completed_migrations_are_not_rerun_on_restart() {
             "第 {} 次重启后版本号不应增长",
             round + 1
         );
-        assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9], "不应出现重复版本记录");
+        assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "不应出现重复版本记录");
         assert_eq!(
             (
                 applied_at(&conn, 1),
@@ -1152,8 +1258,8 @@ fn higher_version_database_is_never_downgraded_by_older_client() {
     // 作者在新机器上升级到未来版本、又把同一个数据目录拿回旧版本打开。
     // 旧客户端可以拒绝启动，但绝不能把高版本库降级或覆盖。
     //
-    // fixture 从**完整的 v9 状态**再加 version 10，而不是从 v3 直接跳到 10：
-    // 真实的高版本库必然已经跑完了 1→…→9，`{1,2,3,10}` 那种缺号的库
+    // fixture 从**完整的 v10 状态**再加 version 11，而不是从 v3 直接跳到 11：
+    // 真实的高版本库必然已经跑完了 1→…→10，`{1,2,3,11}` 那种缺号的库
     // 现实中不会出现，用它当 fixture 会测到一个假场景。
     let dir = temp_dir("ladder_future");
     {
@@ -1162,11 +1268,11 @@ fn higher_version_database_is_never_downgraded_by_older_client() {
         seed_business_data(&conn, true);
         assert_eq!(
             versions(&conn),
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9],
-            "前置：必须是完整 v9 库"
+            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            "前置：必须是完整 v10 库"
         );
 
-        conn.execute("INSERT INTO schema_version (version) VALUES (10)", [])
+        conn.execute("INSERT INTO schema_version (version) VALUES (11)", [])
             .unwrap();
         // 未来版本新增的对象：当前客户端不认识，但必须原样留着
         conn.execute(
@@ -1186,11 +1292,11 @@ fn higher_version_database_is_never_downgraded_by_older_client() {
 
     assert_eq!(
         schema_version(&conn),
-        10,
+        11,
         "旧客户端不得把 schema 回退到 {}",
         db::BASELINE_VERSION
     );
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     assert!(
         table_exists(&conn, "future_only_table"),
         "未来版本新增的表不得被删除"
@@ -1205,7 +1311,25 @@ fn higher_version_database_is_never_downgraded_by_older_client() {
 }
 
 #[test]
-fn v8_database_upgrades_to_v9_keeping_all_data() {
+fn v9_database_upgrades_to_v10_keeping_all_data() {
+    // V009 之后、V010 之前的用户升级路径：只需要补 FTS rowid 映射。
+    let dir = historical_fixture("ladder_v9", HistoricalState::V9);
+
+    let pool = db::init_db(dir.clone()).unwrap();
+    let conn = pool.get().unwrap();
+
+    assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert_v006_objects_present(&conn);
+    assert_v007_objects_present(&conn);
+    assert_v008_objects_present(&conn);
+    assert_v009_objects_present(&conn);
+    assert_v010_objects_present(&conn);
+    verify_business_data(&conn, true);
+}
+
+#[test]
+fn v8_database_upgrades_to_v10_keeping_all_data() {
     // PR-12（T10）之后、PR-13（T11）之前的用户升级路径：只需要补 V009
     // （daily_stat 表 + chapter 的 pov_character_id / story_time 列）。
     let dir = historical_fixture("ladder_v8", HistoricalState::V8);
@@ -1214,7 +1338,7 @@ fn v8_database_upgrades_to_v9_keeping_all_data() {
     let conn = pool.get().unwrap();
 
     assert_eq!(schema_version(&conn), db::BASELINE_VERSION);
-    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(versions(&conn), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_v006_objects_present(&conn);
     assert_v007_objects_present(&conn);
     assert_v008_objects_present(&conn);

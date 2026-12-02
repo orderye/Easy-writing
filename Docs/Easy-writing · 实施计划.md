@@ -258,9 +258,9 @@ easy-writing/                           # Cargo 多包工作区根目录 (Worksp
 
 ---
 
-## 五、数据库 Schema（当前 V001–V009 基线）
+## 五、数据库 Schema（当前 V001–V010 基线）
 
-> 📌 **DDL 版本与演进说明**：本节记录的是**当前生效**的 Schema，已包含 V001–V009 全部阶梯迁移的结果。
+> 📌 **DDL 版本与演进说明**：本节记录的是**当前生效**的 Schema，已包含 V001–V010 全部阶梯迁移的结果。
 > - `V001__init.sql`：18 张基础表（`llm_profile` / `novel` / `volume` / `chapter` / `chapter_revision` / `asset` / `worldview_entry` / `character` / `plot_item` / `agent` / `chat_session` / `chat_message` / `extraction_candidate` / `setting_change` / `prompt_template` / `webdav_config` / `app_setting` / `character_relation`）。
 > - `V002__legacy_safe_migrations.sql`：新增 `novel_lexicon`（专有词库）；为 `setting_change` 增 `target_title` / `is_reverted`，为 `chat_session` 增 `title`，为 `asset` 增 `deleted_at`，为 `extraction_candidate` 增 `title`。
 > - `V003__indices_and_cleanup.sql`：性能索引 `idx_asset_novel_hash`、`idx_asset_hash`、`idx_plot_chapter`、`idx_setting_change_target` 等。
@@ -273,6 +273,7 @@ easy-writing/                           # Cargo 多包工作区根目录 (Worksp
 > - `V007__chapter_conflict_ignore.sql`：**仅新增表** —— `chapter_conflict_ignore`（「本章忽略此类提示」记录）+ `idx_conflict_ignore_chapter`。忽略记录按 `novel_id + chapter_id + signature` 唯一，签名由后端统一计算。
 > - `V008__plot_resolved_chapter.sql`：**仅加列** —— `plot_item` 增 `resolved_chapter_id`（回收章节，V008 新增）+ `idx_plot_resolved_chapter`。与埋设章节（`chapter_id`）分开存储：埋设章由提炼或人工编辑确定，回收章由作者在看板上选定。
 > - `V009__daily_stat_and_chapter_pov.sql`：**新增表 + 仅加列**（任务书 T11）—— 新增 `daily_stat`（按「作品 + 自然日」记录净增字数，净增按保存时新旧字数差累加，导入与批量替换不计入）；`chapter` 增 `pov_character_id`（视角角色，角色删除时置空）与 `story_time`（故事内时间，自由文本）+ `idx_chapter_pov`。每日目标字数存 `app_setting` 键 `daily_goal`，不建新表。
+> - `V010__chapter_fts_rowid.sql`：**新增派生表 + 重建触发器** —— 新增 `chapter_fts_map`（`chapter_id → 稳定 fts_rowid`），FTS 更新/删除改按 rowid O(1)；软删保留映射、恢复复用同一 rowid；`chapter_fts_au` 增加 `WHEN`，标题/正文/删除标记未变的更新不再重建索引。
 >
 > ⚠️ 本节与 `src-tauri/migrations/` 的**一致性由 CI 强制**：`scripts/check-docs-schema.mjs` 双向比对本节表清单与迁移实际建表，缺一即失败。改表结构必须同步改这里，也必须同步改迁移文件。
 > 完整建表脚本请参阅 `src-tauri/migrations/`。
@@ -536,6 +537,14 @@ CREATE TABLE chapter_revision (
 CREATE INDEX idx_revision_chapter ON chapter_revision(chapter_id, created_at DESC);
 CREATE INDEX idx_revision_novel   ON chapter_revision(novel_id);
 CREATE INDEX idx_revision_batch   ON chapter_revision(batch_id);   -- V005
+
+-- 16b. FTS 派生 rowid 映射（V010）
+-- 只存章节 id 与稳定 rowid；FTS 行按 fts_rowid 更新/删除。
+-- 不计入备份清单：派生数据，随 chapter 重建。
+CREATE TABLE chapter_fts_map (
+    fts_rowid  INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter_id TEXT NOT NULL UNIQUE
+);
 
 -- 17. 角色关系拓扑网（V001 建表，V002 幂等补建）
 CREATE TABLE character_relation (

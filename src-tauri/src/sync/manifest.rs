@@ -101,6 +101,7 @@ const EXCLUDED_FROM_COUNTS: &[(&str, &str)] = &[
     ("agent", "内置 Agent 种子，不是用户内容"),
 
     ("chapter_fts", "FTS5 派生索引，随 chapter 表重建，不是独立业务数据"),
+    ("chapter_fts_map", "FTS5 派生 rowid 映射，随 chapter 表重建"),
 ];
 
 /// 资产相对路径必须落在此目录内。

@@ -42,7 +42,7 @@ const LEGACY_SAFE_MIGRATIONS: &str =
     include_str!("../../migrations/V002__legacy_safe_migrations.sql");
 
 /// 基线版本：老库在没有任何 schema_version 记录时，视为已经跑到这里。
-pub const BASELINE_VERSION: i64 = 9;
+pub const BASELINE_VERSION: i64 = 10;
 
 /// 只有「列已存在」是预期内的错误；磁盘只读、库被锁、语法错误都必须冒泡。
 fn is_duplicate_column(e: &rusqlite::Error) -> bool {
@@ -113,7 +113,6 @@ impl r2d2::CustomizeConnection<Connection, rusqlite::Error> for PragmaCustomizer
         conn.execute_batch(
             "PRAGMA busy_timeout = 5000;
              PRAGMA foreign_keys = ON;
-             PRAGMA journal_mode = WAL;
              PRAGMA synchronous = NORMAL;
              -- 排序/临时表放内存，避免大搜索结果落到磁盘。
              PRAGMA temp_store = MEMORY;
@@ -146,6 +145,9 @@ pub fn init_db(app_data_dir: PathBuf) -> Result<DbPool, Box<dyn std::error::Erro
     // 取代了以前「每次启动全量重跑 V001 + 一串 let _ = 吞错误的 ALTER」的做法：
     // 那种写法无法区分「已是最新」与「加列失败」，磁盘只读或库被锁时全部静默。
     let mut conn = pool.get()?;
+    // journal_mode 是数据库级持久设置，只需设一次；放进 on_acquire 会让
+    // r2d2 预创建的 8 个连接并发抢同一个锁，偶发 `database is locked`。
+    conn.execute_batch("PRAGMA journal_mode = WAL;")?;
     conn.execute_batch(SCHEMA_VERSION_DDL)?;
 
     let applied: i64 = conn.query_row(
@@ -177,6 +179,7 @@ pub fn init_db(app_data_dir: PathBuf) -> Result<DbPool, Box<dyn std::error::Erro
         (7, include_str!("../../migrations/V007__chapter_conflict_ignore.sql")),
         (8, include_str!("../../migrations/V008__plot_resolved_chapter.sql")),
         (9, include_str!("../../migrations/V009__daily_stat_and_chapter_pov.sql")),
+        (10, include_str!("../../migrations/V010__chapter_fts_rowid.sql")),
     ];
 
     for (ver, sql) in migrations {
