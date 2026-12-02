@@ -161,13 +161,20 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
         .await
     {
         Ok(Some(full_ch)) => {
-            if !crate::bridge::tiptap::set_content(&full_ch.content) {
+            let loaded_by_editor = crate::bridge::tiptap::set_content(&full_ch.content);
+            if !loaded_by_editor {
                 app_ctx.pending_editor_content.set(Some(full_ch.content.clone()));
             } else {
                 app_ctx.pending_editor_content.set(None);
             }
             crate::bridge::tiptap::set_editable(true);
-            app_ctx.word_count.set(full_ch.word_count as u32);
+            // 历史 HTML 章节的 DB word_count 是旧口径；编辑器装载后必须用
+            // 编辑器重算值，否则状态栏会先显示旧值、首次输入再跳变。
+            app_ctx.word_count.set(if loaded_by_editor {
+                crate::bridge::tiptap::get_word_count()
+            } else {
+                full_ch.word_count as u32
+            });
             app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
             app_ctx.current_chapter.set(Some(full_ch));
         }

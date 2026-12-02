@@ -27,6 +27,21 @@ pub fn term_char_limit(category: &str) -> usize {
     }
 }
 
+/// 分类优先级：同一词被多个来源使用时的显示分类。
+///
+/// 角色名 > 剧情标题 > 世界观标题 > 自定义 > 语料。低优先级来源
+/// 不会把高优先级词条改掉；删除高优先级来源后，sync 会把低优先级补回来。
+fn category_priority(category: &str) -> u8 {
+    match category {
+        CATEGORY_CHARACTER => 4,
+        CATEGORY_PLOT => 3,
+        CATEGORY_WORLDVIEW => 2,
+        CATEGORY_CUSTOM => 1,
+        CATEGORY_CORPUS => 0,
+        _ => 1,
+    }
+}
+
 /// 唯一入池判定：至少 2 个字，且不超过该分类上限。
 ///
 /// 所有入口（手动保存、AI 提炼、同步、语料扫描、批量导入）都必须调用它，
@@ -105,17 +120,19 @@ pub fn upsert_lexicon_term(
             // 一并删掉，频率也归零。保留原分类与原 source_id。
             let existing_is_user_owned =
                 matches!(existing_category.as_str(), CATEGORY_CUSTOM | CATEGORY_CORPUS);
-            let effective_category = if existing_is_user_owned
-                || (category == CATEGORY_CORPUS && existing_category != CATEGORY_CORPUS)
-            {
-                existing_category.as_str()
-            } else {
+            // 当多个设定共用同一个词时，按固定优先级决定展示分类，
+            // 而不是「谁最后写入谁赢」。否则剧情标题可以把角色名降级。
+            let should_replace = !existing_is_user_owned
+                && category_priority(category) >= category_priority(&existing_category);
+            let effective_category = if should_replace {
                 category
-            };
-            let effective_source = if existing_is_user_owned {
-                existing_source.clone()
             } else {
+                existing_category.as_str()
+            };
+            let effective_source = if should_replace {
                 source_id.map(|s| s.to_string()).or(existing_source)
+            } else {
+                existing_source.clone()
             };
             conn.execute(
                 "UPDATE novel_lexicon

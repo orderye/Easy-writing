@@ -14,6 +14,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
     let is_batch_modal_open = RwSignal::new(false);
     let batch_input_text = RwSignal::new(String::new());
     let batch_category = RwSignal::new("custom".to_string());
+    let batch_status = RwSignal::new(String::new());
     let new_term_text = RwSignal::new(String::new());
     let new_term_category = RwSignal::new("worldview".to_string());
     let is_syncing = RwSignal::new(false);
@@ -96,15 +97,36 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
         if let Some(novel) = app_ctx.current_novel.get() {
             let novel_id = novel.id;
             leptos::task::spawn_local(async move {
-                let _ = invoke_cmd("import_lexicon_terms")
+                match invoke_cmd("import_lexicon_terms")
                     .arg("novel_id", novel_id)
                     .arg("terms", list)
                     .arg("category", cat)
-                    .send::<usize>()
-                    .await;
-                batch_input_text.set(String::new());
-                is_batch_modal_open.set(false);
-                app_ctx.lexicon_version.update(|v| *v += 1);
+                    .send::<shared_types::LexiconImportResult>()
+                    .await
+                {
+                    Ok(result) if result.skipped.is_empty() => {
+                        batch_status.set(format!("✓ 已导入 {} 个词条", result.imported));
+                        batch_input_text.set(String::new());
+                        is_batch_modal_open.set(false);
+                        app_ctx.lexicon_version.update(|v| *v += 1);
+                    }
+                    Ok(result) => {
+                        let skipped: Vec<String> = result
+                            .skipped
+                            .iter()
+                            .take(6)
+                            .map(|s| format!("{}（{}）", s.term, s.reason))
+                            .collect();
+                        batch_status.set(format!(
+                            "已导入 {} 个；跳过 {} 个：{}",
+                            result.imported,
+                            result.skipped.len(),
+                            skipped.join("、")
+                        ));
+                        app_ctx.lexicon_version.update(|v| *v += 1);
+                    }
+                    Err(e) => batch_status.set(format!("✕ 导入失败：{e}")),
+                }
             });
         }
     };
@@ -201,7 +223,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                     <button
                         class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
                         title="从多行文本批量导入"
-                        on:click=move |_| is_batch_modal_open.set(true)
+                        on:click=move |_| { batch_status.set(String::new()); is_batch_modal_open.set(true); }
                     >
                         "批量"
                     </button>
@@ -381,10 +403,22 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                             <option value="custom">"自定义词"</option>
                                         </select>
                                     </div>
+                                    {move || {
+                                        let msg = batch_status.get();
+                                        if msg.is_empty() {
+                                            view! { <span></span> }.into_any()
+                                        } else {
+                                            view! {
+                                                <div class="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded p-1.5 leading-relaxed">
+                                                    {msg}
+                                                </div>
+                                            }.into_any()
+                                        }
+                                    }}
                                     <div class="flex gap-2">
                                         <button
                                             class="text-xs px-3 py-1 rounded text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                                            on:click=move |_| is_batch_modal_open.set(false)
+                                            on:click=move |_| { batch_status.set(String::new()); is_batch_modal_open.set(false); }
                                         >
                                             "取消"
                                         </button>

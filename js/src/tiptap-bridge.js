@@ -513,15 +513,18 @@ export function set_editable(editable) {
   }
 }
 
+// 在光标处插入：先把非空选区折叠到末尾，避免「插入」意外替换选中文本。
 export function insert_at_cursor(text) {
   if (!activeEditor) return false;
-  activeEditor.commands.insertContent(text);
+  const to = activeEditor.state.selection.to;
+  activeEditor.chain().focus().setTextSelection(to).insertContent(text).run();
   return true;
 }
 
+// 替换选区：显式删除当前选区再插入；空选区等价于在光标处插入。
 export function replace_selection(text) {
   if (!activeEditor) return false;
-  activeEditor.commands.insertContent(text);
+  activeEditor.chain().focus().deleteSelection().insertContent(text).run();
   return true;
 }
 

@@ -32,6 +32,10 @@ test('工作区加载失败不会被当成空作品而自动建卷建章', () =>
     workspace.includes('clear_workspace(app_ctx)'),
     '切换作品后加载失败必须清空旧作品工作区，避免「新标题 + 旧正文」',
   );
+  assert.ok(
+    workspace.includes('crate::bridge::tiptap::get_word_count()'),
+    '旧 HTML 章节装载后必须用编辑器重算字数，不能用 DB 里的旧口径',
+  );
 });
 
 test('保存前必须有编辑器挂载与空文档双重保护', () => {

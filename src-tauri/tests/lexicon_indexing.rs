@@ -210,6 +210,49 @@ fn deleting_a_setting_preserves_user_curated_term_and_frequency() {
     assert_eq!(entry.frequency, 3, "累计使用频率不能归零");
 }
 
+
+#[test]
+fn shared_term_keeps_higher_priority_category_and_restores_after_delete() {
+    let (pool, novel_id) = setup();
+    let conn = pool.get().unwrap();
+
+    // 剧情标题先占用同一个词，随后角色名也使用它：分类应提升为 character，
+    // 而不是「剧情最后写入就变 plot」。
+    let plot = db::setting_tx::save_plot_with_reason(
+        &conn,
+        None,
+        &novel_id,
+        "沈砚",
+        "伏笔",
+        "foreshadow",
+        "planted",
+        None,
+        "测试",
+    )
+    .unwrap();
+    let ch = db::setting_tx::save_character_with_reason(
+        &conn, None, &novel_id, "沈砚", "[]", "{}", "测试",
+    )
+    .unwrap();
+    assert_eq!(
+        term_category(&pool, &novel_id, "沈砚").as_deref(),
+        Some(CATEGORY_CHARACTER),
+        "角色名优先级高于剧情标题"
+    );
+
+    // 删除角色后，剧情来源仍在，sync 应把分类恢复为 plot，而不是整条消失。
+    db::settings::delete_character(&conn, &ch.id).unwrap();
+    assert_eq!(
+        term_category(&pool, &novel_id, "沈砚").as_deref(),
+        Some(CATEGORY_PLOT),
+        "高优先级来源删除后应回落到仍存在的低优先级来源"
+    );
+    assert!(db::settings::list_plots(&conn, &novel_id)
+        .unwrap()
+        .iter()
+        .any(|p| p.id == plot.id));
+}
+
 #[test]
 fn upsert_reports_real_source_and_never_downgrades_curated_category() {
     let (pool, novel_id) = setup();

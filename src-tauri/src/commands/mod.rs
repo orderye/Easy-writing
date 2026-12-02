@@ -936,19 +936,40 @@ pub fn import_lexicon_terms(
     novel_id: String,
     terms: Vec<String>,
     category: String,
-) -> Result<usize, String> {
+) -> Result<shared_types::LexiconImportResult, String> {
     let conn = pool.get().map_err(|e| e.to_string())?;
     let mut imported = 0;
+    let mut skipped = Vec::new();
     for t in terms {
         let trimmed = t.trim();
-        if crate::db::lexicon::is_indexable_term(&category, trimmed)
-            && crate::db::lexicon::upsert_lexicon_term(&conn, &novel_id, trimmed, &category, None)
-                .is_ok()
-        {
-            imported += 1;
+        if trimmed.is_empty() {
+            skipped.push(shared_types::LexiconImportSkip {
+                term: t,
+                reason: "空词条".to_string(),
+            });
+            continue;
+        }
+        if !crate::db::lexicon::is_indexable_term(&category, trimmed) {
+            skipped.push(shared_types::LexiconImportSkip {
+                term: trimmed.to_string(),
+                reason: format!(
+                    "长度不在 2–{} 字范围内",
+                    crate::db::lexicon::term_char_limit(&category)
+                ),
+            });
+            continue;
+        }
+        match crate::db::lexicon::upsert_lexicon_term(
+            &conn, &novel_id, trimmed, &category, None,
+        ) {
+            Ok(_) => imported += 1,
+            Err(e) => skipped.push(shared_types::LexiconImportSkip {
+                term: trimmed.to_string(),
+                reason: format!("写入失败：{e}"),
+            }),
         }
     }
-    Ok(imported)
+    Ok(shared_types::LexiconImportResult { imported, skipped })
 }
 
 

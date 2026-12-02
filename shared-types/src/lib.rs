@@ -836,6 +836,20 @@ pub struct LexiconEntry {
     pub updated_at: String,
 }
 
+/// 批量导入词条时被跳过的条目。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LexiconImportSkip {
+    pub term: String,
+    pub reason: String,
+}
+
+/// 批量导入词条的结果。不能只返回成功数：否则超长/空词条会被静默丢掉。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LexiconImportResult {
+    pub imported: usize,
+    pub skipped: Vec<LexiconImportSkip>,
+}
+
 /// 图片资产元信息（编辑器插图 / 图库）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AssetInfo {
