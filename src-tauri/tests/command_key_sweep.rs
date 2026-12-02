@@ -1,7 +1,7 @@
 // Key-contract sweep: calls every command registrable under MockRuntime with the exact
 // snake_case keys the frontend sends, and asserts none fail on argument lookup.
-// Keep the handler list and `cases` in sync when commands are added or their parameters
-// change; `ipc_argcase.rs::every_command_declares_snake_case` guards the attribute itself.
+// `every_registered_command_is_swept_or_explicitly_exempt` guards coverage:
+// 新增命令必须加进 cases，或写进下方豁免表并说明原因。
 use easy_writing_lib::db;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -258,6 +258,7 @@ fn all_command_keys_resolve() {
         ("set_entry_pinned", r#"{"entity_type": "worldview", "entry_id": "v", "pinned": true}"#),
         // 导出（任务书 T02）：只校验参数键可解析，不真的导出。
         ("cancel_export", r#"{}"#),
+        ("set_ignored_update_version", r#"{"version": "0.0.0-sweep"}"#),
     ];
 
     // 说明：ai_chat_stream / save_chapter_content / save_image_asset /
@@ -328,6 +329,93 @@ fn all_command_keys_resolve() {
     }
     println!("checked {checked} commands, skipped {skipped}");
     assert!(rejected.is_empty(), "commands rejected on argument lookup:\n{}", rejected.join("\n"));
+}
+
+/// 无法进入 MockRuntime sweep 的命令及原因。
+///
+/// 新增命令若不属于这些类别，必须加进 `cases`；本表由
+/// `every_registered_command_is_swept_or_explicitly_exempt` 守护。
+const EXEMPT_FROM_KEY_SWEEP: &[(&str, &str)] = &[
+    ("ai_chat_stream", "首参 AppHandle，MockRuntime 无法注册"),
+    ("choose_export_file", "首参 AppHandle（系统另存为对话框）"),
+    ("export_novel", "首参 AppHandle"),
+    ("get_app_data_dir", "首参 AppHandle"),
+    ("get_diagnostics", "首参 AppHandle"),
+    ("prune_orphan_images", "首参 AppHandle"),
+    ("save_chapter_content", "首参 AppHandle"),
+    ("save_image_asset", "首参 AppHandle"),
+    ("scan_image_storage", "首参 AppHandle"),
+    ("sync_clear_device_notice", "首参 AppHandle"),
+    ("sync_get_device_state", "首参 AppHandle"),
+    ("webdav_backup_now", "首参 AppHandle + 真实 WebDAV 凭据"),
+    ("webdav_backup_preflight", "首参 AppHandle + 真实 WebDAV 凭据"),
+    ("webdav_restore_backup", "首参 AppHandle + 真实备份文件"),
+    ("webdav_restore_preflight", "首参 AppHandle + 真实备份文件"),
+    ("webdav_preview_retention", "需要真实 WebDAV 凭据"),
+    ("check_app_update", "会访问真实网络更新源"),
+    ("check_missing_keys", "会访问系统钥匙串"),
+    ("open_external_url", "会真实打开浏览器/系统应用"),
+];
+
+/// 从本测试源码的 `cases` 数组提取命令名。
+fn swept_command_names() -> std::collections::BTreeSet<String> {
+    let src = include_str!("command_key_sweep.rs");
+    let body = src
+        .split("let cases: &[(&str, &str)] = &[")
+        .nth(1)
+        .and_then(|s| s.split("];").next())
+        .expect("找不到 cases 数组");
+    let mut names = std::collections::BTreeSet::new();
+    for line in body.lines() {
+        let t = line.trim_start();
+        if let Some(rest) = t.strip_prefix("(\"") {
+            if let Some(end) = rest.find('\"') {
+                names.insert(rest[..end].to_string());
+            }
+        }
+    }
+    names
+}
+
+/// 从 lib.rs 的 generate_handler! 提取已注册命令名。
+fn registered_command_names() -> std::collections::BTreeSet<String> {
+    let src = include_str!("../src/lib.rs");
+    let body = src
+        .split("tauri::generate_handler![")
+        .nth(1)
+        .and_then(|s| s.split(']').next())
+        .expect("找不到 generate_handler!");
+    let mut names = std::collections::BTreeSet::new();
+    for line in body.lines() {
+        let t = line.split("//").next().unwrap_or("").trim().trim_end_matches(',');
+        if !t.is_empty() {
+            names.insert(t.rsplit("::").next().unwrap_or("").to_string());
+        }
+    }
+    names
+}
+
+#[test]
+fn every_registered_command_is_swept_or_explicitly_exempt() {
+    let registered = registered_command_names();
+    let swept = swept_command_names();
+    let exempt: std::collections::BTreeSet<&str> =
+        EXEMPT_FROM_KEY_SWEEP.iter().map(|(name, _)| *name).collect();
+
+    let missing: Vec<&String> = registered
+        .iter()
+        .filter(|name| !swept.contains(*name) && !exempt.contains(name.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "这些命令既不在 sweep cases，也不在豁免表：{missing:?}。请补参数键用例或写明豁免原因"
+    );
+
+    for (name, reason) in EXEMPT_FROM_KEY_SWEEP {
+        assert!(registered.contains(*name), "豁免表里的 {name} 不是已注册命令");
+        assert!(!swept.contains(*name), "{name} 已进入 sweep，请从豁免表移除");
+        assert!(!reason.trim().is_empty(), "{name} 的豁免原因不能为空");
+    }
 }
 
 fn call(app: &tauri::App<tauri::test::MockRuntime>, cmd: &str, body: serde_json::Value) -> Result<serde_json::Value, String> {

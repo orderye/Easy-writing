@@ -36,6 +36,7 @@ function fixture({
   version = '1.2.3',
   cargoVersions,
   tauriVersion,
+  lockVersions,
   changelog = true,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ew-checkver-'));
@@ -62,6 +63,18 @@ function fixture({
   writeFileSync(
     join(dir, 'src-tauri', 'tauri.conf.json'),
     JSON.stringify({ version: tauriVersion ?? version }, null, 2)
+  );
+  const lock = {
+    'easy-writing-core': version,
+    'easy-writing-frontend': version,
+    'shared-types': version,
+    ...(lockVersions ?? {}),
+  };
+  writeFileSync(
+    join(dir, 'Cargo.lock'),
+    Object.entries(lock)
+      .map(([name, v]) => `[[package]]\nname = "${name}"\nversion = "${v}"\n`)
+      .join('\n')
   );
   if (changelog) {
     writeFileSync(join(dir, 'CHANGELOG.md'), `# Changelog\n\n## [${version}] - 2026-01-01\n\n- x\n`);
@@ -119,6 +132,17 @@ test('各版本字段互相不一致时失败', () => {
     const { code, out } = run(dir);
     assert.equal(code, 1, `字段不一致必须失败，输出：${out}`);
     assert.match(out, /版本不一致/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Cargo.lock 内部 crate 版本落后时失败', () => {
+  const dir = fixture({ lockVersions: { 'shared-types': '1.2.2' } });
+  try {
+    const { code, out } = run(dir);
+    assert.equal(code, 1, `Cargo.lock 不一致必须失败，输出：${out}`);
+    assert.match(out, /Cargo.lock:shared-types/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

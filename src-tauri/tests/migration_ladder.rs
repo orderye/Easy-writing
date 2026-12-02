@@ -842,7 +842,7 @@ fn historical_fixture(tag: &str, state: HistoricalState) -> PathBuf {
 }
 
 #[test]
-fn v1_database_upgrades_continuously_to_v6_keeping_all_data() {
+fn v1_database_upgrades_continuously_to_v9_keeping_all_data() {
     // v1 → v2 → v3 → v4 → v5 → v6 的完整阶梯。这是任务书要求的「连续升级、不跳过任何 migration」。
     let dir = historical_fixture("ladder_v1", HistoricalState::V1);
 
@@ -894,7 +894,7 @@ fn v1_database_upgrades_continuously_to_v6_keeping_all_data() {
 }
 
 #[test]
-fn v2_database_upgrades_to_v8_keeping_all_data() {
+fn v2_database_upgrades_to_v9_keeping_all_data() {
     // v0.3.4 用户升级到新版本的真实路径：补 V003 + V004 + V005 + V006 + V007。
     let dir = historical_fixture("ladder_v2", HistoricalState::V2);
 
@@ -921,7 +921,7 @@ fn v2_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn v3_database_upgrades_to_v8_keeping_all_data() {
+fn v3_database_upgrades_to_v9_keeping_all_data() {
     // v0.3.5–v0.3.8 用户升级的真实路径：补 V004（pinned）+ V005（FTS5）+ V006（去重锚点）+ V007 + V008。
     let dir = historical_fixture("ladder_v3", HistoricalState::V3);
 
@@ -954,7 +954,7 @@ fn v3_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn v4_database_upgrades_to_v8_keeping_all_data() {
+fn v4_database_upgrades_to_v9_keeping_all_data() {
     // T06 之后、T09 之前的用户升级的真实路径：补 V005（FTS5 + batch_id）+ V006 + V007。
     let dir = historical_fixture("ladder_v4", HistoricalState::V4);
 
@@ -972,7 +972,7 @@ fn v4_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn v5_database_upgrades_to_v8_keeping_all_data() {
+fn v5_database_upgrades_to_v9_keeping_all_data() {
     // PR-09 之后、PR-10 之前的用户升级路径：补 V006（去重锚点列）+ V007 + V008。
     let dir = historical_fixture("ladder_v5", HistoricalState::V5);
 
@@ -990,7 +990,7 @@ fn v5_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn v6_database_upgrades_to_v8_keeping_all_data() {
+fn v6_database_upgrades_to_v9_keeping_all_data() {
     // PR-10 之后、PR-11 之前的用户升级路径：只需要补 V007（本章忽略记录表）+ V008（回收章节列）。
     let dir = historical_fixture("ladder_v6", HistoricalState::V6);
 
@@ -1008,7 +1008,7 @@ fn v6_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn v7_database_upgrades_to_v8_keeping_all_data() {
+fn v7_database_upgrades_to_v9_keeping_all_data() {
     // PR-11 之后、PR-12 之前的用户升级路径：只需要补 V008（plot_item 回收章节列）。
     let dir = historical_fixture("ladder_v7", HistoricalState::V7);
 
@@ -1026,7 +1026,7 @@ fn v7_database_upgrades_to_v8_keeping_all_data() {
 }
 
 #[test]
-fn pre_ladder_database_without_version_table_upgrades_to_v8() {
+fn pre_ladder_database_without_version_table_upgrades_to_v9() {
     // ≤ v0.3.3 的库连 schema_version 表都没有 —— 这是最老、也是数量最多的
     // 一类真实用户库。它必须能一路升到 v8 且数据完好。
     let dir = historical_fixture("ladder_legacy", HistoricalState::NoVersionTable);

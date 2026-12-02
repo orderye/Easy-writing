@@ -2,16 +2,17 @@
 /**
  * 版本一致性门禁。
  *
- * 本仓库有 6 处版本字段，全部靠人工同步 —— 历史上每次发版都要手工改 5 个文件，
- * 漏改任何一处都不会有任何报错。而 release.yml 用 tag 作为发布版本，
+ * 本仓库有 5 个 manifest 版本字段 + Cargo.lock 里 3 个内部 crate 版本，
+ * 全部靠人工同步 —— 历史上每次发版都要手工改多个文件，漏改任何一处都不会有报错。而 release.yml 用 tag 作为发布版本，
  * 却不校验 tag 与 tauri.conf.json 是否一致：推 v0.3.9 的 tag 而配置仍是 0.3.7
  * 时，发布流程照样成功，只会产出一个版本号错乱的安装包。
  *
  * 本脚本把这条规则固化为可执行检查，接入 CI 与 release 的第一步。
  *
  * 规则（有意区分「必须一致」与「仅记录」）：
- *   - 必须一致：package.json / 三个 Cargo.toml / tauri.conf.json
- *     —— 这些都会进入构建产物元数据，不一致会让安装包自称错误的版本。
+ *   - 必须一致：package.json / 三个 Cargo.toml / tauri.conf.json，
+ *     以及 Cargo.lock 中 easy-writing-core / easy-writing-frontend / shared-types
+ *     三个内部 crate —— 这些都会进入构建产物元数据。
  *   - 仅记录：CHANGELOG 是否存在对应条目 —— 缺失是流程问题，不是产物错误，
  *     因此只告警不阻断（阻断会让「先发版再补 changelog」的正常流程卡死）。
  *
@@ -49,6 +50,24 @@ function readJsonVersion(relPath, jsonPath) {
   }
 }
 
+/** 从 Cargo.lock 里取某个 [[package]] 的 version。 */
+function readCargoLockVersion(relPath, packageName) {
+  try {
+    const raw = readFileSync(join(ROOT, relPath), 'utf8');
+    // 按 [[package]] 分块，避免匹配到依赖里的同名 version 键。
+    for (const block of raw.split('[[package]]')) {
+      const name = block.match(/^\s*name\s*=\s*"([^"]+)"/m)?.[1];
+      if (name !== packageName) continue;
+      const version = block.match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
+      if (!version) return { error: `${relPath} 中 ${packageName} 没有 version` };
+      return version;
+    }
+    return { error: `${relPath} 中找不到 package ${packageName}` };
+  } catch (err) {
+    return { error: `读取 ${relPath} 失败: ${err.message}` };
+  }
+}
+
 /** 从一个 Cargo.toml 里取顶层 [package] 的 version（不能用 JSON 解析）。 */
 function readCargoVersion(relPath) {
   try {
@@ -70,6 +89,9 @@ const fields = [
   { name: 'shared-types/Cargo.toml', value: readCargoVersion('shared-types/Cargo.toml') },
   { name: 'frontend/Cargo.toml', value: readCargoVersion('frontend/Cargo.toml') },
   { name: 'src-tauri/tauri.conf.json', value: readJsonVersion('src-tauri/tauri.conf.json', 'version') },
+  { name: 'Cargo.lock:easy-writing-core', value: readCargoLockVersion('Cargo.lock', 'easy-writing-core') },
+  { name: 'Cargo.lock:easy-writing-frontend', value: readCargoLockVersion('Cargo.lock', 'easy-writing-frontend') },
+  { name: 'Cargo.lock:shared-types', value: readCargoLockVersion('Cargo.lock', 'shared-types') },
 ];
 
 const errors = [];
