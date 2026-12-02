@@ -78,11 +78,24 @@ pub fn RetentionPanel() -> impl IntoView {
 
         status.set("正在保存保留策略……".to_string());
         leptos::task::spawn_local(async move {
-            let _ = write_setting(keys::BACKUP_KEEP_RECENT, r.to_string()).await;
-            let _ = write_setting(keys::BACKUP_KEEP_DAILY, d.to_string()).await;
-            let _ = write_setting(keys::BACKUP_KEEP_WEEKLY, w.to_string()).await;
-            let _ = write_setting(keys::REVISION_SNAPSHOT_LIMIT, l.to_string()).await;
-            status.set("✓ 保留策略已保存，将在下一次备份时生效。".to_string());
+            let mut failures: Vec<String> = Vec::new();
+            if let Err(e) = write_setting(keys::BACKUP_KEEP_RECENT, r.to_string()).await {
+                failures.push(format!("最近份数: {e}"));
+            }
+            if let Err(e) = write_setting(keys::BACKUP_KEEP_DAILY, d.to_string()).await {
+                failures.push(format!("每日份数: {e}"));
+            }
+            if let Err(e) = write_setting(keys::BACKUP_KEEP_WEEKLY, w.to_string()).await {
+                failures.push(format!("每周份数: {e}"));
+            }
+            if let Err(e) = write_setting(keys::REVISION_SNAPSHOT_LIMIT, l.to_string()).await {
+                failures.push(format!("章节快照上限: {e}"));
+            }
+            if failures.is_empty() {
+                status.set("✓ 保留策略已保存，将在下一次备份时生效。".to_string());
+            } else {
+                status.set(format!("✕ 保留策略未保存：{}", failures.join("；")));
+            }
         });
     };
 

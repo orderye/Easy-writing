@@ -77,47 +77,66 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
         let current_conflict_threshold = conflict_threshold.get();
 
         leptos::task::spawn_local(async move {
-            let _ = write_setting(keys::THEME, current_theme.clone()).await;
-            let _ = write_setting(keys::FONT_SIZE, current_fs.clone()).await;
-            let _ = write_setting(keys::LINE_HEIGHT, current_lh.clone()).await;
-            let _ = write_setting(keys::AUTO_SAVE_INTERVAL, current_intv.clone()).await;
-            let _ = write_setting(
+            let mut failures: Vec<String> = Vec::new();
+            if let Err(e) = write_setting(keys::THEME, current_theme.clone()).await {
+                failures.push(format!("主题: {e}"));
+            }
+            if let Err(e) = write_setting(keys::FONT_SIZE, current_fs.clone()).await {
+                failures.push(format!("字号: {e}"));
+            }
+            if let Err(e) = write_setting(keys::LINE_HEIGHT, current_lh.clone()).await {
+                failures.push(format!("行高: {e}"));
+            }
+            if let Err(e) = write_setting(keys::AUTO_SAVE_INTERVAL, current_intv.clone()).await {
+                failures.push(format!("自动保存: {e}"));
+            }
+            if let Err(e) = write_setting(
                 keys::AUTO_EXTRACT,
-                if current_auto_extract {
-                    "true".to_string()
-                } else {
-                    "false".to_string()
-                },
+                if current_auto_extract { "true".to_string() } else { "false".to_string() },
             )
-            .await;
-            let _ = write_setting(keys::EXTRACTION_MODE, current_mode).await;
-            let _ = write_setting(keys::EXTRACTION_CHUNK_THRESHOLD, current_threshold).await;
+            .await
+            {
+                failures.push(format!("自动提炼: {e}"));
+            }
+            if let Err(e) = write_setting(keys::EXTRACTION_MODE, current_mode).await {
+                failures.push(format!("提炼模式: {e}"));
+            }
+            if let Err(e) = write_setting(keys::EXTRACTION_CHUNK_THRESHOLD, current_threshold).await {
+                failures.push(format!("分块阈值: {e}"));
+            }
             // 阈值在保存时夹到 [0,1]：写进 1.5 会让所有提示都被抑制，
             // 而作者以为自己只是「稍微严格一点」。
             let threshold_value = current_conflict_threshold
                 .parse::<f32>()
                 .unwrap_or(0.6)
                 .clamp(0.0, 1.0);
-            let _ = write_setting(
+            if let Err(e) = write_setting(
                 keys::CONFLICT_CHECK_ENABLED,
-                if current_conflict_enabled {
-                    "true".to_string()
-                } else {
-                    "false".to_string()
-                },
+                if current_conflict_enabled { "true".to_string() } else { "false".to_string() },
             )
-            .await;
-            let _ = write_setting(keys::CONFLICT_CHECK_SCOPE, current_conflict_scope).await;
-            let _ = write_setting(
+            .await
+            {
+                failures.push(format!("冲突检测开关: {e}"));
+            }
+            if let Err(e) = write_setting(keys::CONFLICT_CHECK_SCOPE, current_conflict_scope).await {
+                failures.push(format!("冲突检查范围: {e}"));
+            }
+            if let Err(e) = write_setting(
                 keys::CONFLICT_CONFIDENCE_THRESHOLD,
                 format!("{:.2}", threshold_value),
             )
-            .await;
+            .await
+            {
+                failures.push(format!("冲突阈值: {e}"));
+            }
 
-            // Apply live
-            app_ctx.theme.set(current_theme.clone());
-            crate::bridge::theme::apply_app_theme(&current_theme);
+            if !failures.is_empty() {
+                pref_status.set(format!("✕ 偏好设置未保存：{}", failures.join("；")));
+                return;
+            }
 
+            // 只有全部持久化成功后才应用 live，避免 UI 显示一个没存进去的值。
+            crate::theme::apply_theme(app_ctx, &current_theme);
             let fs_num = current_fs.parse::<u32>().unwrap_or(16);
             app_ctx.font_size.set(fs_num);
             app_ctx.line_height.set(current_lh.clone());
@@ -135,58 +154,33 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
         <div class="max-w-md space-y-5 text-xs text-slate-700 dark:text-slate-300">
             <div class="space-y-1.5">
                 <label class="font-semibold block text-slate-800 dark:text-slate-200">"外观主题"</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button
-                        type="button"
-                        class=move || format!(
-                            "px-3 py-2.5 rounded border text-center transition-colors cursor-pointer {}",
-                            if theme.get() == "system" {
-                                "border-blue-600 bg-blue-50 text-blue-700 font-bold dark:bg-blue-950/70 dark:border-blue-500 dark:text-blue-300"
-                            } else {
-                                "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700/60"
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {crate::theme::THEME_OPTIONS
+                        .iter()
+                        .map(|(value, label)| {
+                            let value = *value;
+                            view! {
+                                <button
+                                    type="button"
+                                    class=move || format!(
+                                        "px-3 py-2.5 rounded border text-center transition-colors cursor-pointer {}",
+                                        if theme.get() == value {
+                                            "border-blue-600 bg-blue-50 text-blue-700 font-bold dark:bg-blue-950/70 dark:border-blue-500 dark:text-blue-300"
+                                        } else {
+                                            "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700/60"
+                                        }
+                                    )
+                                    on:click=move |_| {
+                                        theme.set(value.to_string());
+                                        crate::bridge::theme::apply_app_theme(value);
+                                    }
+                                >
+                                    {*label}
+                                </button>
                             }
-                        )
-                        on:click=move |_| {
-                            theme.set("system".to_string());
-                            crate::bridge::theme::apply_app_theme("system");
-                        }
-                    >
-                        "🌓 跟随系统"
-                    </button>
-                    <button
-                        type="button"
-                        class=move || format!(
-                            "px-3 py-2.5 rounded border text-center transition-colors cursor-pointer {}",
-                            if theme.get() == "light" {
-                                "border-blue-600 bg-blue-50 text-blue-700 font-bold dark:bg-blue-950/70 dark:border-blue-500 dark:text-blue-300"
-                            } else {
-                                "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700/60"
-                            }
-                        )
-                        on:click=move |_| {
-                            theme.set("light".to_string());
-                            crate::bridge::theme::apply_app_theme("light");
-                        }
-                    >
-                        "☀️ 浅色模式"
-                    </button>
-                    <button
-                        type="button"
-                        class=move || format!(
-                            "px-3 py-2.5 rounded border text-center transition-colors cursor-pointer {}",
-                            if theme.get() == "dark" {
-                                "border-blue-600 bg-blue-50 text-blue-700 font-bold dark:bg-blue-950/70 dark:border-blue-500 dark:text-blue-300"
-                            } else {
-                                "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700/60"
-                            }
-                        )
-                        on:click=move |_| {
-                            theme.set("dark".to_string());
-                            crate::bridge::theme::apply_app_theme("dark");
-                        }
-                    >
-                        "🌙 深色模式"
-                    </button>
+                            .into_any()
+                        })
+                        .collect::<Vec<_>>()}
                 </div>
             </div>
             <div class="space-y-1">

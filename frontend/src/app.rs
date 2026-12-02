@@ -1,4 +1,4 @@
-use crate::bridge::theme::{apply_app_theme, set_editor_style, setup_theme_listener};
+use crate::bridge::theme::{set_editor_style, setup_theme_listener};
 use crate::components::layout::app_shell::AppShell;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
@@ -15,16 +15,14 @@ pub fn App() -> impl IntoView {
 
         leptos::task::spawn_local(async move {
             // Load application preferences
-            if let Ok(Some(theme_val)) = invoke_cmd("get_app_setting")
+            let theme_val = invoke_cmd("get_app_setting")
                 .arg("key", keys::THEME.to_string())
                 .send::<Option<String>>()
                 .await
-            {
-                app_ctx.theme.set(theme_val.clone());
-                apply_app_theme(&theme_val);
-            } else {
-                apply_app_theme("system");
-            }
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| crate::theme::THEME_SYSTEM.to_string());
+            crate::theme::apply_theme(app_ctx, &theme_val);
 
             let mut fs_val: u32 = 16;
             if let Ok(Some(fs)) = invoke_cmd("get_app_setting")

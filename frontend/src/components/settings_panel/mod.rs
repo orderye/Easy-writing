@@ -247,29 +247,9 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                     <button
                         class="flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-300 transition-colors px-1 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
                         title="快速切换浅色 / 深色 / 跟随系统模式"
-                        on:click=move |_| {
-                            let next_theme = match app_ctx.theme.get().as_str() {
-                                "dark" => "light",
-                                "light" => "system",
-                                _ => "dark",
-                            };
-                            app_ctx.theme.set(next_theme.to_string());
-                            crate::bridge::theme::apply_app_theme(next_theme);
-                            let nt = next_theme.to_string();
-                            leptos::task::spawn_local(async move {
-                                let _ = invoke_cmd("set_app_setting")
-                                    .arg("key", shared_types::settings_keys::THEME.to_string())
-                                    .arg("value", nt)
-                                    .send_unit()
-                                    .await;
-                            });
-                        }
+                        on:click=move |_| crate::theme::cycle_theme(app_ctx)
                     >
-                        {move || match app_ctx.theme.get().as_str() {
-                            "dark" => "🌙 暗色模式",
-                            "light" => "☀️ 亮色模式",
-                            _ => "🌓 系统主题",
-                        }}
+                        {move || crate::theme::theme_label(&app_ctx.theme.get())}
                     </button>
                     <button
                         class="font-mono text-[10px] tracking-tight hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1 cursor-pointer"

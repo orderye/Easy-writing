@@ -131,15 +131,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
     });
 
     let persist_theme = move |theme_val: &'static str| {
-        app_ctx.theme.set(theme_val.to_string());
-        crate::bridge::theme::apply_app_theme(theme_val);
-        leptos::task::spawn_local(async move {
-            let _ = crate::tauri_api::invoke_cmd("set_app_setting")
-                .arg("key", shared_types::settings_keys::THEME.to_string())
-                .arg("value", theme_val.to_string())
-                .send_unit()
-                .await;
-        });
+        crate::theme::set_theme(app_ctx, theme_val);
     };
 
     let on_execute = move |id: &'static str| {

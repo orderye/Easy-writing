@@ -5,6 +5,7 @@ mod keymsg;
 mod save_state;
 mod state;
 mod tauri_api;
+mod theme;
 mod workspace;
 
 use app::App;

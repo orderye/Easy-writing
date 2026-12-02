@@ -1,5 +1,4 @@
 use crate::components::common::modal::ModalShell;
-use crate::bridge::tiptap;
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
@@ -103,19 +102,25 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                     .send::<Chapter>()
                     .await
                 {
-                    // 回退命令已经把内容写进数据库；这里只负责装回编辑器。
-                    // 若编辑器尚未挂载，必须记 pending，否则用户会看到空白，
-                    // 而正文其实已经回退成功。
-                    if !tiptap::set_content(&reverted_ch.content) {
-                        app_ctx
-                            .pending_editor_content
-                            .set(Some(reverted_ch.content.clone()));
-                    } else {
-                        app_ctx.pending_editor_content.set(None);
+                    // 回退命令已经把内容写进数据库。不要在这里手写
+                    // get_chapter/set_content：统一切章通道会同步 current_volume、
+                    // 更新 chapters_map、并在编辑器未挂载时回放 pending。
+                    let reverted_id = reverted_ch.id.clone();
+                    let mut map = app_ctx.chapters_map.get_untracked();
+                    if let Some(header) = map.iter_mut().find(|h| h.id == reverted_id) {
+                        header.title = reverted_ch.title.clone();
+                        header.summary = reverted_ch.summary.clone();
+                        header.status = reverted_ch.status.clone();
+                        header.word_count = reverted_ch.word_count;
                     }
+                    app_ctx.chapters_map.set(map);
                     app_ctx.current_chapter.set(Some(reverted_ch));
-                    app_ctx.word_count.set(tiptap::get_word_count());
                     app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
+                    app_ctx.pending_editor_content.set(None);
+                    crate::components::structure_panel::chapter_list::do_switch_chapter(
+                        app_ctx,
+                        reverted_id,
+                    );
                     is_open.set(false);
                 }
                 is_reverting.set(false);
