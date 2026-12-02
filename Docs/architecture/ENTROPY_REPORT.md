@@ -120,9 +120,22 @@
 | B2 设置保存失败可见 | 偏好页与保留策略不再 `let _ = write_setting`；收集失败并显示“未保存” | 同上 |
 | B3 历史版本回退统一切章 | 回退后走 `do_switch_chapter`，同步 `current_volume` / 章节列表 / pending | 同上 |
 
-## 九、验证记录
 
-- `pnpm test:frontend`：100/100
+## 九、B4–B7 与 C 类外部事项
+
+| 项 | 处理 | 检查 |
+|---|---|---|
+| B4 旧 HTML 章节字数跳变 | `workspace` 装载成功后用 `tiptap::get_word_count()` 覆盖 DB 旧值；装载失败才回退 DB 值 | `data_safety_contract` |
+| B5 导入词库静默丢弃 | 命令返回 `LexiconImportResult { imported, skipped }`；前端显示跳过条目与原因，不再静默关闭 | 前端契约 + 命令返回类型 |
+| B6 词库分类 last-writer | 固定优先级：角色 > 剧情 > 世界观 > 自定义 > 语料；低优先级不覆盖高优先级，删除高优先级后 sync 回落 | `lexicon_indexing::shared_term_keeps_higher_priority...` |
+| B7 Tiptap 同义 API | `insert_at_cursor` 折叠选区到末尾再插入；`replace_selection` 显式 `deleteSelection` 后插入 | `tiptap_api_semantics.test.js` |
+| C 类外部事项 | 新增 `Docs/architecture/EXTERNAL_ACCEPTANCE.md`：签名/真机/截图/性能基线/商业 WebDAV/发版的可执行验收步骤与证据要求 | 需人工/证书/账号，代码仓库内无法闭环 |
+
+> C 类事项没有被标成「已完成」：缺少证书、GUI、真实账号时，只能准备验收清单。
+
+## 十、验证记录
+
+- `pnpm test:frontend`：103/103
 - `pnpm test:scripts`：31/31
 - `cargo test -p easy-writing-core -p easy-writing-frontend -p shared-types`：49 个测试 binary 全部通过（exit=0）
 - `cargo clippy --workspace --all-targets -- -D warnings`：通过

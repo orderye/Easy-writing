@@ -228,3 +228,24 @@ Structure 修改后旧快照会把新值覆盖回去。
 
 **状态**：已采纳。
 
+---
+
+## ADR-016 旧 HTML 字数、词库优先级、导入结果与 Tiptap 双 API
+
+**旧 HTML 字数**：章节装载成功后以编辑器 `get_word_count()` 为准，
+DB 里的旧口径只在编辑器未挂载时兜底。避免首次输入时状态栏跳变。
+
+**词库分类**：同一词被多个来源使用时按固定优先级
+`character > plot > worldview > custom > corpus` 决定展示分类；
+低优先级来源不覆盖高优先级。删除高优先级来源后由 sync 回落到仍存在的来源。
+不引入 provenance 表：当前规则已能表达“共享词条”的主要语义，且避免迁移成本。
+
+**导入词库**：`import_lexicon_terms` 返回
+`LexiconImportResult { imported, skipped }`，前端展示跳过条目与原因；
+不再静默丢弃超长/空词条。
+
+**Tiptap API**：`insert_at_cursor` 折叠选区到末尾后插入；
+`replace_selection` 显式 `deleteSelection` 后插入。两者不再同名同义。
+
+**状态**：已采纳。
+

@@ -12,7 +12,7 @@
 |---|---|---|
 | 统计正文字数 | `src-tauri/src/text_metrics.rs`：`tiptap_char_count` / `tiptap_json_char_count` / `plain_char_count` | 与编辑器 `CharacterCount.characters()` 同口径：文本字符 + 叶节点，不插块分隔符。**禁止**再写 `chars().filter(!whitespace).count()` |
 | 导入正文落库格式 | `src-tauri/src/import/common.rs::paragraphs_to_tiptap_json` | `chapter.content` 必须是 Tiptap JSON `{"type":"doc",...}`；禁止写 HTML |
-| 读历史 HTML 正文 | `js/src/content-codec.js::decode_editor_content` + `js/src/tiptap-bridge.js` | JSON 解析失败按 HTML 交给 Tiptap，下次保存自然迁移 |
+| 读历史 HTML 正文 | `js/src/content-codec.js::decode_editor_content` + `js/src/tiptap-bridge.js` | JSON 解析失败按 HTML 交给 Tiptap，下次保存自然迁移；装载后以编辑器字数覆盖 DB 旧口径 |
 | 替换正文文本节点 | `src-tauri/src/replace.rs::replace_in_chapter` | 只在 JSON 文本节点上改，保留 marks/图片；字数复用 `text_metrics` |
 | 导出正文 | `src-tauri/src/export/doc.rs::parse_chapter` + `txt/docx/epub` | 禁止在导出器里自己数字数 |
 | 弹层外壳 | `frontend/src/components/common/modal.rs::ModalShell` | 统一遮罩、Esc、点击遮罩、`role=dialog`；业务弹层不得再写 `fixed inset-0` |
@@ -29,6 +29,8 @@
 | 保存/更新世界观、角色、剧情 | `src-tauri/src/db/setting_tx.rs::save_*_with_reason` | 原子写业务表 + `setting_change` 留档；**手动、AI 提炼、同人合并都走这里** |
 | 删除设定 | `src-tauri/src/db/settings.rs::delete_*` | 软删除 + 清理该来源词条 + 重新同步共享别名 |
 | 判定词条是否入池 | `src-tauri/src/db/lexicon.rs::is_indexable_term` | 角色 20 / 剧情 25 / 世界观 30 / 语料 8 / 自定义 40；至少 2 字 |
+| 共享词条分类 | `db/lexicon.rs::category_priority` | `character > plot > worldview > custom > corpus`；低优先级不覆盖高优先级 |
+| 批量导入词条 | `commands::import_lexicon_terms` | 返回 `LexiconImportResult`，跳过项带原因，前端必须展示 |
 | 写入词条 | `db/lexicon.rs::index_setting_terms`（设定）或 `upsert_lexicon_term`（显式用户操作） | 设定保存的副作用已下沉到 `setting_tx`；命令层不得再写 |
 | 语料扫描 | `db/lexicon.rs::scan_and_extract_corpus_terms` | 只补新词，不把已有角色/设定词条降级为 `corpus` |
 | 角色别名解析 | `src-tauri/src/db/setting_view.rs::parse_aliases` | 上下文装配、词库、提炼去重共用 |
