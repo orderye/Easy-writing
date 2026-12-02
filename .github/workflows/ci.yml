@@ -16,10 +16,10 @@ jobs:
     name: 版本一致性
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
       - name: Check version fields agree across manifest / Cargo / tauri.conf
         run: node scripts/check-version.mjs
 
@@ -32,15 +32,15 @@ jobs:
     name: 文档 Schema 护栏
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -55,17 +55,17 @@ jobs:
     name: 前端（依赖护栏 + 桥接测试）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       # pnpm 版本由 package.json 的 packageManager 字段唯一确定，此处不再写 version，
       # 避免与 packageManager 冲突导致 action 直接报错。
       - name: Setup pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -85,7 +85,7 @@ jobs:
     name: 后端（IPC 契约 + 数据层）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Install Tauri Linux system dependencies
         run: |
@@ -108,7 +108,7 @@ jobs:
           components: clippy
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Check WASM frontend compilation
         run: cargo check --target wasm32-unknown-unknown -p easy-writing-frontend
@@ -155,7 +155,7 @@ jobs:
     name: WebDAV 集成（真实服务端）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Install Tauri Linux system dependencies
         run: |
@@ -168,7 +168,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Start real WebDAV server (hacdias/webdav)
         run: |
@@ -256,7 +256,7 @@ jobs:
 
       - name: Upload integration log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: webdav-integration-log
           path: webdav-it.log
@@ -283,7 +283,7 @@ jobs:
     name: 性能门禁（长篇基准）
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Install Tauri Linux system dependencies
         run: |
@@ -296,7 +296,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Run long-novel performance benchmarks with gate
         env:

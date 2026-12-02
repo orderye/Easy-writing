@@ -40,14 +40,14 @@ jobs:
       # fetch-depth: 0 是必需的 —— 门禁要验证「指定的 tag 在仓库中真实存在」，
       # 默认的浅克隆不带 tag。
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Resolve release intent (branch names can never become a release tag)
         id: gate
@@ -61,7 +61,7 @@ jobs:
       # 就会拿分支上的版本号去为 tag 背书。
       - name: Checkout the exact ref that will be built
         if: steps.gate.outputs.is_release == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ steps.gate.outputs.checkout_ref }}
           fetch-depth: 0
@@ -95,19 +95,19 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.gate.outputs.checkout_ref }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       # pnpm 版本由 package.json 的 packageManager 字段唯一确定；
       # 这里不要再写 version，否则与 packageManager 冲突会导致 action 报错。
       - name: Setup pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -117,7 +117,7 @@ jobs:
           targets: wasm32-unknown-unknown,aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Install Trunk
-        uses: baptiste0928/cargo-install@v3
+        uses: baptiste0928/cargo-install@v3.5.0
         with:
           crate: trunk
 
@@ -203,7 +203,7 @@ jobs:
 
       - name: Build and Publish Tauri Desktop App
         if: needs.gate.outputs.is_release == 'true'
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # macOS / Windows 签名变量不在此处直接引用 secrets：
