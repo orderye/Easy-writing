@@ -142,7 +142,9 @@ fn soft_deleted_chapters_are_excluded_and_index_is_synced() {
 
     let indexed: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM chapter_fts WHERE chapter_id = ?1",
+            "SELECT COUNT(*) FROM chapter_fts f
+             JOIN chapter_fts_map m ON m.fts_rowid = f.rowid
+             WHERE m.chapter_id = ?1",
             [&ids[0]],
             |r| r.get(0),
         )
@@ -167,7 +169,9 @@ fn fts_rowid_mapping_survives_update_soft_delete_restore_and_hard_delete() {
     };
     let fts_rowid = |id: &str| -> Option<i64> {
         conn.query_row(
-            "SELECT rowid FROM chapter_fts WHERE chapter_id = ?1",
+            "SELECT f.rowid FROM chapter_fts f
+             JOIN chapter_fts_map m ON m.fts_rowid = f.rowid
+             WHERE m.chapter_id = ?1",
             [id],
             |r| r.get(0),
         )

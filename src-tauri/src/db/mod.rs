@@ -42,7 +42,7 @@ const LEGACY_SAFE_MIGRATIONS: &str =
     include_str!("../../migrations/V002__legacy_safe_migrations.sql");
 
 /// 基线版本：老库在没有任何 schema_version 记录时，视为已经跑到这里。
-pub const BASELINE_VERSION: i64 = 10;
+pub const BASELINE_VERSION: i64 = 11;
 
 /// 只有「列已存在」是预期内的错误；磁盘只读、库被锁、语法错误都必须冒泡。
 fn is_duplicate_column(e: &rusqlite::Error) -> bool {
@@ -180,6 +180,7 @@ pub fn init_db(app_data_dir: PathBuf) -> Result<DbPool, Box<dyn std::error::Erro
         (8, include_str!("../../migrations/V008__plot_resolved_chapter.sql")),
         (9, include_str!("../../migrations/V009__daily_stat_and_chapter_pov.sql")),
         (10, include_str!("../../migrations/V010__chapter_fts_rowid.sql")),
+        (11, include_str!("../../migrations/V011__chapter_fts_contentless.sql")),
     ];
 
     for (ver, sql) in migrations {

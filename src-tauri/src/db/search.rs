@@ -52,11 +52,12 @@ fn search_via_fts(
     limit: usize,
 ) -> rusqlite::Result<Vec<ChapterSearchHit>> {
     let mut stmt = conn.prepare(
-        "SELECT f.chapter_id, c.volume_id, c.title, c.content_plain
+        "SELECT c.id, c.volume_id, c.title, c.content_plain
          FROM chapter_fts f
-         JOIN chapter c ON c.id = f.chapter_id
-         WHERE chapter_fts MATCH ?1 AND f.novel_id = ?2 AND c.deleted_at IS NULL
-         ORDER BY rank
+         JOIN chapter_fts_map m ON m.fts_rowid = f.rowid
+         JOIN chapter c ON c.id = m.chapter_id
+         WHERE chapter_fts MATCH ?1 AND c.novel_id = ?2 AND c.deleted_at IS NULL
+         ORDER BY f.rank
          LIMIT ?3",
     )?;
 
