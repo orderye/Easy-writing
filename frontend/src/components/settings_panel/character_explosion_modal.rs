@@ -179,51 +179,41 @@ pub fn CharacterExplosionModal(
                         // Top Dimension Navigation Pills
                         <div class="px-5 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-800/40 flex items-center justify-between gap-2 overflow-x-auto">
                             <div class="flex items-center gap-1.5">
-                                <button
-                                    class=move || format!(
-                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
-                                        if active_dimension.get() == "core" { "bg-purple-600 text-white shadow-2xs" } else { "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200" }
-                                    )
-                                    on:click=move |_| active_dimension.set("core".to_string())
-                                >
-                                    "🟣 灵魂核 (欲求/心魔)"
-                                </button>
-                                <button
-                                    class=move || format!(
-                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
-                                        if active_dimension.get() == "appearance" { "bg-emerald-600 text-white shadow-2xs" } else { "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200" }
-                                    )
-                                    on:click=move |_| active_dimension.set("appearance".to_string())
-                                >
-                                    "🟢 外貌与体态"
-                                </button>
-                                <button
-                                    class=move || format!(
-                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
-                                        if active_dimension.get() == "voice" { "bg-amber-600 text-white shadow-2xs" } else { "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200" }
-                                    )
-                                    on:click=move |_| active_dimension.set("voice".to_string())
-                                >
-                                    "🟡 性格与言行口癖"
-                                </button>
-                                <button
-                                    class=move || format!(
-                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
-                                        if active_dimension.get() == "assets" { "bg-rose-600 text-white shadow-2xs" } else { "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200" }
-                                    )
-                                    on:click=move |_| active_dimension.set("assets".to_string())
-                                >
-                                    "🔴 专属器物与资产 (" {move || assets.get().len()} ")"
-                                </button>
-                                <button
-                                    class=move || format!(
-                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
-                                        if active_dimension.get() == "secret" { "bg-sky-600 text-white shadow-2xs" } else { "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200" }
-                                    )
-                                    on:click=move |_| active_dimension.set("secret".to_string())
-                                >
-                                    "🔵 身份秘密与死穴"
-                                </button>
+                                {move || {
+                                    const TABS: [(&str, &str, &str); 5] = [
+                                        ("core", "🟣 灵魂核 (欲求/心魔)", "bg-purple-600"),
+                                        ("appearance", "🟢 外貌与体态", "bg-emerald-600"),
+                                        ("voice", "🟡 性格与言行口癖", "bg-amber-600"),
+                                        ("assets", "🔴 专属器物与资产", "bg-rose-600"),
+                                        ("secret", "🔵 身份秘密与死穴", "bg-sky-600"),
+                                    ];
+                                    TABS
+                                        .iter()
+                                        .map(|(key, label, active)| {
+                                            let key = *key;
+                                            view! {
+                                                <button
+                                                    class=move || format!(
+                                                        "px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors {}",
+                                                        if active_dimension.get() == key {
+                                                            format!("{} text-white shadow-2xs", active)
+                                                        } else {
+                                                            "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200".to_string()
+                                                        }
+                                                    )
+                                                    on:click=move |_| active_dimension.set(key.to_string())
+                                                >
+                                                    {*label}
+                                                    {move || if key == "assets" {
+                                                        view! { " (" {assets.get().len()} ")" }.into_any()
+                                                    } else {
+                                                        view! { <span></span> }.into_any()
+                                                    }}
+                                                </button>
+                                            }
+                                        })
+                                        .collect::<Vec<_>>()
+                                }}
                             </div>
 
                             // Faction & Importance Selector

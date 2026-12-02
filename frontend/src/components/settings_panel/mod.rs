@@ -70,75 +70,44 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                 <LeftToggle is_open=app_ctx.left_panel_open />
             </div>
 
-            // Five Settings Tabs
+            // Six Settings Tabs（表驱动：新增 tab 只改这一处）
             <div class="grid grid-cols-6 border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium text-center shrink-0">
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "worldview" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    on:click=move |_| app_ctx.active_settings_tab.set("worldview".to_string())
-                >
-                    "设定"
-                </button>
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "character" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    on:click=move |_| app_ctx.active_settings_tab.set("character".to_string())
-                >
-                    "角色"
-                </button>
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "plot" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    on:click=move |_| app_ctx.active_settings_tab.set("plot".to_string())
-                >
-                    "剧情"
-                </button>
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "foreshadow" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    on:click=move |_| app_ctx.active_settings_tab.set("foreshadow".to_string())
-                >
-                    "伏笔"
-                </button>
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "outline" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    on:click=move |_| app_ctx.active_settings_tab.set("outline".to_string())
-                >
-                    "大纲"
-                </button>
-                <button
-                    class=move || {
-                        format!(
-                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
-                            if active_tab() == "lexicon" { "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold" } else { "border-transparent" }
-                        )
-                    }
-                    title="词库自动补全管理"
-                    on:click=move |_| app_ctx.active_settings_tab.set("lexicon".to_string())
-                >
-                    "词库"
-                </button>
+                {move || {
+                    const TABS: [(&str, &str, &str); 6] = [
+                        ("worldview", "设定", ""),
+                        ("character", "角色", ""),
+                        ("plot", "剧情", ""),
+                        ("foreshadow", "伏笔", ""),
+                        ("outline", "大纲", ""),
+                        ("lexicon", "词库", "词库自动补全管理"),
+                    ];
+                    TABS
+                        .iter()
+                        .map(|(key, label, title)| {
+                            let key = *key;
+                            let title: Option<&'static str> =
+                                if title.is_empty() { None } else { Some(*title) };
+                            view! {
+                                <button
+                                    class=move || {
+                                        format!(
+                                            "py-2 hover:bg-white dark:hover:bg-slate-700 transition-colors border-b-2 cursor-pointer {}",
+                                            if app_ctx.active_settings_tab.get() == key {
+                                                "border-blue-600 text-blue-700 dark:text-blue-400 bg-white dark:bg-slate-900 font-bold"
+                                            } else {
+                                                "border-transparent"
+                                            }
+                                        )
+                                    }
+                                    title=title
+                                    on:click=move |_| app_ctx.active_settings_tab.set(key.to_string())
+                                >
+                                    {*label}
+                                </button>
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                }}
             </div>
 
             // Settings Search Bar
