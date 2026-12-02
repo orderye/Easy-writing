@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use leptos::prelude::*;
 
 #[component]
@@ -100,16 +99,6 @@ pub fn IconFolder(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Into
 }
 
 #[component]
-pub fn IconPlus(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-    }
-}
-
-#[component]
 pub fn IconImage(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -141,16 +130,6 @@ pub fn IconMaximize(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 }
 
 #[component]
-pub fn IconEye(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-            <circle cx="12" cy="12" r="3"/>
-        </svg>
-    }
-}
-
-#[component]
 pub fn IconChevronLeft(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -169,15 +148,6 @@ pub fn IconChevronRight(#[prop(default = "w-4 h-4")] class: &'static str) -> imp
 }
 
 #[component]
-pub fn IconChevronDown(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
-        </svg>
-    }
-}
-
-#[component]
 pub fn IconDownload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,34 +158,3 @@ pub fn IconDownload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
     }
 }
 
-#[component]
-pub fn IconCommand(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/>
-        </svg>
-    }
-}
-
-#[component]
-pub fn IconUsers(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-    }
-}
-
-#[component]
-pub fn IconGlobe(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    view! {
-        <svg class=class viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="2" y1="12" x2="22" y2="12"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-        </svg>
-    }
-}

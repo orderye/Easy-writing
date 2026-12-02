@@ -30,9 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use shared_types::{
-    ExportFormat, ExportOptions, ExportProgress, ExportSummary, ParagraphSeparator,
-};
+use shared_types::{ExportFormat, ExportOptions, ExportProgress, ExportSummary};
 
 use crate::db::{self, DbPool};
 
@@ -49,11 +47,6 @@ impl ExportState {
     /// 请求取消。
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::SeqCst);
-    }
-
-    /// 是否已被取消。
-    pub fn is_cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
     }
 
     /// 复位（一次导出开始前调用）。
@@ -465,7 +458,3 @@ fn load_chapters(pool: &DbPool, options: &ExportOptions) -> Result<Vec<SourceCha
     Ok(out)
 }
 
-/// 段落分隔方式（供命令层与前端共用默认值）。
-pub fn default_separator() -> ParagraphSeparator {
-    ParagraphSeparator::Indent
-}

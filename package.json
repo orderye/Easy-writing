@@ -17,6 +17,7 @@
     "tauri": "tauri",
     "dev": "pnpm build:assets && tauri dev",
     "build": "pnpm build:assets && tauri build",
+    "count:lines": "node scripts/count-lines.mjs",
     "test:frontend": "node scripts/run-node-tests.mjs tests/frontend",
     "test:scripts": "node scripts/run-node-tests.mjs tests/scripts",
     "test:backend": "cargo test -p easy-writing-core -p easy-writing-frontend",

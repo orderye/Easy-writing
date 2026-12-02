@@ -415,12 +415,6 @@ fn tab_button_cls(current: &str, tab: &str) -> &'static str {
     }
 }
 
-/// 供测试断言的辅助：命中片段是否包含高亮标记。
-#[allow(dead_code)]
-fn snippet_has_marks(s: &str) -> bool {
-    s.contains('⟦') && s.contains('⟧')
-}
-
 // 供 view! 里 node_ref 使用的导入兜底（未用到时保持静默）。
 #[allow(unused_imports)]
 use leptos::html;

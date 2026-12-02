@@ -47,11 +47,16 @@ fn gate_ms() -> Option<f64> {
         .and_then(|v| v.parse::<f64>().ok())
 }
 
+static TEMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn workdir(tag: &str) -> std::path::PathBuf {
+    // 同一时钟 tick 的并行测试可能拿到相同的纳秒时间戳，补一个进程内序号。
+    let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "ew_migperf_{}_{}_{:?}",
+        "ew_migperf_{}_{}_{}_{:?}",
         tag,
         std::process::id(),
+        seq,
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()

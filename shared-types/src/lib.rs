@@ -447,12 +447,6 @@ pub struct WebdavConfig {
     pub remote_dir: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct AppSetting {
-    pub key: String,
-    pub value: String,
-}
-
 /// 冲突涉及的某条具体设定（T08：关联设定要能定位到库内条目）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ConflictSettingRef {

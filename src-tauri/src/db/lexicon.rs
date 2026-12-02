@@ -328,14 +328,6 @@ pub fn delete_lexicon_term(conn: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn clear_lexicon_category(conn: &Connection, novel_id: &str, category: &str) -> Result<()> {
-    conn.execute(
-        "DELETE FROM novel_lexicon WHERE novel_id = ?1 AND category = ?2",
-        params![novel_id, category],
-    )?;
-    Ok(())
-}
-
 /// Automatically synchronizes terms from Characters, Worldview entries, and Plot points
 pub fn sync_lexicon_from_settings(conn: &Connection, novel_id: &str) -> Result<usize> {
     let mut added_count = 0;

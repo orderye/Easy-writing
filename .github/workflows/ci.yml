@@ -51,6 +51,11 @@ jobs:
       - name: Script tests（含版本门禁、发布门禁、文档护栏）
         run: pnpm test:scripts
 
+      # 代码减半计划 Phase 0：行数预算只告警不阻断。
+      # 想升级为硬门禁时给脚本加 --check 即可（预算见 Docs/代码减半计划.md）。
+      - name: Code line budget（仅告警）
+        run: node scripts/count-lines.mjs
+
   frontend:
     name: 前端（依赖护栏 + 桥接测试）
     runs-on: ubuntu-latest

@@ -350,44 +350,6 @@ pub fn update_chapter_summary_with_reason(
     })
 }
 
-pub fn update_volume_summary_with_reason(
-    conn: &Connection,
-    novel_id: &str,
-    volume_id: &str,
-    target_title: &str,
-    new_summary: &str,
-    reason: &str,
-) -> Result<()> {
-    with_savepoint(conn, "sp_update_volume_summary", || {
-        let old_summary: Option<String> = conn
-            .query_row(
-                "SELECT summary FROM volume WHERE id = ?1",
-                params![volume_id],
-                |r| r.get(0),
-            )
-            .ok();
-
-        if let Some(old_s) = old_summary {
-            conn.execute(
-                "UPDATE volume SET summary = ?1, updated_at = datetime('now') WHERE id = ?2",
-                params![new_summary, volume_id],
-            )?;
-            record_setting_change(
-                conn,
-                novel_id,
-                None,
-                "volume",
-                volume_id,
-                target_title,
-                &old_s,
-                new_summary,
-                reason,
-            )?;
-        }
-        Ok(())
-    })
-}
-
 pub fn update_novel_synopsis_with_reason(
     conn: &Connection,
     novel_id: &str,
