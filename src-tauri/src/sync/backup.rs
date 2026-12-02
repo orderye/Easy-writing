@@ -3,6 +3,7 @@ use crate::sync::manifest;
 use crate::sync::webdav::WebDavClient;
 use flate2::write::GzEncoder;
 use flate2::Compression;
+use std::collections::HashSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -327,30 +328,52 @@ pub async fn run_incremental_backup_detailed(
     client.ensure_dir(&images_remote_dir).await?;
 
     // 2. Incremental Image Upload
+    //
+    // 旧实现对每张本地图片先发一次 PROPFIND/HEAD，再决定是否 PUT。
+    // 1000 张图就是 1000 次往返，备份准备阶段会被网络 RTT 拖住。
+    // 这里先一次 PROPFIND 列出远端 `images/`，只上传差集；
+    // 列表失败时回退到逐文件探测，保证远端异常不会让整次备份失败。
     let local_images_dir = app_data_dir.join("images");
     let mut image_upload_failures: Vec<String> = Vec::new();
     if local_images_dir.exists() && local_images_dir.is_dir() {
+        let mut local_images: Vec<(String, PathBuf)> = Vec::new();
         if let Ok(entries) = fs::read_dir(&local_images_dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() {
-                    if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                        let remote_image_path = format!("{}/{}", images_remote_dir, filename);
-                        // Check if already uploaded
-                        if let Ok(false) = client.file_exists(&remote_image_path).await {
-                            if let Ok(img_bytes) = fs::read(&path) {
-                                if let Err(e) =
-                                    client.upload_file(&remote_image_path, img_bytes).await
-                                {
-                                    // 旧实现 `let _ =` 把失败完全吞掉。
-                                    // 单张图传失败不该毁掉整次备份（数据库本体才是关键），
-                                    // 但必须让作者知道图片没有全部同步。
-                                    image_upload_failures.push(filename.to_string());
-                                    eprintln!("[backup] 图片上传失败 {filename}: {e}");
-                                }
-                            }
-                        }
-                    }
+                if !path.is_file() {
+                    continue;
+                }
+                if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
+                    local_images.push((filename.to_string(), path));
+                }
+            }
+        }
+
+        let remote_images: Option<HashSet<String>> =
+            match client.list_all_files(&images_remote_dir).await {
+                Ok(list) => Some(list.into_iter().map(|f| f.filename).collect()),
+                Err(e) => {
+                    eprintln!("[backup] 列远端图片目录失败，回退逐文件检查: {e}");
+                    None
+                }
+            };
+
+        for (filename, path) in local_images {
+            let remote_image_path = format!("{}/{}", images_remote_dir, filename);
+            let already_remote = match &remote_images {
+                Some(set) => set.contains(&filename),
+                None => matches!(client.file_exists(&remote_image_path).await, Ok(true)),
+            };
+            if already_remote {
+                continue;
+            }
+            if let Ok(img_bytes) = fs::read(&path) {
+                if let Err(e) = client.upload_file(&remote_image_path, img_bytes).await {
+                    // 旧实现 `let _ =` 把失败完全吞掉。
+                    // 单张图传失败不该毁掉整次备份（数据库本体才是关键），
+                    // 但必须让作者知道图片没有全部同步。
+                    image_upload_failures.push(filename.clone());
+                    eprintln!("[backup] 图片上传失败 {filename}: {e}");
                 }
             }
         }

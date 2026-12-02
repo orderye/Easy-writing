@@ -523,6 +523,44 @@ async fn manifest_upload_failure_is_visible_to_caller() {
 }
 
 #[tokio::test]
+async fn image_inventory_is_listed_once_instead_of_per_file() {
+    // 旧实现每张图一次 PROPFIND/HEAD；这里用 10 张已同步图片，
+    // 断言第二次备份的 PROPFIND 增量是常数级，而不是随图片数线性增长。
+    let server = TestWebDav::start();
+    let dir = common::temp_dir("it_image_batch");
+    let app = dir.join("app");
+    let pool = seeded_pool(&app, &["批量图片"], false);
+
+    let images = app.join("images");
+    fs::create_dir_all(&images).unwrap();
+    for i in 0..10 {
+        let name = format!("{:064x}.png", i + 1);
+        fs::write(images.join(name), vec![i as u8; 32]).unwrap();
+    }
+
+    let c = client(&server);
+    backup::run_incremental_backup_detailed(pool.clone(), &c, REMOTE_DIR, app.clone())
+        .await
+        .expect("首次备份应成功");
+
+    let before = server.hits("PROPFIND");
+    let outcome = backup::run_incremental_backup_detailed(pool, &c, REMOTE_DIR, app.clone())
+        .await
+        .expect("第二次备份应成功");
+    let delta = server.hits("PROPFIND") - before;
+
+    assert!(
+        outcome.image_upload_failures.is_empty(),
+        "已存在的图片不应重复上传：{:?}",
+        outcome.image_upload_failures
+    );
+    assert!(
+        delta <= 8,
+        "10 张已存在的图片不应产生 10 次 PROPFIND；实际增量 {delta}"
+    );
+}
+
+#[tokio::test]
 async fn image_upload_failure_is_visible_to_caller() {
     let server = TestWebDav::start();
     let dir = common::temp_dir("it_image_fail");
