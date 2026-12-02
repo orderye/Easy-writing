@@ -17,8 +17,8 @@
     "tauri": "tauri",
     "dev": "pnpm build:assets && tauri dev",
     "build": "pnpm build:assets && tauri build",
-    "test:frontend": "node --test tests/frontend",
-    "test:scripts": "node --test tests/scripts",
+    "test:frontend": "node scripts/run-node-tests.mjs tests/frontend",
+    "test:scripts": "node scripts/run-node-tests.mjs tests/scripts",
     "test:backend": "cargo test -p easy-writing-core -p easy-writing-frontend",
     "test": "pnpm test:frontend && pnpm test:scripts && pnpm test:backend"
   },
