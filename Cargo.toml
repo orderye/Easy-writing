@@ -5,3 +5,15 @@ members = [
     "src-tauri",
     "frontend",
 ]
+
+# 发布构建：LTO + 单 codegen unit + strip。
+# 代价是 release 编译变慢；dev/test 不受影响。
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+# 前端只跑在 WASM 里，优先体积而不是峰值速度。
+[profile.release.package.easy-writing-frontend]
+opt-level = "s"

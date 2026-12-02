@@ -1,8 +1,6 @@
 import { Editor, Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import CharacterCount from '@tiptap/extension-character-count';
-import Color from '@tiptap/extension-color';
-import TextStyle from '@tiptap/extension-text-style';
 import TextAlign from '@tiptap/extension-text-align';
 import Image from '@tiptap/extension-image';
 import Underline from '@tiptap/extension-underline';
@@ -415,8 +413,6 @@ export function mount_editor(elementId, initialJson, onUpdateCb) {
         history: true,
       }),
       Underline,
-      TextStyle,
-      Color,
       TextAlign.configure({
         types: ['heading', 'paragraph'],
       }),

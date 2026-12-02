@@ -196,10 +196,18 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                         let title = RwSignal::new(entry.title.clone());
                                                         let content = RwSignal::new(entry.content.clone());
 
-                                                        let save_entry = move |new_grp: String, new_title: String, new_content: String| {
+                                                        // 输入时 400ms 防抖，失焦立即落库。
+                                                        // 旧实现每个按键都写一次库，长文本编辑还会为每个
+                                                        // 字符生成一条 setting_change 留档，审计表会被撑大。
+                                                        let save_version = RwSignal::new(0u32);
+                                                        let save_now = Callback::new(move |_| {
+                                                            save_version.update(|v| *v += 1);
                                                             if let Some(novel) = app_ctx.current_novel.get() {
                                                                 let nid = novel.id;
                                                                 let eid = e_id.clone();
+                                                                let new_grp = group_signal.get_untracked();
+                                                                let new_title = title.get_untracked();
+                                                                let new_content = content.get_untracked();
                                                                 leptos::task::spawn_local(async move {
                                                                     let _ = invoke_cmd("save_worldview")
                                                                         .opt("id", Some(eid))
@@ -211,14 +219,17 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                         .await;
                                                                 });
                                                             }
-                                                        };
-
-                                                        Effect::new(move |_| {
-                                                            let g = group_signal.get();
-                                                            let t = title.get();
-                                                            let c = content.get();
-                                                            save_entry(g, t, c);
                                                         });
+                                                        let schedule_save = move || {
+                                                            let v = save_version.get_untracked() + 1;
+                                                            save_version.set(v);
+                                                            leptos::task::spawn_local(async move {
+                                                                gloo_timers::future::TimeoutFuture::new(400).await;
+                                                                if save_version.get_untracked() == v {
+                                                                    save_now.run(());
+                                                                }
+                                                            });
+                                                        };
 
                                                         view! {
                                                             <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 bg-slate-50/50 dark:bg-slate-850 shadow-2xs space-y-1.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
@@ -229,16 +240,27 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                         placeholder="分组"
                                                                         title="修改所属分组"
                                                                         prop:value=move || group_signal.get()
-                                                                        on:input=move |ev| group_signal.set(event_target_value(&ev))
+                                                                        on:input=move |ev| {
+                                                                            group_signal.set(event_target_value(&ev));
+                                                                            schedule_save();
+                                                                        }
+                                                                        on:change=move |_| save_now.run(())
                                                                     />
                                                                     <input
                                                                         type="text"
                                                                         class="font-semibold text-xs text-slate-800 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 focus:outline-hidden flex-1 truncate px-1"
                                                                         prop:value=move || title.get()
-                                                                        on:input=move |ev| title.set(event_target_value(&ev))
+                                                                        on:input=move |ev| {
+                                                                            title.set(event_target_value(&ev));
+                                                                            schedule_save();
+                                                                        }
+                                                                        on:change=move |_| save_now.run(())
                                                                     />
                                                                     <div class="flex items-center gap-1 shrink-0">
-                                                                        <PolishButton module_key="worldview" content=content on_adopt=Callback::new(move |text| content.set(text)) />
+                                                                        <PolishButton module_key="worldview" content=content on_adopt=Callback::new(move |text| {
+                                                                            content.set(text);
+                                                                            save_now.run(());
+                                                                        }) />
                                                                         <button
                                                                             class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                                                             title="删除此条目（移入回收站）"
@@ -252,7 +274,11 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                     class="w-full text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-h-[60px] leading-relaxed font-serif"
                                                                     placeholder="输入世界规则、地理、历史、派系术语……"
                                                                     prop:value=move || content.get()
-                                                                    on:input=move |ev| content.set(event_target_value(&ev))
+                                                                    on:input=move |ev| {
+                                                                        content.set(event_target_value(&ev));
+                                                                        schedule_save();
+                                                                    }
+                                                                    on:change=move |_| save_now.run(())
                                                                 ></textarea>
                                                             </div>
                                                         }

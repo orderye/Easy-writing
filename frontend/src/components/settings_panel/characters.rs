@@ -221,10 +221,17 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                             let faction_name = if ep.faction.is_empty() { "默认阵营".to_string() } else { ep.faction };
                             let has_exploded = !ep.core.desire.is_empty() || !ep.appearance.features.is_empty();
 
-                            let save_char = move |new_name: String, new_profile: String, new_aliases: String| {
+                            // 输入时 400ms 防抖，失焦/采纳润色立即落库。
+                            // 旧实现每个按键都写一次库，并为每个字符生成一条留档。
+                            let save_version = RwSignal::new(0u32);
+                            let save_now = Callback::new(move |_| {
+                                save_version.update(|v| *v += 1);
                                 if let Some(novel) = app_ctx.current_novel.get() {
                                     let nid = novel.id;
                                     let cid = ch_id.clone();
+                                    let new_name = name.get_untracked();
+                                    let new_profile = profile.get_untracked();
+                                    let new_aliases = aliases.get_untracked();
                                     leptos::task::spawn_local(async move {
                                         let _ = invoke_cmd("save_character")
                                             .opt("id", Some(cid))
@@ -236,14 +243,17 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                             .await;
                                     });
                                 }
-                            };
-
-                            Effect::new(move |_| {
-                                let n = name.get();
-                                let p = profile.get();
-                                let a = aliases.get();
-                                save_char(n, p, a);
                             });
+                            let schedule_save = move || {
+                                let v = save_version.get_untracked() + 1;
+                                save_version.set(v);
+                                leptos::task::spawn_local(async move {
+                                    gloo_timers::future::TimeoutFuture::new(400).await;
+                                    if save_version.get_untracked() == v {
+                                        save_now.run(());
+                                    }
+                                });
+                            };
 
                             view! {
                                 <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 bg-white dark:bg-slate-900 shadow-2xs space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
@@ -254,7 +264,11 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                                 type="text"
                                                 class="font-semibold text-xs text-slate-800 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 focus:outline-hidden flex-1 truncate px-1"
                                                 prop:value=move || name.get()
-                                                on:input=move |ev| name.set(event_target_value(&ev))
+                                                on:input=move |ev| {
+                                                    name.set(event_target_value(&ev));
+                                                    schedule_save();
+                                                }
+                                                on:change=move |_| save_now.run(())
                                             />
                                             <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
                                                 {faction_name}
@@ -276,7 +290,10 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                             >
                                                 "💥 6维爆炸"
                                             </button>
-                                            <PolishButton module_key="character" content=profile on_adopt=Callback::new(move |text| profile.set(text)) />
+                                            <PolishButton module_key="character" content=profile on_adopt=Callback::new(move |text| {
+                                                profile.set(text);
+                                                save_now.run(());
+                                            }) />
                                             <button
                                                 class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                 title="删除角色（移入回收站）"
@@ -307,7 +324,11 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                                 class="w-full text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded p-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-h-[55px] leading-relaxed font-serif"
                                                 placeholder="输入人物外貌、性格动机、身份背景与关系网，或点击右上角「💥 6维爆炸」进行立体拆解……"
                                                 prop:value=move || profile.get()
-                                                on:input=move |ev| profile.set(event_target_value(&ev))
+                                                on:input=move |ev| {
+                                                    profile.set(event_target_value(&ev));
+                                                    schedule_save();
+                                                }
+                                                on:change=move |_| save_now.run(())
                                             ></textarea>
                                         }.into_any()
                                     }}

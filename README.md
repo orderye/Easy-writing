@@ -133,6 +133,7 @@ pnpm test:backend   # 运行后端 42 个测试 binary（命令自省、契约�
 
 ### 生产打包
 ```bash
+npm install -g binaryen   # 提供 wasm-opt；release 构建用它把 WASM 从 ~11MB 压到 ~2.5MB
 pnpm build          # 自动编译静态资源、WASM 并生成当前平台桌面安装包（DMG / 安装包）
 ```
 macOS 构建产物输出于 `target/release/bundle/dmg/`，Windows 可使用 `cargo-xwin` 原生交叉编译。

@@ -11,11 +11,14 @@
 //!    那里会先确认该文件既无记录引用、也无正文引用。
 
 use base64::Engine;
+use regex::Regex;
 use rusqlite::{params, Connection};
 use shared_types::{AssetInfo, ImageAssetUsage, ImageScanReport, OrphanImageFile};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::sync::LazyLock;
 use uuid::Uuid;
 
 use crate::db::mapper::{query_list, query_optional};
@@ -287,6 +290,33 @@ pub fn content_reference_count(conn: &Connection, hash: &str) -> Result<i64, Str
     )
 }
 
+/// 一次性收集正文/历史版本里出现过的资产哈希。
+///
+/// 旧实现对每个孤儿文件各跑两条 `LIKE '%hash%'` 全表扫描；
+/// 图片多、书大时是 O(孤儿数 × 章节内容)。这里改成只扫一遍内容，
+/// 把 64 位十六进制串收进集合，后续判定 O(1)。
+fn collect_referenced_hashes(conn: &Connection) -> Result<HashSet<String>, String> {
+    static HASH_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[0-9a-f]{64}").expect("hash regex"));
+    let mut set = HashSet::new();
+    let mut stmt = conn
+        .prepare(
+            "SELECT content FROM chapter
+             UNION ALL
+             SELECT content FROM chapter_revision",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(|e| e.to_string())?;
+    for content in rows.flatten() {
+        for m in HASH_RE.find_iter(&content) {
+            set.insert(m.as_str().to_string());
+        }
+    }
+    Ok(set)
+}
+
 /// 对账：磁盘上有哪些文件已经没有记录（孤儿），表里哪些记录已经没有文件。
 ///
 /// 判定口径：
@@ -300,13 +330,14 @@ pub fn scan_storage(conn: &Connection, app_data_dir: &Path) -> Result<ImageScanR
     let mut stmt = conn
         .prepare("SELECT rel_path FROM asset")
         .map_err(|e| e.to_string())?;
-    let known: std::collections::HashSet<String> = stmt
+    let known: HashSet<String> = stmt
         .query_map([], |r| r.get::<_, String>(0))
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
         .collect();
 
-    let mut orphan_files = Vec::new();
+    // 先收集候选孤儿；没有候选时不做正文全表扫描。
+    let mut candidates: Vec<(String, i64)> = Vec::new();
     if let Ok(entries) = fs::read_dir(&images_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
@@ -319,17 +350,29 @@ pub fn scan_storage(conn: &Connection, app_data_dir: &Path) -> Result<ImageScanR
                 continue;
             }
             let size = entry.metadata().map(|m| m.len() as i64).unwrap_or(0);
-            let referenced_by_content = match hash_from_file_name(&file_name) {
-                Some(hash) => content_reference_count(conn, hash)? > 0,
-                None => false,
-            };
-            orphan_files.push(OrphanImageFile {
-                rel_path,
-                size,
-                referenced_by_content,
-            });
+            candidates.push((file_name, size));
         }
     }
+
+    let referenced_hashes = if candidates.is_empty() {
+        HashSet::new()
+    } else {
+        collect_referenced_hashes(conn)?
+    };
+
+    let mut orphan_files: Vec<OrphanImageFile> = candidates
+        .into_iter()
+        .map(|(file_name, size)| {
+            let referenced_by_content = hash_from_file_name(&file_name)
+                .map(|hash| referenced_hashes.contains(hash))
+                .unwrap_or(false);
+            OrphanImageFile {
+                rel_path: format!("images/{}", file_name),
+                size,
+                referenced_by_content,
+            }
+        })
+        .collect();
     orphan_files.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
 
     let mut missing_records = Vec::new();

@@ -93,11 +93,18 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                             let status = RwSignal::new(plot.status.clone());
                             let kind = plot.kind.clone();
 
-                            let save_plot = move |new_title: String, new_content: String, new_status: String| {
+                            // 输入时 400ms 防抖，失焦/点状态/采纳润色立即落库。
+                            // 旧实现每个按键都写一次库，并为每个字符生成一条留档。
+                            let save_version = RwSignal::new(0u32);
+                            let save_now = Callback::new(move |_| {
+                                save_version.update(|v| *v += 1);
                                 if let Some(novel) = app_ctx.current_novel.get() {
                                     let nid = novel.id;
                                     let pid = p_id.clone();
                                     let k = kind.clone();
+                                    let new_title = title.get_untracked();
+                                    let new_content = content.get_untracked();
+                                    let new_status = status.get_untracked();
                                     leptos::task::spawn_local(async move {
                                         let _ = invoke_cmd("save_plot")
                                             .opt("id", Some(pid))
@@ -111,14 +118,17 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                             .await;
                                     });
                                 }
-                            };
-
-                            Effect::new(move |_| {
-                                let t = title.get();
-                                let c = content.get();
-                                let s = status.get();
-                                save_plot(t, c, s);
                             });
+                            let schedule_save = move || {
+                                let v = save_version.get_untracked() + 1;
+                                save_version.set(v);
+                                leptos::task::spawn_local(async move {
+                                    gloo_timers::future::TimeoutFuture::new(400).await;
+                                    if save_version.get_untracked() == v {
+                                        save_now.run(());
+                                    }
+                                });
+                            };
 
                             view! {
                                 <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 bg-white dark:bg-slate-900 shadow-2xs space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
@@ -129,7 +139,11 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                                 type="text"
                                                 class="font-semibold text-xs text-slate-800 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 focus:outline-hidden flex-1 truncate px-1"
                                                 prop:value=move || title.get()
-                                                on:input=move |ev| title.set(event_target_value(&ev))
+                                                on:input=move |ev| {
+                                                    title.set(event_target_value(&ev));
+                                                    schedule_save();
+                                                }
+                                                on:change=move |_| save_now.run(())
                                             />
                                         </div>
                                         <div class="flex items-center gap-1.5 shrink-0">
@@ -145,11 +159,15 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                                     status.update(|s| {
                                                         *s = if *s == "planted" { "resolved".to_string() } else { "planted".to_string() };
                                                     });
+                                                    save_now.run(());
                                                 }
                                             >
                                                 {move || if status.get() == "planted" { "已埋设" } else { "已回收" }}
                                             </button>
-                                            <PolishButton module_key="plot" content=content on_adopt=Callback::new(move |text| content.set(text)) />
+                                            <PolishButton module_key="plot" content=content on_adopt=Callback::new(move |text| {
+                                                content.set(text);
+                                                save_now.run(());
+                                            }) />
                                             <button
                                                 class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                 title="删除伏笔/事件（移入回收站）"
@@ -163,7 +181,11 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                         class="w-full text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded p-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-h-[50px] leading-relaxed font-serif"
                                         placeholder="输入戏剧冲突、伏笔埋设细节或回收节点……"
                                         prop:value=move || content.get()
-                                        on:input=move |ev| content.set(event_target_value(&ev))
+                                        on:input=move |ev| {
+                                            content.set(event_target_value(&ev));
+                                            schedule_save();
+                                        }
+                                        on:change=move |_| save_now.run(())
                                     ></textarea>
                                 </div>
                             }

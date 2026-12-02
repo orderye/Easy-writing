@@ -104,6 +104,13 @@ jobs:
         with:
           node-version: 22
 
+      # Trunk 的 data-wasm-opt="z" 需要 wasm-opt；
+      # npm 的 binaryen 包自带各平台 wasm-opt，避免区分 brew/choco。
+      - name: Install wasm-opt (binaryen)
+        run: |
+          npm install -g binaryen
+          wasm-opt --version
+
       # pnpm 版本由 package.json 的 packageManager 字段唯一确定；
       # 这里不要再写 version，否则与 packageManager 冲突会导致 action 报错。
       - name: Setup pnpm

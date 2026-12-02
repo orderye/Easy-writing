@@ -114,7 +114,12 @@ impl r2d2::CustomizeConnection<Connection, rusqlite::Error> for PragmaCustomizer
             "PRAGMA busy_timeout = 5000;
              PRAGMA foreign_keys = ON;
              PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;",
+             PRAGMA synchronous = NORMAL;
+             -- 排序/临时表放内存，避免大搜索结果落到磁盘。
+             PRAGMA temp_store = MEMORY;
+             -- WAL 在 checkpoint 后截断到 64MB，防止一次大批量导入/备份后
+             -- -wal 文件长期占用与主库相当的磁盘空间。
+             PRAGMA journal_size_limit = 67108864;",
         )?;
         Ok(())
     }
