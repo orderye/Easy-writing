@@ -71,7 +71,7 @@ test('业务弹层不再各自写 fixed inset-0 根节点', () => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (entry.name.endsWith('.rs') && !p.endsWith('common/modal.rs')) {
+      else if (entry.name.endsWith('.rs') && !p.split(path.sep).join('/').endsWith('common/modal.rs')) {
         const text = fs.readFileSync(p, 'utf8');
         if (text.includes('fixed inset-0')) offenders.push(path.relative(repoRoot, p));
       }
