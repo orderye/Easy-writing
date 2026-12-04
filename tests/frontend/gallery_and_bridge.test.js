@@ -224,15 +224,12 @@ test('4. 深色模式与面板收起的布局：编译生成的样式与结构�
 
   assert.ok(cssContent.includes('.dark'), 'CSS 中缺少 .dark 基础规则');
   assert.ok(
-    cssContent.includes('dark\\:bg-slate-800') ||
-      cssContent.includes('dark:bg-slate-800') ||
-      cssContent.includes('--color-slate-800'),
-    '缺少深色背景支持'
+    cssContent.includes('--surface-panel') && cssContent.includes('--paper-bg'),
+    '缺少深色语义表面令牌'
   );
   assert.ok(
-    cssContent.includes('dark\\:border-slate-700') ||
-      cssContent.includes('dark:border-slate-700'),
-    '缺少深色边框支持'
+    cssContent.includes('--border-color') && cssContent.includes('--surface-modal'),
+    '缺少深色边框与弹层表面支持'
   );
 
   const galleryCodePath = path.join(repoRoot, 'frontend/src/components/editor/asset_gallery.rs');

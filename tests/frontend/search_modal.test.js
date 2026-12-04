@@ -90,7 +90,7 @@ test('shared-types 提供四个返回类型且字段与前端消费一致', () =
   }
 });
 
-test('Cmd/Ctrl+F 打开、Esc 关闭搜索弹层', () => {
+test('Cmd/Ctrl+F 打开，Esc 由 ModalShell 统一关闭搜索弹层', () => {
   assert.ok(
     shell.includes('is_search_open'),
     'app_shell 的全局快捷键必须能打开搜索弹层',
@@ -99,9 +99,19 @@ test('Cmd/Ctrl+F 打开、Esc 关闭搜索弹层', () => {
     /meta_key\(\)\s*\|\|\s*event\.ctrl_key\(\)\)[\s\S]{0,120}eq_ignore_ascii_case\("f"\)/.test(shell),
     '应注册 Cmd/Ctrl+F',
   );
+  // Esc 统一由 ModalShell 的栈顶监听处理；执行/撤销期间禁止遮罩关闭。
   assert.ok(
-    shell.includes('"Escape"'),
-    '应注册 Esc 关闭',
+    modal.includes('<ModalShell') &&
+      modal.includes('close_on_backdrop=Signal::derive(move || !is_applying.get() && !is_undoing.get())'),
+    '搜索弹层应通过 ModalShell 关闭，并在执行/撤销期间锁住背景关闭',
+  );
+  const modalShell = fs.readFileSync(
+    path.join(repoRoot, 'frontend/src/components/common/modal.rs'),
+    'utf8',
+  );
+  assert.ok(
+    modalShell.includes('"Escape"') && modalShell.includes('is_top_modal'),
+    'ModalShell 应只让栈顶弹层响应 Escape',
   );
   assert.ok(
     shell.includes('SearchModal'),

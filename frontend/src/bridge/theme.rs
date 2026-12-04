@@ -50,6 +50,79 @@ export function setup_theme_listener() {
   }
 }
 
+const appearanceDefaults = {
+  background_style: 'liquid_glass',
+  background_motion: 'system',
+  transparency: 'system',
+};
+
+function normalizeAppearanceValue(key, value) {
+  const allowed = {
+    background_style: ['liquid_glass', 'liquid_blur', 'solid'],
+    background_motion: ['system', 'on', 'off'],
+    transparency: ['system', 'standard', 'reduced'],
+  };
+  return allowed[key].includes(value) ? value : appearanceDefaults[key];
+}
+
+export function apply_background_preferences(backgroundStyle, backgroundMotion, transparency) {
+  const root = document.documentElement;
+  const values = {
+    background_style: normalizeAppearanceValue('background_style', backgroundStyle),
+    background_motion: normalizeAppearanceValue('background_motion', backgroundMotion),
+    transparency: normalizeAppearanceValue('transparency', transparency),
+  };
+  root.setAttribute('data-background', values.background_style);
+  root.setAttribute('data-background-motion', values.background_motion);
+  root.setAttribute('data-transparency', values.transparency);
+  try {
+    localStorage.setItem('easywriting_ui_background_style', values.background_style);
+    localStorage.setItem('easywriting_ui_background_motion', values.background_motion);
+    localStorage.setItem('easywriting_ui_transparency', values.transparency);
+  } catch (e) {}
+}
+
+export function apply_appearance(theme, backgroundStyle, backgroundMotion, transparency) {
+  apply_app_theme(theme);
+  apply_background_preferences(backgroundStyle, backgroundMotion, transparency);
+}
+
+export function setup_appearance_listener() {
+  if (window.__easyWritingAppearanceListener) {
+    return;
+  }
+  window.__easyWritingAppearanceListener = true;
+
+  const reapply = () => {
+    const read = (key, fallback) => {
+      try {
+        return localStorage.getItem(key) || fallback;
+      } catch (err) {
+        return fallback;
+      }
+    };
+    apply_background_preferences(
+      read('easywriting_ui_background_style', appearanceDefaults.background_style),
+      read('easywriting_ui_background_motion', appearanceDefaults.background_motion),
+      read('easywriting_ui_transparency', appearanceDefaults.transparency),
+    );
+  };
+
+  reapply();
+  if (!window.matchMedia) {
+    return;
+  }
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
+  [motion, reducedTransparency].forEach((query) => {
+    if (query.addEventListener) {
+      query.addEventListener('change', reapply);
+    } else if (query.addListener) {
+      query.addListener(reapply);
+    }
+  });
+}
+
 export function set_editor_style(fontSizePx, lineHeight) {
   const root = document.documentElement;
   if (fontSizePx && Number(fontSizePx) > 0) {
@@ -63,5 +136,8 @@ export function set_editor_style(fontSizePx, lineHeight) {
 extern "C" {
     pub fn apply_app_theme(theme: &str);
     pub fn setup_theme_listener();
+    pub fn apply_appearance(theme: &str, background_style: &str, background_motion: &str, transparency: &str);
+    pub fn apply_background_preferences(background_style: &str, background_motion: &str, transparency: &str);
+    pub fn setup_appearance_listener();
     pub fn set_editor_style(font_size_px: u32, line_height: &str);
 }

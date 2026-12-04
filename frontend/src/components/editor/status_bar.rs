@@ -8,7 +8,7 @@ use leptos::prelude::*;
 #[component]
 pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
     let word_count = move || app_ctx.word_count.get();
-    
+
     // 阅读时间预估（按中文平均 400 字/分钟）
     let reading_time = move || {
         let count = word_count();
@@ -19,46 +19,52 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
         }
     };
 
-    let status_view = move || match app_ctx.save_status.get() {
+    let status_view = move || {
+        match app_ctx.save_status.get() {
         SaveStatus::Dirty => view! {
-            <span class="flex items-center gap-1.5 text-amber-500 dark:text-amber-400 font-medium">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="flex items-center gap-1.5 text-[var(--warning-color)] font-medium whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--warning-color)] animate-pulse"></span>
                 <span>"有未保存修改"</span>
             </span>
         }.into_any(),
         SaveStatus::Saving => view! {
-            <span class="flex items-center gap-1.5 text-blue-500 dark:text-blue-400 font-medium">
+            <span class="flex items-center gap-1.5 text-[var(--info-color)] font-medium whitespace-nowrap">
                 <IconRefresh class="w-3 h-3 animate-spin" />
                 <span>"正在保存..."</span>
             </span>
         }.into_any(),
         SaveStatus::Error => view! {
-            <span class="flex items-center gap-1.5 text-rose-500 dark:text-rose-400 font-medium">
+            <span class="flex items-center gap-1.5 text-[var(--danger-color)] font-medium whitespace-nowrap">
                 <IconAlertTriangle class="w-3 h-3" />
                 <span>"保存失败"</span>
             </span>
         }.into_any(),
         SaveStatus::Saved => view! {
-            <span class="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400 font-medium">
+            <span class="flex items-center gap-1.5 text-[var(--success-color)] font-medium whitespace-nowrap">
                 <IconCheck class="w-3 h-3" />
                 <span>"已保存"</span>
             </span>
         }.into_any(),
+    }
     };
 
     view! {
-        <div class="h-7 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md px-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 select-none z-10 shrink-0">
-            <div class="flex items-center gap-4">
-                <span class="flex items-center gap-1">
-                    <span>"本章字数: "</span>
-                    <strong class="font-semibold text-slate-700 dark:text-slate-200">{word_count}</strong>
+        <div
+            class="h-[30px] border-t border-[var(--border-color)] surface-panel px-2 md:px-4 flex items-center gap-2 md:gap-4 text-[11px] text-[var(--text-muted)] select-none z-10 shrink-0 overflow-hidden"
+            role="status"
+            aria-label="写作状态"
+        >
+            <div class="flex items-center gap-2 md:gap-3 min-w-0 flex-1 overflow-hidden">
+                <span class="flex items-center gap-1 whitespace-nowrap shrink-0">
+                    <span class="hidden sm:inline">"本章字数: "</span>
+                    <strong class="font-semibold text-[var(--text-primary)]">{word_count}</strong>
                     <span>" 字"</span>
-                    <span class="text-[11px] text-slate-400 dark:text-slate-500 ml-1">
+                    <span class="hidden lg:inline text-[var(--text-muted)]">
                         {move || format!("(约 {} 分钟读完)", reading_time())}
                     </span>
                 </span>
-                <span class="text-slate-300 dark:text-slate-700">"|"</span>
-                <span class="flex items-center gap-1.5">
+
+                <span class="flex items-center gap-1.5 shrink-0" aria-live="polite">
                     {status_view}
                 </span>
 
@@ -68,17 +74,21 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                         .save_alert
                         .get()
                         .map(|msg| {
+                            let title = msg.clone();
                             view! {
-                                <span class="flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded">
-                                    <IconAlertTriangle class="w-3.5 h-3.5" />
-                                    <span>{msg}</span>
+                                <span
+                                    class="flex items-center gap-1 min-w-0 max-w-48 md:max-w-80 truncate font-semibold text-[var(--danger-color)] bg-[var(--surface-subtle)] px-1.5 py-0.5 rounded"
+                                    title=title
+                                >
+                                    <IconAlertTriangle class="w-3 h-3 shrink-0" />
+                                    <span class="truncate">{msg}</span>
                                 </span>
                             }
                         })
                 }}
             </div>
 
-            <div class="flex items-center gap-3 text-slate-400 dark:text-slate-500">
+            <div class="flex items-center gap-1.5 md:gap-3 shrink-0">
                 // 每日目标进度
                 {move || {
                     let net = app_ctx.today_net_words.get();
@@ -87,17 +97,16 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                         let pct = ((net as f64 / goal as f64) * 100.0).round() as i64;
                         let pct = pct.clamp(0, 999);
                         view! {
-                            <span class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
-                                <span>{format!("今日 {net}/{goal} 字 ({pct}%)")}</span>
+                            <span class="hidden md:inline font-medium text-[var(--text-secondary)] whitespace-nowrap">
+                                <span class="text-[var(--text-muted)]">"今日 "</span>
+                                {format!("{net}/{goal} 字 ({pct}%)")}
                             </span>
-                            <span class="text-slate-300 dark:text-slate-700">"|"</span>
                         }.into_any()
                     } else {
                         view! {
-                            <span class="font-medium text-slate-600 dark:text-slate-300">
+                            <span class="hidden md:inline font-medium text-[var(--text-secondary)] whitespace-nowrap">
                                 {format!("今日 {net} 字")}
                             </span>
-                            <span class="text-slate-300 dark:text-slate-700">"|"</span>
                         }.into_any()
                     }
                 }}
@@ -116,13 +125,15 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                         format!("伏笔 {unresolved}")
                     };
                     let cls = if overdue > 0 {
-                        "hover:text-amber-700 dark:hover:text-amber-300 cursor-pointer font-medium text-amber-600 dark:text-amber-400 transition-colors"
+                        "hidden sm:inline hover:text-[var(--warning-color)] cursor-pointer font-medium text-[var(--warning-color)] transition-colors whitespace-nowrap"
                     } else {
-                        "hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer font-medium text-slate-600 dark:text-slate-300 transition-colors"
+                        "hidden sm:inline hover:text-[var(--text-primary)] cursor-pointer font-medium text-[var(--text-secondary)] transition-colors whitespace-nowrap"
                     };
                     Some(view! {
                         <button
+                            type="button"
                             class=cls
+                            aria-label="查看伏笔看板"
                             title="点击查看伏笔看板"
                             on:click=move |_| {
                                 app_ctx.active_settings_tab.set("foreshadow".to_string());
@@ -131,25 +142,27 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                         >
                             {label}
                         </button>
-                        <span class="text-slate-300 dark:text-slate-700">"|"</span>
                     })
                 }}
 
                 <button
+                    type="button"
                     class=move || {
                         if app_ctx.is_ghost_completion_enabled.get() {
-                            "hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1 transition-colors text-blue-600 dark:text-blue-400 font-medium"
+                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
                         } else {
-                            "hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer flex items-center gap-1 transition-colors text-slate-400"
+                            "hover:text-[var(--text-secondary)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
                         }
                     }
+                    aria-pressed=move || app_ctx.is_ghost_completion_enabled.get()
+                    aria-label="切换词库补全"
                     title="点击切换：小说词库实时灰字预测补全 (按 Tab 键一键确认)"
                     on:click=move |_| {
                         app_ctx.is_ghost_completion_enabled.update(|v| *v = !*v);
                     }
                 >
                     <IconZap class="w-3.5 h-3.5" />
-                    <span>
+                    <span class="hidden lg:inline">
                         {move || {
                             if app_ctx.is_ghost_completion_enabled.get() {
                                 "词库补全: 开 (Tab确认)"
@@ -160,10 +173,10 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     </span>
                 </button>
 
-                <span class="text-slate-300 dark:text-slate-700">"|"</span>
-
                 <button
-                    class="hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1 transition-colors text-slate-500 dark:text-slate-400"
+                    type="button"
+                    class="hidden md:flex hover:text-[var(--accent-color)] cursor-pointer items-center gap-1 transition-colors text-[var(--text-secondary)] whitespace-nowrap"
+                    aria-label="版本历史"
                     title="查看章节版本历史与时间轴回滚"
                     on:click=move |_| {
                         if app_ctx.current_chapter.get().is_some() {
@@ -175,16 +188,17 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     <span>"版本历史"</span>
                 </button>
 
-                <span class="text-slate-300 dark:text-slate-700">"|"</span>
-
                 <button
+                    type="button"
                     class=move || {
                         if app_ctx.is_focus_mode.get() || app_ctx.is_typewriter_mode.get() {
-                            "hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1 transition-colors text-blue-600 dark:text-blue-400 font-medium"
+                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
                         } else {
-                            "hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1 transition-colors text-slate-400"
+                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
                         }
                     }
+                    aria-pressed=move || app_ctx.is_focus_mode.get()
+                    aria-label="切换专注模式"
                     title=move || {
                         if app_ctx.is_focus_mode.get() && app_ctx.is_typewriter_mode.get() {
                             "专注模式 + 打字机模式已开启（⌘/Ctrl+Shift+F 两栏，⌘/Ctrl+Shift+T 打字机）"
@@ -201,7 +215,7 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     }
                 >
                     <IconMaximize class="w-3.5 h-3.5" />
-                    <span>
+                    <span class="hidden lg:inline">
                         {move || {
                             if app_ctx.is_focus_mode.get() {
                                 if app_ctx.is_typewriter_mode.get() {
@@ -218,8 +232,7 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     </span>
                 </button>
 
-                <span class="text-slate-300 dark:text-slate-700">"|"</span>
-                <span class="text-[11px] text-slate-400">"⌘S 保存"</span>
+                <span class="hidden xl:inline text-[var(--text-muted)] whitespace-nowrap">"⌘S 保存"</span>
             </div>
         </div>
     }

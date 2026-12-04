@@ -6,6 +6,13 @@ use leptos::prelude::*;
 use shared_types::WorldviewEntry;
 use std::collections::HashSet;
 
+
+const CARD: &str = "rounded-lg border border-[var(--border-color)] bg-[var(--surface-raised)] shadow-2xs";
+const DANGER_BUTTON: &str = "inline-flex items-center justify-center rounded-md p-1 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--danger-color)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const EMPTY: &str = "rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--surface-subtle)] px-3 py-8 text-center text-xs text-[var(--text-muted)]";
+const FOCUS: &str = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const PRIMARY_BUTTON: &str = "inline-flex items-center justify-center gap-1 rounded-md bg-[var(--accent-color)] px-2.5 py-1 text-xs font-semibold text-[var(--text-inverse)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
 #[component]
 pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
     let entries = RwSignal::new(Vec::<WorldviewEntry>::new());
@@ -73,34 +80,23 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
     view! {
         <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
             // Actions & Group Expand/Collapse
-            <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-200 dark:border-slate-800">
-                <div class="flex items-center gap-2">
-                    <span class="font-bold text-slate-700 dark:text-slate-300">"世界观设定"</span>
-                    <button
-                        class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                        title="全部展开"
-                        on:click=move |_| expand_all_groups()
-                    >
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-1.5 text-xs">
+                <div class="flex min-w-0 items-center gap-2">
+                    <h2 class="truncate font-bold text-[var(--text-primary)]">"世界观设定"</h2>
+                    <button type="button" class=format!("rounded px-1 py-0.5 text-[11px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer {FOCUS}") title="全部展开" aria-label="展开全部世界观分组" on:click=move |_| expand_all_groups()>
                         "展开"
                     </button>
-                    <span class="text-slate-300 dark:text-slate-700">"/"</span>
-                    <button
-                        class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                        title="全部折叠"
-                        on:click=move |_| {
-                            let list = entries.get();
-                            let all_groups = list.into_iter().map(|e| if e.group_name.is_empty() { "通用".to_string() } else { e.group_name }).collect::<Vec<_>>();
-                            collapse_all_groups(all_groups);
-                        }
-                    >
+                    <span aria-hidden="true" class="text-[var(--text-muted)]">"/"</span>
+                    <button type="button" class=format!("rounded px-1 py-0.5 text-[11px] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer {FOCUS}") title="全部折叠" aria-label="折叠全部世界观分组" on:click=move |_| {
+                        let list = entries.get();
+                        let all_groups = list.into_iter().map(|e| if e.group_name.is_empty() { "通用".to_string() } else { e.group_name }).collect::<Vec<_>>();
+                        collapse_all_groups(all_groups);
+                    }>
                         "折叠"
                     </button>
                 </div>
 
-                <button
-                    class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold px-2 py-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
-                    on:click=move |_| on_add_entry_to_group("通用".to_string())
-                >
+                <button type="button" class=format!("{PRIMARY_BUTTON} shrink-0") aria-label="新增世界观条目" on:click=move |_| on_add_entry_to_group("通用".to_string())>
                     "+ 新增条目"
                 </button>
             </div>
@@ -122,7 +118,7 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
 
                 if filtered.is_empty() {
                     return view! {
-                        <div class="py-8 text-center text-xs text-slate-400">
+                        <div class=format!("{EMPTY}") role="status">
                             {if query.is_empty() { "暂无世界观条目，点击右上角「+ 新增条目」" } else { "未找到匹配的世界观条目" }}
                         </div>
                     }.into_any();
@@ -150,34 +146,28 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                             let g_key_for_toggle = grp_name.clone();
                             let g_key_for_add = grp_name.clone();
                             let g_key_icon = grp_name.clone();
+                            let g_key_aria = grp_name.clone();
                             let g_key_body = grp_name.clone();
                             let count = grp_entries.len();
 
                             view! {
-                                <div class="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+                                <div class=format!("{CARD} overflow-hidden")>
                                     // Accordion Group Header
-                                    <div
-                                        class="px-2.5 py-1.5 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none transition-colors border-b border-slate-200/60 dark:border-slate-800"
-                                        on:click=move |_| toggle_group(g_key_for_toggle.clone())
-                                    >
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-slate-400 text-[10px]">
+                                    <div class="flex items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)]">
+                                        <button type="button" class=format!("flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-[var(--surface-raised)] cursor-pointer {FOCUS}") aria-expanded=move || (!collapsed_groups.get().contains(&g_key_aria)).to_string() on:click=move |_| toggle_group(g_key_for_toggle.clone())>
+                                            <span aria-hidden="true" class="text-[10px] text-[var(--text-muted)]">
                                                 {move || if collapsed_groups.get().contains(&g_key_icon) { "▶" } else { "▼" }}
                                             </span>
-                                            <span>{grp_name.clone()}</span>
-                                            <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 font-normal">
+                                            <span class="truncate">{grp_name.clone()}</span>
+                                            <span class="rounded-full bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-normal text-[var(--text-muted)]">
                                                 {count}
                                             </span>
-                                        </div>
+                                        </button>
 
-                                        <button
-                                            class="text-[11px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium px-1 rounded hover:bg-blue-100/50 dark:hover:bg-blue-900/40 transition-colors"
-                                            title="在此分组下新增"
-                                            on:click=move |ev| {
-                                                ev.stop_propagation();
-                                                on_add_entry_to_group(g_key_for_add.clone());
-                                            }
-                                        >
+                                        <button type="button" class=format!("shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-color)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer {FOCUS}") title="在此分组下新增" aria-label=format!("在分组 {} 下新增条目", grp_name) on:click=move |ev| {
+                                            ev.stop_propagation();
+                                            on_add_entry_to_group(g_key_for_add.clone());
+                                        }>
                                             "+ 加项"
                                         </button>
                                     </div>
@@ -232,11 +222,12 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                         };
 
                                                         view! {
-                                                            <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 bg-slate-50/50 dark:bg-slate-850 shadow-2xs space-y-1.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
-                                                                <div class="flex items-center justify-between gap-2">
-                                                                    <input
-                                                                        type="text"
-                                                                        class="w-16 text-[11px] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 font-medium shrink-0 truncate focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                                <div class="space-y-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2.5 shadow-2xs transition-colors hover:border-[var(--border-strong)]">
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <input
+                                                                    type="text"
+                                                                    class=format!("w-16 shrink-0 truncate rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] {FOCUS}")
+                                                                    aria-label="世界观条目所属分组"
                                                                         placeholder="分组"
                                                                         title="修改所属分组"
                                                                         prop:value=move || group_signal.get()
@@ -248,7 +239,8 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                     />
                                                                     <input
                                                                         type="text"
-                                                                        class="font-semibold text-xs text-slate-800 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 focus:outline-hidden flex-1 truncate px-1"
+                                                                        class=format!("min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-color)] focus:border-[var(--accent-color)] {FOCUS}")
+                                                                        aria-label="世界观条目标题"
                                                                         prop:value=move || title.get()
                                                                         on:input=move |ev| {
                                                                             title.set(event_target_value(&ev));
@@ -261,17 +253,14 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                             content.set(text);
                                                                             save_now.run(());
                                                                         }) />
-                                                                        <button
-                                                                            class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                                                                            title="删除此条目（移入回收站）"
-                                                                            on:click=move |_| on_delete_entry(del_id.clone())
-                                                                        >
+                                                                        <button type="button" class=format!("{DANGER_BUTTON}") title="删除此条目（移入回收站）" aria-label="删除世界观条目" on:click=move |_| on_delete_entry(del_id.clone())>
                                                                             "✕"
                                                                         </button>
                                                                     </div>
                                                                 </div>
                                                                 <textarea
-                                                                    class="w-full text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-h-[60px] leading-relaxed font-serif"
+                                                                    class=format!("min-h-[60px] w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] p-2 font-serif text-xs leading-relaxed text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                                                                    aria-label="世界观条目内容"
                                                                     placeholder="输入世界规则、地理、历史、派系术语……"
                                                                     prop:value=move || content.get()
                                                                     on:input=move |ev| {

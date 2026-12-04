@@ -335,7 +335,7 @@ fn four_restore_outcomes_have_distinct_visual_treatment() {
         .expect("应存在按结局区分样式的函数");
     let body = classes_fn.split("\n}").next().unwrap_or(classes_fn);
     let mut palettes = BTreeSet::new();
-    for token in ["emerald", "amber", "orange", "red"] {
+    for token in ["success-soft", "warning-soft", "info-soft", "danger-soft"] {
         if body.contains(token) {
             palettes.insert(token);
         }
@@ -343,7 +343,7 @@ fn four_restore_outcomes_have_distinct_visual_treatment() {
     assert_eq!(
         palettes.len(),
         4,
-        "四类结局应使用四种可区分的视觉等级，实际只有 {palettes:?}"
+        "四类结局应使用四种可区分的语义视觉等级，实际只有 {palettes:?}"
     );
 }
 

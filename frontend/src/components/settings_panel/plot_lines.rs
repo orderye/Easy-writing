@@ -5,6 +5,12 @@ use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 use shared_types::PlotItem;
 
+const FOCUS: &str = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+const DANGER_BUTTON: &str = "inline-flex items-center justify-center rounded-md p-1 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--danger-color)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const EMPTY: &str = "rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--surface-subtle)] px-3 py-8 text-center text-xs text-[var(--text-muted)]";
+const PRIMARY_BUTTON: &str = "inline-flex items-center justify-center gap-1 rounded-md bg-[var(--accent-color)] px-2.5 py-1 text-xs font-semibold text-[var(--text-inverse)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
 #[component]
 pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
     let plots = RwSignal::new(Vec::<PlotItem>::new());
@@ -52,12 +58,9 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
 
     view! {
         <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-            <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-200 dark:border-slate-800">
-                <span class="font-bold text-slate-700 dark:text-slate-300">"剧情与伏笔"</span>
-                <button
-                    class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold px-2 py-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
-                    on:click=on_add_plot
-                >
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-1.5 text-xs">
+                <h2 class="font-bold text-[var(--text-primary)]">"剧情与伏笔"</h2>
+                <button type="button" class=format!("{PRIMARY_BUTTON} shrink-0") aria-label="新增伏笔或事件" on:click=on_add_plot>
                     "+ 新增伏笔/事件"
                 </button>
             </div>
@@ -77,7 +80,7 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
 
                 if filtered.is_empty() {
                     return view! {
-                        <div class="py-8 text-center text-xs text-slate-400">
+                        <div class=format!("{EMPTY}") role="status">
                             {if query.is_empty() { "暂无剧情伏笔，点击右上角「+ 新增伏笔/事件」" } else { "未找到匹配的剧情或伏笔" }}
                         </div>
                     }.into_any();
@@ -131,13 +134,14 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                             };
 
                             view! {
-                                <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 bg-white dark:bg-slate-900 shadow-2xs space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                                <div class="space-y-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-raised)] p-2.5 shadow-2xs transition-colors hover:border-[var(--border-strong)]">
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1 min-w-0">
                                             <span class="text-sm">"📌"</span>
                                             <input
                                                 type="text"
-                                                class="font-semibold text-xs text-slate-800 dark:text-slate-100 bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-blue-500 focus:outline-hidden flex-1 truncate px-1"
+                                                class=format!("min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-color)] focus:border-[var(--accent-color)] {FOCUS}")
+                                                aria-label="剧情或伏笔标题"
                                                 prop:value=move || title.get()
                                                 on:input=move |ev| {
                                                     title.set(event_target_value(&ev));
@@ -149,12 +153,10 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                         <div class="flex items-center gap-1.5 shrink-0">
                                             <button
                                                 class=move || {
-                                                    if status.get() == "planted" {
-                                                        "text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-700 font-medium cursor-pointer"
-                                                    } else {
-                                                        "text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 font-medium cursor-pointer"
-                                                    }
+                                                    let state = if status.get() == "planted" { "border-[var(--warning-color)] bg-[var(--surface-subtle)] text-[var(--warning-color)]" } else { "border-[var(--success-color)] bg-[var(--surface-subtle)] text-[var(--success-color)]" };
+                                                    format!("rounded-md border px-1.5 py-1 text-[10px] font-medium cursor-pointer {} {}", state, FOCUS)
                                                 }
+                                                aria-label=move || if status.get() == "planted" { "标记伏笔为已回收" } else { "标记伏笔为已埋设" }
                                                 on:click=move |_| {
                                                     status.update(|s| {
                                                         *s = if *s == "planted" { "resolved".to_string() } else { "planted".to_string() };
@@ -168,17 +170,14 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                                 content.set(text);
                                                 save_now.run(());
                                             }) />
-                                            <button
-                                                class="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                                title="删除伏笔/事件（移入回收站）"
-                                                on:click=move |_| on_delete_plot(del_id.clone())
-                                            >
+                                            <button type="button" class=format!("{DANGER_BUTTON}") title="删除伏笔/事件（移入回收站）" aria-label="删除伏笔或事件" on:click=move |_| on_delete_plot(del_id.clone())>
                                                 "✕"
                                             </button>
                                         </div>
                                     </div>
                                     <textarea
-                                        class="w-full text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded p-1.5 focus:outline-hidden focus:ring-1 focus:ring-blue-500 min-h-[50px] leading-relaxed font-serif"
+                                        class=format!("min-h-[50px] w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2 font-serif text-xs leading-relaxed text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                                        aria-label="剧情或伏笔内容"
                                         placeholder="输入戏剧冲突、伏笔埋设细节或回收节点……"
                                         prop:value=move || content.get()
                                         on:input=move |ev| {

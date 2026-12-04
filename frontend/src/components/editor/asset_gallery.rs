@@ -315,14 +315,14 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                 return view! { <div></div> }.into_any();
             }
             view! {
-                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/40 backdrop-blur-xs items-center justify-center z-50 p-6">
-                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-4xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[85vh]">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-50 p-6">
+                    <div class="surface-modal rounded-xl shadow-2xl max-w-4xl w-full border border-[var(--border-color)] min-h-0 overflow-hidden flex flex-col h-[min(85dvh,820px)] max-h-[calc(100dvh-2rem)]">
                         // 标题栏
-                        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 shrink-0">
+                        <div class="px-5 py-3.5 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle shrink-0">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="text-lg">"🗂"</span>
-                                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">"图库"</h3>
-                                <span class="text-[11px] text-slate-400 truncate">
+                                <h3 class="font-bold text-sm text-[var(--text-primary)]">"图库"</h3>
+                                <span class="text-[11px] text-[var(--text-muted)] truncate">
                                     {move || {
                                         let n = assets.get().len();
                                         format!("本作品 {} 张 · 合计 {}", n, format_size(total_bytes()))
@@ -330,7 +330,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                 </span>
                                 {move || if broken_count() > 0 {
                                     view! {
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shrink-0">
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--warning-color)] border border-[var(--border-color)] shrink-0">
                                             {format!("⚠ {} 条记录找不到文件", broken_count())}
                                         </span>
                                     }.into_any()
@@ -339,7 +339,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                 }}
                             </div>
                             <button
-                                class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-mono text-lg cursor-pointer shrink-0"
+                                class="text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-mono text-lg cursor-pointer shrink-0"
                                 on:click=move |_| is_open.set(false)
                             >
                                 "✕"
@@ -347,19 +347,19 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                         </div>
 
                         // 工具条
-                        <div class="px-5 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2 bg-white dark:bg-slate-900 shrink-0">
+                        <div class="px-5 py-2 border-b border-[var(--border-color)] flex items-center gap-2 surface-raised shrink-0">
                             <div class="relative flex items-center flex-1">
-                                <span class="absolute left-2 text-slate-400 text-xs">"🔍"</span>
+                                <span class="absolute left-2 text-[var(--text-muted)] text-xs">"🔍"</span>
                                 <input
                                     type="text"
-                                    class="w-full pl-6 pr-6 py-1 text-xs rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                    class="w-full pl-6 pr-6 py-1 text-xs rounded-md surface-subtle border border-[var(--border-color)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                     placeholder="按文件名搜索..."
                                     prop:value=move || query.get()
                                     on:input=move |ev| query.set(event_target_value(&ev))
                                 />
                             </div>
                             <select
-                                class="text-xs py-1 px-1.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                                class="text-xs py-1 px-1.5 rounded-md surface-subtle border border-[var(--border-color)] text-[var(--text-secondary)] cursor-pointer"
                                 on:change=move |ev| sort_mode.set(event_target_value(&ev))
                             >
                                 <option value="newest">"最新优先"</option>
@@ -367,7 +367,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                 <option value="size">"按体积"</option>
                             </select>
                             <button
-                                class="px-3 py-1 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                                class="px-3 py-1 text-xs surface-raised border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] rounded font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                                 disabled=move || is_uploading.get()
                                 on:click=on_upload
                             >
@@ -382,9 +382,9 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                 return view! { <div></div> }.into_any();
                             }
                             let cls = if msg.starts_with('✓') {
-                                "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                                "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--success-color)]"
                             } else {
-                                "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+                                "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--warning-color)]"
                             };
                             view! {
                                 <div class=format!("px-5 py-1.5 text-[11px] font-medium border-b {}", cls)>
@@ -399,14 +399,14 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                 {move || {
                                     if app_ctx.current_novel.get().is_none() {
                                         return view! {
-                                            <div class="h-full flex items-center justify-center text-xs text-slate-400">
+                                            <div class="h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
                                                 "请先在「📚 作品」中选择或新建一个作品"
                                             </div>
                                         }.into_any();
                                     }
                                     if is_loading.get() && assets.get().is_empty() {
                                         return view! {
-                                            <div class="h-full flex items-center justify-center text-xs text-slate-400">
+                                            <div class="h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
                                                 "正在载入图库..."
                                             </div>
                                         }.into_any();
@@ -415,7 +415,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                         <div>
                                             {if assets.get().is_empty() {
                                                 view! {
-                                                    <div class="flex flex-col items-center justify-center gap-3 py-10 text-xs text-slate-400">
+                                                    <div class="flex flex-col items-center justify-center gap-3 py-10 text-xs text-[var(--text-muted)]">
                                                         <span class="text-2xl">"🖼"</span>
                                                         <span>"本作品还没有图片"</span>
                                                         <span class="text-[10px]">"点上方「＋ 上传图片」，或用编辑器工具栏的「🖼 图片」插入"</span>
@@ -423,7 +423,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                 }.into_any()
                                             } else if visible().is_empty() {
                                                 view! {
-                                                    <div class="flex items-center justify-center py-10 text-xs text-slate-400">
+                                                    <div class="flex items-center justify-center py-10 text-xs text-[var(--text-muted)]">
                                                         "没有匹配的图片"
                                                     </div>
                                                 }.into_any()
@@ -454,17 +454,17 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                                             format!(
                                                                                 "group text-left rounded-lg border overflow-hidden transition-colors cursor-pointer {}",
                                                                                 if active {
-                                                                                    "border-blue-500 ring-1 ring-blue-400"
+                                                                                    "border-[var(--border-color)] ring-1 ring-[var(--accent-color)]"
                                                                                 } else if missing {
-                                                                                    "border-amber-300 dark:border-amber-800"
+                                                                                    "border-[var(--warning-color)]"
                                                                                 } else {
-                                                                                    "border-slate-200 dark:border-slate-700 hover:border-blue-300"
+                                                                                    "border-[var(--border-color)] hover:border-[var(--border-color)]"
                                                                                 }
                                                                             )
                                                                         }
                                                                         on:click=move |_| selected_id.set(Some(a_select.id.clone()))
                                                                     >
-                                                                        <div class="aspect-video bg-slate-100 dark:bg-slate-900 flex items-center justify-center overflow-hidden">
+                                                                        <div class="aspect-video surface-subtle flex items-center justify-center max-h-[calc(100dvh-2rem)] overflow-hidden">
                                                                             <img
                                                                                 class="w-full h-full object-cover"
                                                                                 loading="lazy"
@@ -481,14 +481,14 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                                                 }
                                                                             />
                                                                         </div>
-                                                                        <div class="px-1.5 py-1 bg-white dark:bg-slate-800">
-                                                                            <div class="text-[10px] text-slate-700 dark:text-slate-200 truncate" title=name_txt.clone()>
+                                                                        <div class="px-1.5 py-1 surface-raised">
+                                                                            <div class="text-[10px] text-[var(--text-secondary)] truncate" title=name_txt.clone()>
                                                                                 {name_txt.clone()}
                                                                             </div>
-                                                                            <div class="text-[9px] text-slate-400 flex items-center gap-1">
+                                                                            <div class="text-[9px] text-[var(--text-muted)] flex items-center gap-1">
                                                                                 <span>{size_txt}</span>
                                                                                 {move || if broken.get().contains(&a_badge.rel_path) {
-                                                                                    view! { <span class="text-amber-500">"⚠ 缺失"</span> }.into_any()
+                                                                                    view! { <span class="text-[var(--warning-color)]">"⚠ 缺失"</span> }.into_any()
                                                                                 } else {
                                                                                     view! { <span></span> }.into_any()
                                                                                 }}
@@ -512,9 +512,9 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                         return view! { <div></div> }.into_any();
                                     }
                                     view! {
-                                        <div class="mt-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+                                        <div class="mt-4 pt-2 border-t border-[var(--border-color)]">
                                             <button
-                                                class="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                                class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
                                                 on:click=move |_| show_deleted.set(!show_deleted.get())
                                             >
                                                 {move || format!(
@@ -535,20 +535,20 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                                 let name = a.name.clone();
                                                                 let meta = format!("{} · {}", format_size(a.size), a.rel_path);
                                                                 view! {
-                                                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60">
+                                                                    <div class="flex items-center justify-between gap-2 p-1.5 rounded border border-[var(--border-color)] surface-subtle">
                                                                         <div class="min-w-0">
-                                                                            <div class="text-[10px] text-slate-600 dark:text-slate-300 truncate">{name}</div>
-                                                                            <div class="text-[9px] text-slate-400 font-mono truncate">{meta}</div>
+                                                                            <div class="text-[10px] text-[var(--text-secondary)] truncate">{name}</div>
+                                                                            <div class="text-[9px] text-[var(--text-muted)] font-mono truncate">{meta}</div>
                                                                         </div>
                                                                         <div class="flex items-center gap-1 shrink-0">
                                                                             <button
-                                                                                class="px-2 py-0.5 text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded cursor-pointer"
+                                                                                class="px-2 py-0.5 text-[10px] bg-[var(--surface-subtle)] text-[var(--success-color)] border border-[var(--border-color)] rounded cursor-pointer"
                                                                                 on:click=move |_| do_restore(a_restore.id.clone())
                                                                             >
                                                                                 "恢复"
                                                                             </button>
                                                                             <button
-                                                                                class="px-2 py-0.5 text-[10px] text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded cursor-pointer"
+                                                                                class="px-2 py-0.5 text-[10px] text-[var(--danger-color)] hover:bg-[var(--surface-subtle)] rounded cursor-pointer"
                                                                                 on:click=move |_| pending_purge.set(Some(a_purge.clone()))
                                                                             >
                                                                                 "彻底删除"
@@ -567,9 +567,9 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                     }.into_any()
                                 }}
                                 // 维护：全库范围的图片存储对账
-                                <div class="mt-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+                                <div class="mt-4 pt-2 border-t border-[var(--border-color)]">
                                     <button
-                                        class="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                        class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
                                         on:click=move |_| show_maintenance.set(!show_maintenance.get())
                                     >
                                         {move || format!(
@@ -580,11 +580,11 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                     {move || if show_maintenance.get() {
                                         view! {
                                             <div class="mt-1.5 space-y-1.5">
-                                                <div class="text-[9px] text-slate-400 leading-relaxed">
+                                                <div class="text-[9px] text-[var(--text-muted)] leading-relaxed">
                                                     "作用域是全库，不只是当前作品 —— 孤儿文件已经不属于任何作品。"
                                                 </div>
                                                 <button
-                                                    class="px-2.5 py-1 text-[11px] bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded cursor-pointer disabled:opacity-50"
+                                                    class="px-2.5 py-1 text-[11px] surface-raised border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] rounded cursor-pointer disabled:opacity-50"
                                                     disabled=move || is_scanning.get()
                                                     on:click=move |_| do_scan()
                                                 >
@@ -604,7 +604,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                     let missing = report.missing_records.len();
                                                     view! {
                                                         <div class="space-y-1.5">
-                                                            <div class="text-[10px] text-slate-500 dark:text-slate-400">
+                                                            <div class="text-[10px] text-[var(--text-muted)]">
                                                                 {format!(
                                                                     "孤儿文件 {} 个（合计 {}，其中可清理 {} 个）· 记录缺失 {} 条",
                                                                     orphans, format_size(bytes), removable, missing,
@@ -622,20 +622,20 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                                         let size = format_size(o.size);
                                                                         let blocked = o.referenced_by_content;
                                                                         view! {
-                                                                            <div class="flex items-center justify-between gap-2 p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60">
+                                                                            <div class="flex items-center justify-between gap-2 p-1.5 rounded border border-[var(--border-color)] surface-subtle">
                                                                                 <div class="min-w-0">
-                                                                                    <div class="text-[9px] text-slate-500 dark:text-slate-400 font-mono truncate">{rel}</div>
-                                                                                    <div class="text-[9px] text-slate-400">{size}</div>
+                                                                                    <div class="text-[9px] text-[var(--text-muted)] font-mono truncate">{rel}</div>
+                                                                                    <div class="text-[9px] text-[var(--text-muted)]">{size}</div>
                                                                                 </div>
                                                                                 {if blocked {
                                                                                     view! {
-                                                                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 shrink-0">
+                                                                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--warning-color)] shrink-0">
                                                                                             "仍被正文引用 · 不清理"
                                                                                         </span>
                                                                                     }.into_any()
                                                                                 } else {
                                                                                     view! {
-                                                                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+                                                                                        <span class="text-[9px] px-1.5 py-0.5 rounded surface-subtle text-[var(--text-muted)] shrink-0">
                                                                                             "可清理"
                                                                                         </span>
                                                                                     }.into_any()
@@ -656,16 +656,16 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                                         let name = a.name.clone();
                                                                         let rel = a.rel_path.clone();
                                                                         view! {
-                                                                            <div class="p-1.5 rounded border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30">
-                                                                                <div class="text-[9px] text-amber-700 dark:text-amber-300 truncate">"⚠ " {name}</div>
-                                                                                <div class="text-[9px] text-amber-600/80 dark:text-amber-400/80 font-mono truncate">{rel}</div>
+                                                                            <div class="p-1.5 rounded border border-[var(--border-color)] bg-[var(--surface-subtle)]">
+                                                                                <div class="text-[9px] text-[var(--warning-color)] truncate">"⚠ " {name}</div>
+                                                                                <div class="text-[9px] text-[var(--warning-color)] font-mono truncate">{rel}</div>
                                                                             </div>
                                                                         }
                                                                     }
                                                                 />
                                                             </div>
                                                             <button
-                                                                class="px-2.5 py-1 text-[11px] text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40 rounded cursor-pointer disabled:opacity-40"
+                                                                class="px-2.5 py-1 text-[11px] text-[var(--danger-color)] border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] rounded cursor-pointer disabled:opacity-40"
                                                                 disabled=move || is_scanning.get() || removable == 0
                                                                 on:click=move |_| do_prune()
                                                             >
@@ -683,14 +683,14 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                             </div>
 
                             // 详情
-                            <div class="w-64 shrink-0 border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 overflow-y-auto p-3">
+                            <div class="w-64 shrink-0 border-l border-[var(--border-color)] surface-subtle overflow-y-auto p-3">
                                 {move || {
                                     let Some(a) = selected_id
                                         .get()
                                         .and_then(|id| assets.get().into_iter().find(|x| x.id == id))
                                     else {
                                         return view! {
-                                            <div class="text-[11px] text-slate-400 leading-relaxed">
+                                            <div class="text-[11px] text-[var(--text-muted)] leading-relaxed">
                                                 "选中一张图片可查看详情、重命名，或把它插回正文。"
                                             </div>
                                         }.into_any();
@@ -703,12 +703,12 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                     let missing = broken.get().contains(&a.rel_path);
                                     view! {
                                         <div class="space-y-2">
-                                            <div class="rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                                            <div class="rounded-md overflow-hidden border border-[var(--border-color)] surface-raised">
                                                 <img class="w-full max-h-40 object-contain" src=url alt=a.name.clone() />
                                             </div>
                                             {if missing {
                                                 view! {
-                                                    <div class="text-[10px] p-1.5 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">
+                                                    <div class="text-[10px] p-1.5 rounded bg-[var(--surface-subtle)] border border-[var(--border-color)] text-[var(--warning-color)]">
                                                         "⚠ 记录在库，但磁盘上找不到该文件（可能是 WebDAV 恢复未补齐）"
                                                     </div>
                                                 }.into_any()
@@ -716,15 +716,15 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                 view! { <span></span> }.into_any()
                                             }}
                                             <div class="text-[11px] space-y-1">
-                                                <div class="font-semibold text-slate-800 dark:text-slate-100 break-all">{a.name.clone()}</div>
-                                                <div class="text-slate-500 dark:text-slate-400">{a.mime.clone()} " · " {format_size(a.size)}</div>
-                                                <div class="text-slate-500 dark:text-slate-400">{a.created_at.clone()}</div>
-                                                <div class="text-slate-400 dark:text-slate-500 font-mono text-[10px] break-all">{hash_prefix}</div>
-                                                <div class="text-slate-400 dark:text-slate-500 font-mono text-[10px] break-all">{a.rel_path.clone()}</div>
+                                                <div class="font-semibold text-[var(--text-primary)] break-all">{a.name.clone()}</div>
+                                                <div class="text-[var(--text-muted)]">{a.mime.clone()} " · " {format_size(a.size)}</div>
+                                                <div class="text-[var(--text-muted)]">{a.created_at.clone()}</div>
+                                                <div class="text-[var(--text-muted)] font-mono text-[10px] break-all">{hash_prefix}</div>
+                                                <div class="text-[var(--text-muted)] font-mono text-[10px] break-all">{a.rel_path.clone()}</div>
                                             </div>
 
                                             // 引用规模：删除前应该知道的事
-                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed border-t border-slate-200 dark:border-slate-700 pt-1.5">
+                                            <div class="text-[10px] text-[var(--text-muted)] leading-relaxed border-t border-[var(--border-color)] pt-1.5">
                                                 {move || {
                                                     let u = usage.get();
                                                     format!(
@@ -738,13 +738,13 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
 
                                             <div class="space-y-1.5 pt-1">
                                                 <button
-                                                    class="w-full px-2.5 py-1.5 text-[11px] bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition-colors cursor-pointer"
+                                                    class="w-full px-2.5 py-1.5 text-[11px] bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded font-medium transition-colors cursor-pointer"
                                                     on:click=move |_| on_insert(a_insert.clone())
                                                 >
                                                     "插入到光标处"
                                                 </button>
                                                 <button
-                                                    class="w-full px-2.5 py-1.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700"
+                                                    class="w-full px-2.5 py-1.5 text-[11px] surface-raised border border-[var(--border-color)] text-[var(--text-secondary)] rounded transition-colors cursor-pointer hover:bg-[var(--surface-subtle)]"
                                                     on:click=move |_| on_copy(a_copy.clone())
                                                 >
                                                     "复制路径"
@@ -752,12 +752,12 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                             </div>
 
                                             // 重命名（只改显示名）
-                                            <div class="space-y-1 border-t border-slate-200 dark:border-slate-700 pt-2">
-                                                <div class="text-[10px] text-slate-500 dark:text-slate-400">"重命名（不影响正文与文件）"</div>
+                                            <div class="space-y-1 border-t border-[var(--border-color)] pt-2">
+                                                <div class="text-[10px] text-[var(--text-muted)]">"重命名（不影响正文与文件）"</div>
                                                 <div class="flex items-center gap-1">
                                                     <input
                                                         type="text"
-                                                        class="flex-1 min-w-0 p-1 text-[11px] border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                                                        class="flex-1 min-w-0 p-1 text-[11px] border border-[var(--border-color)] rounded surface-raised text-[var(--text-primary)] focus:outline-blue-500"
                                                         prop:value=move || rename_text.get()
                                                         on:input=move |ev| rename_text.set(event_target_value(&ev))
                                                         on:keydown=move |ev: web_sys::KeyboardEvent| {
@@ -767,7 +767,7 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                                         }
                                                     />
                                                     <button
-                                                        class="px-2 py-1 text-[11px] bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded cursor-pointer shrink-0"
+                                                        class="px-2 py-1 text-[11px] surface-raised border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] rounded cursor-pointer shrink-0"
                                                         on:click=move |_| do_rename()
                                                     >
                                                         "保存"
@@ -776,14 +776,14 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                             </div>
 
                                             // 移除（软删除，可恢复）
-                                            <div class="border-t border-slate-200 dark:border-slate-700 pt-2">
+                                            <div class="border-t border-[var(--border-color)] pt-2">
                                                 <button
-                                                    class="w-full px-2.5 py-1.5 text-[11px] text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40 rounded transition-colors cursor-pointer"
+                                                    class="w-full px-2.5 py-1.5 text-[11px] text-[var(--danger-color)] border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] rounded transition-colors cursor-pointer"
                                                     on:click=move |_| pending_remove.set(Some(a_remove.clone()))
                                                 >
                                                     "从图库移除"
                                                 </button>
-                                                <div class="text-[9px] text-slate-400 mt-1 leading-relaxed">
+                                                <div class="text-[9px] text-[var(--text-muted)] mt-1 leading-relaxed">
                                                     "只移除记录、不删磁盘文件，可恢复；正文里的显示不受影响。"
                                                 </div>
                                             </div>
@@ -804,20 +804,20 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                     let name = target.name.clone();
                     let u = usage.get();
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| pending_remove.set(None)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-[60] p-6">
-                            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 overflow-hidden">
-                                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                        <ModalShell on_close=Callback::new(move |_| pending_remove.set(None)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-[60] p-6">
+                            <div class="surface-raised rounded-xl shadow-2xl max-w-md w-full border border-[var(--border-color)] max-h-[calc(100dvh-2rem)] overflow-hidden">
+                                <div class="px-5 py-3 surface-subtle border-b border-[var(--border-color)] flex items-center gap-2">
                                     <span class="text-lg">"🗂"</span>
-                                    <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">"从图库移除"</h3>
+                                    <h3 class="font-bold text-sm text-[var(--text-primary)]">"从图库移除"</h3>
                                 </div>
-                                <div class="p-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                                <div class="p-5 space-y-2 text-xs text-[var(--text-secondary)]">
                                     <p>"即将移除《" <strong>{name}</strong> "》。"</p>
-                                    <p class="text-slate-500 dark:text-slate-400">
+                                    <p class="text-[var(--text-muted)]">
                                         "记录会移入「已移除的图片」，可随时恢复；磁盘文件不会被删除。"
                                     </p>
                                     {if u.referencing_chapters > 0 || u.referencing_revisions > 0 {
                                         view! {
-                                            <p class="p-2 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300">
+                                            <p class="p-2 rounded bg-[var(--surface-subtle)] border border-[var(--border-color)] text-[var(--warning-color)]">
                                                 {format!(
                                                     "该图仍被 {} 章正文、{} 条历史版本引用；移除记录不影响它们的显示，但该图将不再进入 WebDAV 的补图清单。",
                                                     u.referencing_chapters, u.referencing_revisions,
@@ -828,15 +828,15 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                                         view! { <span></span> }.into_any()
                                     }}
                                 </div>
-                                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
+                                <div class="px-5 py-3 surface-subtle border-t border-[var(--border-color)] flex items-center justify-end gap-2">
                                     <button
-                                        class="px-3.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-medium transition-colors cursor-pointer"
+                                        class="px-3.5 py-1.5 surface-raised border border-[var(--border-color)] text-[var(--text-secondary)] rounded font-medium transition-colors cursor-pointer"
                                         on:click=move |_| pending_remove.set(None)
                                     >
                                         "取消"
                                     </button>
                                     <button
-                                        class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded font-medium transition-colors cursor-pointer"
+                                        class="px-3.5 py-1.5 bg-[var(--danger-color)] hover:bg-[var(--danger-hover)] text-white rounded font-medium transition-colors cursor-pointer"
                                         on:click=move |_| {
                                             pending_remove.set(None);
                                             do_remove(id.clone());
@@ -858,27 +858,27 @@ pub fn AssetGalleryModal(app_ctx: AppContext) -> impl IntoView {
                     let id = target.id.clone();
                     let name = target.name.clone();
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| pending_purge.set(None)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-[60] p-6">
-                            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-red-200 dark:border-red-800 overflow-hidden">
-                                <div class="px-5 py-3 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-800 flex items-center gap-2">
+                        <ModalShell on_close=Callback::new(move |_| pending_purge.set(None)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-[60] p-6">
+                            <div class="surface-raised rounded-xl shadow-2xl max-w-md w-full border border-[var(--border-color)] max-h-[calc(100dvh-2rem)] overflow-hidden">
+                                <div class="px-5 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center gap-2">
                                     <span class="text-lg">"⚠️"</span>
-                                    <h3 class="font-bold text-sm text-red-700 dark:text-red-300">"彻底删除记录"</h3>
+                                    <h3 class="font-bold text-sm text-[var(--danger-color)]">"彻底删除记录"</h3>
                                 </div>
-                                <div class="p-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                                <div class="p-5 space-y-2 text-xs text-[var(--text-secondary)]">
                                     <p>"即将彻底删除《" <strong>{name}</strong> "》的记录，此操作不可恢复。"</p>
-                                    <p class="text-slate-500 dark:text-slate-400">
+                                    <p class="text-[var(--text-muted)]">
                                         "磁盘文件不会被立即删除——它会在「维护」里被识别为孤儿文件，由你确认后清理（那里会先检查是否仍被正文或历史版本引用）。"
                                     </p>
                                 </div>
-                                <div class="px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
+                                <div class="px-5 py-3 surface-subtle border-t border-[var(--border-color)] flex items-center justify-end gap-2">
                                     <button
-                                        class="px-3.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-medium transition-colors cursor-pointer"
+                                        class="px-3.5 py-1.5 surface-raised border border-[var(--border-color)] text-[var(--text-secondary)] rounded font-medium transition-colors cursor-pointer"
                                         on:click=move |_| pending_purge.set(None)
                                     >
                                         "取消"
                                     </button>
                                     <button
-                                        class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded font-medium transition-colors cursor-pointer"
+                                        class="px-3.5 py-1.5 bg-[var(--danger-color)] hover:bg-[var(--danger-hover)] text-white rounded font-medium transition-colors cursor-pointer"
                                         on:click=move |_| {
                                             pending_purge.set(None);
                                             do_purge(id.clone());

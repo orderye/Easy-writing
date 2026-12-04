@@ -1,3 +1,5 @@
+import colors from 'tailwindcss/colors';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -7,7 +9,31 @@ export default {
   ],
   darkMode: "class",
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        slate: {
+          ...colors.slate,
+          750: '#334155',
+          850: '#172033',
+        },
+      },
+      spacing: {
+        13: '3.25rem',
+      },
+      backdropBlur: {
+        xs: '2px',
+      },
+      boxShadow: {
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.025)',
+      },
+    },
   },
-  plugins: [],
+  plugins: [
+    ({ matchUtilities }) => {
+      matchUtilities({
+        outline: (value) => ({ outline: value }),
+      }, { values: { hidden: '2px solid transparent' } });
+    },
+  ],
 }

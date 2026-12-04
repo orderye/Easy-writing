@@ -37,15 +37,25 @@ test('1. 命令面板包含核心快捷命令并支持关键词过滤', () => {
   );
 });
 
-test('2. app_shell 绑定 Cmd/Ctrl+K 与 Escape 关闭命令面板', () => {
+test('2. app_shell 绑定 Cmd/Ctrl+K，Esc 由 ModalShell 统一关闭命令面板', () => {
   assert.ok(
     appShell.includes('eq_ignore_ascii_case("k")') &&
       appShell.includes('is_command_palette_open.update'),
     'app_shell 缺少 Cmd/Ctrl+K 切换命令面板快捷键'
   );
+  // Esc 统一由 ModalShell 的栈顶监听处理，避免多层弹层被一次关掉。
   assert.ok(
-    appShell.includes('"Escape"') && appShell.includes('is_command_palette_open.set(false)'),
-    'app_shell 缺少 Escape 关闭命令面板逻辑'
+    palette.includes('<ModalShell') &&
+      palette.includes('is_command_palette_open.set(false)'),
+    '命令面板应通过 ModalShell 的 on_close 关闭'
+  );
+  const modalShell = fs.readFileSync(
+    path.join(repoRoot, 'frontend/src/components/common/modal.rs'),
+    'utf8',
+  );
+  assert.ok(
+    modalShell.includes('"Escape"') && modalShell.includes('is_top_modal'),
+    'ModalShell 应只让栈顶弹层响应 Escape'
   );
   assert.ok(
     appShell.includes('<CommandPalette'),

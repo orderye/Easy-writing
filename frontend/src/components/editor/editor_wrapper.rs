@@ -118,9 +118,25 @@ pub fn EditorWrapper(app_ctx: AppContext) -> impl IntoView {
     });
 
     view! {
-        <div class="flex-1 min-h-0 overflow-y-auto px-8 md:px-16 py-8 bg-white dark:bg-slate-900 cursor-text flex justify-center">
-            <div class="max-w-3xl w-full min-h-full pb-32">
-                <div id="tiptap-editor-root" class="min-h-full"></div>
+        <div
+            class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 md:px-8 py-5 md:py-8 bg-transparent cursor-text flex justify-center"
+            role="region"
+            aria-label="章节正文"
+            aria-busy=move || !app_ctx.is_editor_mounted.get()
+        >
+            <div class="w-full max-w-[880px] min-h-full paper-surface rounded-xl border border-[var(--border-color)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_48px_-24px_rgba(15,23,42,0.22)] px-5 sm:px-9 md:px-12 py-6 md:py-9">
+                <div id="tiptap-editor-root" class="w-full max-w-[800px] mx-auto min-h-full pb-32" aria-label="编辑区"></div>
+                {move || {
+                    if !app_ctx.is_editor_mounted.get() {
+                        view! {
+                            <div class="flex items-center justify-center py-16 text-sm text-[var(--text-muted)]" role="status" aria-live="polite">
+                                "正在准备编辑器…"
+                            </div>
+                        }.into_any()
+                    } else {
+                        view! { <div></div> }.into_any()
+                    }
+                }}
             </div>
         </div>
     }

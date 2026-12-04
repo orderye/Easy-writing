@@ -166,17 +166,23 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
         {move || {
             if is_open() {
                 Some(view! {
-                    <ModalShell on_close=Callback::new(move |_| app_ctx.is_command_palette_open.set(false)) overlay="z-50 items-start justify-center pt-24 bg-slate-900/40 backdrop-blur-xs select-none">
+                    <ModalShell on_close=Callback::new(move |_| app_ctx.is_command_palette_open.set(false)) overlay="z-50 items-start justify-center pt-[8vh] bg-black/35 backdrop-blur-xs select-none" aria_label="命令面板".to_string()>
                         <div
-                            class="w-full max-w-xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col"
+                            class="w-full max-w-xl max-h-[calc(100dvh-4rem)] surface-modal rounded-xl border border-[var(--border-color)] overflow-hidden flex flex-col"
                             on:click=move |e| e.stop_propagation()
                         >
                             // 输入框（不随 query 变化销毁重建，保障中文输入法与焦点稳定）
-                            <div class="flex items-center px-4 py-3 border-b border-slate-200 dark:border-slate-800 gap-3">
-                                <IconSearch class="w-5 h-5 text-slate-400" />
+                            <div class="flex shrink-0 items-center px-4 py-3 border-b border-[var(--border-color)] gap-3">
+                                <IconSearch class="w-5 h-5 text-[var(--text-muted)]" />
                                 <input
                                     type="text"
-                                    class="flex-1 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+                                    class="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                                    aria-label="搜索命令"
+                                    aria-controls="command-results"
+                                    aria-activedescendant=move || {
+                                        let list = filtered_commands();
+                                        if list.is_empty() { String::new() } else { format!("command-option-{}", selected_index.get().min(list.len() - 1)) }
+                                    }
                                     placeholder="输入指令、功能或设定名称快速直达 (Esc 退出)..."
                                     autofocus=true
                                     prop:value=move || query.get()
@@ -209,19 +215,22 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                         }
                                     }
                                 />
-                                <kbd class="px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+                                <kbd class="px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)] surface-subtle rounded border border-[var(--border-color)]">
                                     "ESC"
                                 </kbd>
                             </div>
 
                             // 命令列表
-                            <div class="max-h-80 overflow-y-auto p-2 space-y-1">
+                            <div id="command-results"
+                                role="listbox"
+                                aria-label="可用命令"
+                                class="min-h-0 max-h-[min(24rem,calc(100dvh-16rem))] overflow-y-auto p-2 space-y-1">
                                 {move || {
                                     let list = filtered_commands();
                                     let active_idx = selected_index.get();
                                     if list.is_empty() {
                                         view! {
-                                            <div class="py-8 text-center text-xs text-slate-400">
+                                            <div role="status" aria-live="polite" class="py-8 text-center text-xs text-[var(--text-muted)]">
                                                 "未找到匹配的命令"
                                             </div>
                                         }.into_any()
@@ -230,43 +239,46 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                             let cmd_id = cmd.id;
                                             let is_selected = idx == active_idx;
                                             let icon = match cmd.id {
-                                                "save" => view! { <IconSave class="w-4 h-4 text-emerald-500" /> }.into_any(),
-                                                "search" => view! { <IconSearch class="w-4 h-4 text-blue-500" /> }.into_any(),
-                                                "focus_mode" | "typewriter_mode" | "spotlight_mode" => view! { <IconMaximize class="w-4 h-4 text-indigo-500" /> }.into_any(),
-                                                "export" => view! { <IconDownload class="w-4 h-4 text-amber-500" /> }.into_any(),
-                                                "gallery" => view! { <IconImage class="w-4 h-4 text-purple-500" /> }.into_any(),
-                                                "foreshadow" => view! { <IconBookOpen class="w-4 h-4 text-rose-500" /> }.into_any(),
+                                                "save" => view! { <IconSave class="w-4 h-4 text-[var(--success-color)]" /> }.into_any(),
+                                                "search" => view! { <IconSearch class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
+                                                "focus_mode" | "typewriter_mode" | "spotlight_mode" => view! { <IconMaximize class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
+                                                "export" => view! { <IconDownload class="w-4 h-4 text-[var(--warning-color)]" /> }.into_any(),
+                                                "gallery" => view! { <IconImage class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
+                                                "foreshadow" => view! { <IconBookOpen class="w-4 h-4 text-[var(--danger-color)]" /> }.into_any(),
                                                 "revisions" => view! { <IconHistory class="w-4 h-4 text-cyan-500" /> }.into_any(),
-                                                "extract" => view! { <IconSparkles class="w-4 h-4 text-violet-500" /> }.into_any(),
-                                                "config" => view! { <IconSettings class="w-4 h-4 text-slate-500" /> }.into_any(),
-                                                _ => view! { <IconZap class="w-4 h-4 text-amber-500" /> }.into_any(),
+                                                "extract" => view! { <IconSparkles class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
+                                                "config" => view! { <IconSettings class="w-4 h-4 text-[var(--text-muted)]" /> }.into_any(),
+                                                _ => view! { <IconZap class="w-4 h-4 text-[var(--warning-color)]" /> }.into_any(),
                                             };
 
                                             view! {
                                                 <button
                                                     class=if is_selected {
-                                                        "w-full px-3 py-2 text-left rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-lg surface-subtle  transition-colors flex items-center justify-between group cursor-pointer"
                                                     } else {
-                                                        "w-full px-3 py-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-lg hover:bg-[var(--surface-subtle)] transition-colors flex items-center justify-between group cursor-pointer"
                                                     }
+                                                    id=format!("command-option-{}", idx)
+                                                    role="option"
+                                                    aria-selected=is_selected
                                                     on:mouseenter=move |_| selected_index.set(idx)
                                                     on:click=move |_| on_execute(cmd_id)
                                                 >
                                                     <div class="flex items-center gap-3">
-                                                        <div class="p-1 rounded bg-slate-50 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+                                                        <div class="p-1 rounded surface-subtle border border-[var(--border-color)]">
                                                             {icon}
                                                         </div>
                                                         <div class="flex flex-col">
-                                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                                                            <span class="text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-color)] hover:text-[var(--accent-color)]">
                                                                 {cmd.title}
                                                             </span>
-                                                            <span class="text-[10px] text-slate-400">
+                                                            <span class="text-[10px] text-[var(--text-muted)]">
                                                                 {cmd.category}
                                                             </span>
                                                         </div>
                                                     </div>
                                                     {cmd.shortcut.map(|sc| view! {
-                                                        <kbd class="px-1.5 py-0.5 text-[10px] font-mono text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+                                                        <kbd class="px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] surface-subtle rounded border border-[var(--border-color)]">
                                                             {sc}
                                                         </kbd>
                                                     })}
@@ -278,7 +290,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                             </div>
 
                             // 底部状态条
-                            <div class="px-4 py-2 bg-slate-50 dark:bg-slate-950/40 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                            <div class="shrink-0 px-4 py-2 surface-subtle border-t border-[var(--border-color)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                                 <span>"↑↓ 移动 · 按 ↵ 确认选择"</span>
                                 <span>"⌘K 随时唤起"</span>
                             </div>

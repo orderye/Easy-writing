@@ -17,6 +17,52 @@ test('公共 ModalShell 统一 Escape / 遮罩 / 无障碍语义', () => {
   assert.ok(modalSrc.includes('aria-modal="true"'), '缺少 aria-modal');
   assert.ok(modalSrc.includes('close_on_backdrop'), '缺少遮罩关闭开关');
   assert.ok(modalSrc.includes('stop_propagation'), '点卡片应阻止冒泡到遮罩');
+  assert.ok(modalSrc.includes('tabindex="-1"'), 'dialog 必须可编程聚焦');
+  assert.ok(modalSrc.includes('#[prop(optional)] aria_label: Option<String>'));
+  assert.ok(modalSrc.includes('#[prop(optional)] aria_labelledby: Option<String>'));
+});
+
+test('键盘关闭与遮罩关闭受同一开关控制且只处理栈顶', () => {
+  assert.match(
+    modalSrc,
+    /if ev\.key\(\) == "Escape" \{\s*if close_on_backdrop\.get_untracked\(\) \{/,
+    'Esc 必须遵循 close_on_backdrop',
+  );
+  assert.match(
+    modalSrc,
+    /if !is_top_modal\(modal_id\) \{\s*return;\s*\}/,
+    '非栈顶弹窗不得响应键盘或遮罩关闭',
+  );
+  assert.match(
+    modalSrc,
+    /let backdrop_close = move \|\| \{\s*if is_top_modal\(modal_id\) && close_on_backdrop\.get_untracked\(\)/,
+    '遮罩必须复用栈顶与关闭开关判断',
+  );
+});
+
+test('初始聚焦优先 data-autofocus，其次首个可聚焦元素，最后 dialog', () => {
+  assert.match(modalSrc, /query_selector\("\[data-autofocus\]"\)/);
+  assert.match(modalSrc, /if let Some\(element\) = autofocus[\s\S]*else if let Some\(element\) = focusable_elements\(&dialog\)\.into_iter\(\)\.next\(\)/);
+  assert.match(modalSrc, /let _ = dialog\.focus\(\);/);
+});
+
+test('Tab 与 Shift+Tab 圈定焦点且跳过不可用元素', () => {
+  assert.match(modalSrc, /if ev\.key\(\) != "Tab"/);
+  assert.match(modalSrc, /ev\.shift_key\(\)/);
+  assert.match(modalSrc, /let wraps_forward = ev\.shift_key\(\)/);
+  assert.match(modalSrc, /let wraps_backward = !ev\.shift_key\(\)/);
+  assert.match(modalSrc, /if wraps_forward \|\| wraps_backward \|\| outside/);
+  assert.match(modalSrc, /if element\.tab_index\(\) >= 0/);
+  assert.match(modalSrc, /has_attribute\("hidden"\)/);
+  assert.match(modalSrc, /rect\.width\(\) > 0\.0 && rect\.height\(\) > 0\.0/);
+  assert.match(modalSrc, /&"disabled"\.into\(\)/);
+});
+
+test('卸载时按后进先出恢复打开前焦点', () => {
+  assert.match(modalSrc, /let previous_focus = document\(\)\s*\.active_element\(\)/);
+  assert.match(modalSrc, /let was_top = MODAL_STACK\.with/);
+  assert.match(modalSrc, /stack\.retain\(\|id\| \*id != modal_id\)/);
+  assert.match(modalSrc, /previous_focus\.filter\(\|element\| element\.is_connected\(\)\)/);
 });
 
 test('业务弹层不再各自写 fixed inset-0 根节点', () => {

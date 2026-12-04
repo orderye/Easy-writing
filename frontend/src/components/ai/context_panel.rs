@@ -44,6 +44,7 @@ pub fn ContextPanel(
     let manifest = RwSignal::new(Option::<ContextManifest>::None);
     let is_expanded = RwSignal::new(false);
     let is_loading = RwSignal::new(false);
+    let load_error = RwSignal::new(false);
 
     let load_manifest = move || {
         let novel = app_ctx.current_novel.get();
@@ -53,6 +54,7 @@ pub fn ContextPanel(
         };
         let chapter_id = app_ctx.current_chapter.get().map(|c| c.id);
         is_loading.set(true);
+        load_error.set(false);
         leptos::task::spawn_local(async move {
             let res = invoke_cmd("get_context_manifest")
                 .arg("novel_id", novel_id)
@@ -62,7 +64,10 @@ pub fn ContextPanel(
                 .await;
             match res {
                 Ok(m) => manifest.set(Some(m)),
-                Err(_) => manifest.set(None),
+                Err(_) => {
+                    manifest.set(None);
+                    load_error.set(true);
+                }
             }
             is_loading.set(false);
         });
@@ -103,10 +108,13 @@ pub fn ContextPanel(
     };
 
     view! {
-        <div class="border-b border-slate-200 bg-slate-50/80">
+        <div class="border-b border-[var(--border-color)] surface-subtle">
             // 折叠条：已用 / 预算 token 与入选条数一目了然
-            <div
-                class="h-7 px-4 flex items-center justify-between cursor-pointer select-none text-[11px] text-slate-600 hover:bg-slate-100/70"
+            <button
+                type="button"
+                class="w-full h-7 px-4 flex items-center justify-between cursor-pointer select-none text-[11px] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                aria-expanded=move || is_expanded.get()
+                aria-controls="context-manifest-details"
                 on:click=move |_| is_expanded.update(|v| *v = !*v)
             >
                 <div class="flex items-center gap-2 font-medium">
@@ -118,24 +126,24 @@ pub fn ContextPanel(
                             view! {
                                 <span class=format!(
                                     "font-mono text-[10px] {}",
-                                    if over { "text-amber-600 font-bold" } else { "text-slate-400" }
+                                    if over { "text-[var(--warning-color)] font-bold" } else { "text-[var(--text-muted)]" }
                                 )>
                                     {format!("已用 {}/{} token", m.used_tokens, m.budget_tokens)}
                                 </span>
-                                <span class="text-[10px] text-slate-400">
+                                <span class="text-[10px] text-[var(--text-muted)]">
                                     {format!("{} 条入选 · {} 条被裁掉", m.entries.len(), m.trimmed.len())}
                                 </span>
                             }.into_any()
                         }
                         None => view! {
-                            <span class="text-[10px] text-slate-400">"展开后查看本次装配明细"</span>
+                            <span class="text-[10px] text-[var(--text-muted)]">"展开后查看本次装配明细"</span>
                         }.into_any(),
                     }}
                 </div>
-                <span class="text-slate-400">
+                <span class="text-[var(--text-muted)]" aria-hidden="true">
                     {move || if is_expanded.get() { "▾ 收起" } else { "▸ 展开" }}
                 </span>
-            </div>
+            </button>
 
             // 明细区
             {move || {
@@ -146,8 +154,14 @@ pub fn ContextPanel(
                     Some(m) => m,
                     None => {
                         return view! {
-                            <div class="px-4 py-2 text-[11px] text-slate-400">
-                                {if is_loading.get() { "正在装配上下文..." } else { "暂无可用上下文（未选择作品）" }}
+                            <div id="context-manifest-details" class="px-4 py-2 text-[11px] text-[var(--text-muted)]" aria-live="polite">
+                                {if is_loading.get() {
+                                    view! { <span role="status">"正在装配上下文…"</span> }.into_any()
+                                } else if load_error.get() {
+                                    view! { <span role="alert" class="text-[var(--danger-color)]">"上下文加载失败，请展开重试。"</span> }.into_any()
+                                } else {
+                                    view! { <span>"暂无可用上下文（未选择作品）"</span> }.into_any()
+                                }}
                             </div>
                         }.into_any();
                     }
@@ -168,7 +182,7 @@ pub fn ContextPanel(
                     .collect();
 
                 view! {
-                    <div class="max-h-56 overflow-y-auto px-3 py-2 space-y-2">
+                    <div id="context-manifest-details" class="max-h-56 overflow-y-auto px-3 py-2 space-y-2" aria-live="polite">
                         <For
                             each=move || groups.clone()
                             key=|(et, _, _)| et.to_string()
@@ -176,7 +190,7 @@ pub fn ContextPanel(
                                 let group_label = label.clone();
                                 view! {
                                     <div>
-                                        <div class="text-[10px] font-bold text-slate-500 mb-0.5">{group_label}</div>
+                                        <div class="text-[10px] font-bold text-[var(--text-secondary)] mb-0.5">{group_label}</div>
                                         <For
                                             each=move || entries.clone()
                                             key=|e| e.entry_id.clone()
@@ -191,24 +205,25 @@ pub fn ContextPanel(
                                                 let is_excluded = move || excluded.get().contains(&entry_id);
                                                 let row_cls = if included { "" } else { "opacity-40" };
                                                 view! {
-                                                    <div class=format!("flex items-center gap-1.5 py-0.5 {}", row_cls)>
+                                                     <div class=format!("flex flex-wrap items-center gap-1.5 py-0.5 {}", row_cls)>
                                                         <input
                                                             type="checkbox"
-                                                            class="w-3 h-3 text-blue-600 rounded cursor-pointer"
+                                                             class="w-3 h-3 accent-[var(--accent-color)] rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                                                             aria-label=format!("本次上下文条目：{}", e.title)
                                                             prop:checked=move || included && !is_excluded()
                                                             disabled=move || !included
                                                             on:change=move |_| on_toggle_exclude(entry_for_exclude.clone())
                                                         />
-                                                        <span class="text-[11px] text-slate-700 truncate max-w-[40%]">{e.title.clone()}</span>
-                                                        <span class="text-[9px] px-1 py-px rounded bg-slate-200 text-slate-600 font-mono">
+                                                        <span class="text-[11px] text-[var(--text-primary)] truncate max-w-[40%]">{e.title.clone()}</span>
+                                                        <span class="text-[9px] px-1 py-px rounded bg-[var(--accent-soft)] text-[var(--text-secondary)] font-mono">
                                                             {reason_label(&e.reason)}
                                                         </span>
-                                                        <span class="text-[9px] text-slate-400 font-mono">
+                                                        <span class="text-[9px] text-[var(--text-muted)] font-mono">
                                                             {format!("~{} tok", e.token_count)}
                                                         </span>
                                                         {if !included {
                                                             view! {
-                                                                <span class="text-[9px] text-amber-600">"预算不足已裁掉"</span>
+                                                                <span class="text-[9px] text-[var(--warning-color)]">"预算不足已裁掉"</span>
                                                             }.into_any()
                                                         } else {
                                                             view! { <span></span> }.into_any()
@@ -216,10 +231,12 @@ pub fn ContextPanel(
                                                         <button
                                                             class=format!(
                                                                 "ml-auto text-[11px] px-1 rounded cursor-pointer shrink-0 {}",
-                                                                if e.reason == "pinned" { "text-amber-500" } else { "text-slate-300 hover:text-slate-500" }
+                                                                if e.reason == "pinned" { "text-[var(--warning-color)]" } else { "text-[var(--text-muted)] hover:text-[var(--text-primary)]" }
                                                             )
-                                                            title="设为恒入（始终带入上下文）"
-                                                            on:click=move |_| on_toggle_pin(entry_for_pin.clone())
+                                                             title="设为恒入（始终带入上下文）"
+                                                             aria-label=format!("切换恒入：{}", e.title)
+                                                             aria-pressed=move || e.reason == "pinned"
+                                                             on:click=move |_| on_toggle_pin(entry_for_pin.clone())
                                                         >
                                                             "📌"
                                                         </button>
@@ -238,16 +255,16 @@ pub fn ContextPanel(
                                 view! { <div></div> }.into_any()
                             } else {
                                 view! {
-                                    <div class="pt-1 border-t border-slate-200">
-                                        <div class="text-[10px] font-bold text-amber-600 mb-0.5">"被预算裁掉（未进入本次发送）"</div>
+                                    <div class="pt-1 border-t border-[var(--border-color)]">
+                                        <div class="text-[10px] font-bold text-[var(--warning-color)] mb-0.5">"被预算裁掉（未进入本次发送）"</div>
                                         <For
                                             each=move || trimmed.clone()
                                             key=|e| e.entry_id.clone()
                                             children=move |e| {
                                                 view! {
                                                     <div class="flex items-center gap-1.5 py-0.5 opacity-50">
-                                                        <span class="text-[11px] text-slate-600 line-through truncate">{e.title.clone()}</span>
-                                                        <span class="text-[9px] px-1 py-px rounded bg-slate-200 text-slate-600 font-mono">{reason_label(&e.reason)}</span>
+                                                        <span class="text-[11px] text-[var(--text-secondary)] line-through truncate">{e.title.clone()}</span>
+                                                        <span class="text-[9px] px-1 py-px rounded bg-[var(--accent-soft)] text-[var(--text-secondary)] font-mono">{reason_label(&e.reason)}</span>
                                                     </div>
                                                 }
                                             }

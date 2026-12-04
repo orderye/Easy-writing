@@ -14,6 +14,10 @@ use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 use shared_types::ChapterHeader;
 
+
+const EMPTY: &str = "rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--surface-subtle)] px-3 py-8 text-center text-xs text-[var(--text-muted)]";
+const FOCUS: &str = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
 #[component]
 pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
     let board = app_ctx.foreshadow_board;
@@ -34,9 +38,9 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
 
     view! {
         <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-            <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-200 dark:border-slate-800">
-                <span class="font-bold text-slate-700 dark:text-slate-300">"伏笔看板"</span>
-                <span class="text-slate-400 dark:text-slate-500">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-1.5 text-xs">
+                <h2 class="font-bold text-[var(--text-primary)]">"伏笔看板"</h2>
+                <span class="text-[var(--text-muted)]" role="status">
                     {move || {
                         let rows = board.get();
                         let unresolved = rows.iter().filter(|r| r.status == "planted").count();
@@ -54,7 +58,7 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                 let rows = board.get();
                 if rows.is_empty() {
                     return view! {
-                        <div class="py-8 text-center text-xs text-slate-400">
+                        <div class=format!("{EMPTY}") role="status">
                             "暂无伏笔。在「剧情」标签页新建，或由 AI 提炼自动生成。"
                         </div>
                     }.into_any();
@@ -97,30 +101,30 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                                 .unwrap_or_else(|| "—".to_string());
 
                             let card_cls = if r_overdue {
-                                "border border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/30"
+                                "border-[var(--warning-color)]"
                             } else {
-                                "border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                                "border-[var(--border-color)]"
+                            };
+
+                            let badge_cls = |color: &str| match color {
+                                "warning" => "rounded border border-[var(--warning-color)] bg-[var(--surface-subtle)] px-1.5 py-1 text-[10px] font-medium text-[var(--warning-color)]",
+                                "success" => "rounded border border-[var(--success-color)] bg-[var(--surface-subtle)] px-1.5 py-1 text-[10px] font-medium text-[var(--success-color)]",
+                                _ => "rounded border border-[var(--danger-color)] bg-[var(--surface-subtle)] px-1.5 py-1 text-[10px] font-medium text-[var(--danger-color)]",
                             };
 
                             let status_badge = if is_planted {
                                 view! {
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                                        "已埋设"
-                                    </span>
+                                    <span class=badge_cls("warning")>"已埋设"</span>
                                 }.into_any()
                             } else {
                                 view! {
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded font-medium bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                                        "已回收"
-                                    </span>
+                                    <span class=badge_cls("success")>"已回收"</span>
                                 }.into_any()
                             };
 
                             let overdue_badge = if r_overdue {
                                 view! {
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded font-medium bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-700">
-                                        {format!("⚠ {} 章未回收", r_since.unwrap_or(0))}
-                                    </span>
+                                    <span class=badge_cls("danger")>{format!("⚠ {} 章未回收", r_since.unwrap_or(0))}</span>
                                 }.into_any()
                             } else {
                                 view! { <span></span> }.into_any()
@@ -128,12 +132,12 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
 
                             let related_chips = if r_related.is_empty() {
                                 view! {
-                                    <span class="text-[10px] text-slate-400">"未关联角色"</span>
+                                    <span class="text-[10px] text-[var(--text-muted)]">"未关联角色"</span>
                                 }.into_any()
                             } else {
                                 r_related.iter().cloned().map(|name| {
                                     view! {
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-slate-100 border border-slate-200 text-slate-700">
+                                         <span class="inline-flex items-center rounded border border-[var(--border-color)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
                                             {name}
                                         </span>
                                     }
@@ -143,10 +147,7 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                             let jump_button = plant_header
                                 .map(|h| {
                                     view! {
-                                        <button
-                                            class="text-[10px] text-blue-600 dark:text-blue-400 hover:underline"
-                                            on:click=move |_| request_switch_chapter(app_ctx, h.clone())
-                                        >
+                                        <button type="button" class=format!("rounded px-1 py-0.5 text-[10px] text-[var(--accent-color)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer {FOCUS}") aria-label="跳转到伏笔埋设章节" on:click=move |_| request_switch_chapter(app_ctx, h.clone())>
                                             "跳转埋设章"
                                         </button>
                                     }.into_any()
@@ -157,7 +158,8 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                                 let r_id_select = r_id.clone();
                                 view! {
                                     <select
-                                        class="text-[10px] border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 bg-white dark:bg-slate-800 text-slate-700"
+                                        class=format!("max-w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] px-1.5 py-1 text-[10px] text-[var(--text-secondary)] {FOCUS}")
+                                        aria-label="选择伏笔回收章节"
                                         on:change=move |ev| {
                                             let val = event_target_value(&ev);
                                             if !val.is_empty() {
@@ -187,11 +189,11 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                             };
 
                             view! {
-                                <div class=format!("rounded-lg p-2.5 shadow-2xs space-y-2 {}", card_cls)>
+                                <div class=format!("space-y-2 rounded-lg border bg-[var(--surface-raised)] p-2.5 shadow-2xs {}", card_cls)>
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1 min-w-0">
                                             <span class="text-sm">"📌"</span>
-                                            <span class="font-semibold text-xs text-slate-800 dark:text-slate-100 truncate">{r_title}</span>
+                                            <span class="truncate text-xs font-semibold text-[var(--text-primary)]">{r_title}</span>
                                         </div>
                                         <div class="flex items-center gap-1.5 shrink-0">
                                             {status_badge}
@@ -199,16 +201,16 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                                         </div>
                                     </div>
 
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                                    <div class="space-y-1 text-[11px] text-[var(--text-muted)]">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-slate-400">"埋设："</span>
+                                            <span>"埋设："</span>
                                             <span>{plant_name}</span>
                                             {if let Some(n) = r_since {
                                                 view! {
-                                                    <span class="text-slate-400">"距今 "</span> {n} " 章"
+                                                    <span>"距今 "</span> {n} " 章"
                                                 }.into_any()
                                             } else {
-                                                view! { <span class="text-slate-400">"（无埋设章节）"</span> }.into_any()
+                                                view! { <span>"（无埋设章节）"</span> }.into_any()
                                             }}
                                         </div>
                                         {if is_planted {
@@ -216,7 +218,7 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                                         } else {
                                             view! {
                                                 <div class="flex items-center gap-2">
-                                                    <span class="text-slate-400">"回收："</span>
+                                                    <span>"回收："</span>
                                                     <span>{resolved_name}</span>
                                                 </div>
                                             }.into_any()
@@ -225,7 +227,7 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
 
                                     <div class="flex flex-wrap gap-1">{related_chips}</div>
 
-                                    <div class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+                                    <div class="text-[11px] leading-relaxed text-[var(--text-secondary)] line-clamp-2">
                                         {r_content}
                                     </div>
 

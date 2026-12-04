@@ -40,90 +40,91 @@ pub fn AgentTab(agents: RwSignal<Vec<Agent>>) -> impl IntoView {
     };
 
     view! {
-        <div class="space-y-4">
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-                "每个模块由独立预设 Agent 负责，各 Agent 可绑定不同的大模型 API 配置。"
-            </p>
+    <div class="space-y-4">
+    <p class="text-xs text-[var(--text-muted)]">
+    "每个模块由独立预设 Agent 负责，各 Agent 可绑定不同的大模型 API 配置。"
+    </p>
 
-            {move || {
-                let msg = save_status.get();
-                if msg.is_empty() {
-                    view! { <div></div> }.into_any()
-                } else if msg.starts_with('✓') {
-                    view! {
-                        <div class="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-md text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                            {msg}
-                        </div>
-                    }.into_any()
-                } else {
-                    view! {
-                        <div class="p-2.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-md text-xs font-semibold text-red-800 dark:text-red-300">
-                            {msg}
-                        </div>
-                    }.into_any()
-                }
-            }}
+    {move || {
+    let msg = save_status.get();
+    if msg.is_empty() {
+    view! { <div></div> }.into_any()
+    } else if msg.starts_with('✓') {
+    view! {
+    <div class="p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-md text-xs font-semibold text-[var(--success-color)]">
+    {msg}
+    </div>
+    }.into_any()
+    } else {
+    view! {
+    <div class="p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-md text-xs font-semibold text-[var(--danger-color)]">
+    {msg}
+    </div>
+    }.into_any()
+    }
+    }}
 
-            <div class="space-y-3">
-                <For
-                    each=move || agents.get()
-                    key=|a| a.id.clone()
-                    children=move |ag| {
-                        let ag_for_save = ag.clone();
-                        let ag_id = ag.id.clone();
-                        let initial = ag.system_prompt.clone();
+    <div class="space-y-3">
+    <For
+    each=move || agents.get()
+    key=|a| a.id.clone()
+    children=move |ag| {
+    let ag_for_save = ag.clone();
+    let ag_id = ag.id.clone();
+    let initial = ag.system_prompt.clone();
 
-                        // 初始化草稿（若尚未存在）
-                        let current = {
-                            let id = ag_id.clone();
-                            move || {
-                                drafts
-                                    .get()
-                                    .get(&id)
-                                    .cloned()
-                                    .unwrap_or_else(|| initial.clone())
-                            }
-                        };
+    // 初始化草稿（若尚未存在）
+    let current = {
+    let id = ag_id.clone();
+    move || {
+    drafts
+    .get()
+    .get(&id)
+    .cloned()
+    .unwrap_or_else(|| initial.clone())
+    }
+    };
 
-                        view! {
-                            <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-white dark:bg-slate-900 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-bold text-xs text-slate-800 dark:text-slate-100">
-                                            {ag.name.clone()}
-                                        </span>
-                                        <span class="text-[10px] text-slate-400 font-mono">
-                                            "key: " {ag.key.clone()}
-                                        </span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded">
-                                            {if ag.enabled { "已启用" } else { "已停用" }}
-                                        </span>
-                                        <button
-                                            class="text-[11px] bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded font-medium transition-colors cursor-pointer"
-                                            on:click=move |_| on_save_agent(ag_for_save.clone())
-                                        >
-                                            "保存"
-                                        </button>
-                                    </div>
-                                </div>
-                                <textarea
-                                    class="w-full text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-2 focus:bg-white dark:focus:bg-slate-900 focus:outline-blue-500 min-h-[50px]"
-                                    prop:value=current
-                                    on:input={
-                                        let id = ag_id.clone();
-                                        move |ev| {
-                                            let v = event_target_value(&ev);
-                                            drafts.update(|m| { m.insert(id.clone(), v); });
-                                        }
-                                    }
-                                ></textarea>
-                            </div>
-                        }
-                    }
-                />
-            </div>
-        </div>
+    view! {
+    <div class="border border-[var(--border-color)] rounded-lg p-3 surface-raised space-y-2">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+    <div class="flex items-center gap-2">
+    <span class="font-bold text-xs text-[var(--text-primary)]">
+    {ag.name.clone()}
+    </span>
+    <span class="text-[10px] text-[var(--text-muted)] font-mono">
+    "key: " {ag.key.clone()}
+    </span>
+    </div>
+    <div class="flex items-center gap-2">
+    <span class="text-[10px] surface-subtle text-[var(--text-secondary)] px-2 py-0.5 rounded">
+    {if ag.enabled { "已启用" } else { "已停用" }}
+    </span>
+    <button
+    class="text-[11px] bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white px-2.5 py-1 rounded font-medium transition-colors cursor-pointer"
+    on:click=move |_| on_save_agent(ag_for_save.clone())
+    >
+    "保存"
+    </button>
+    </div>
+    </div>
+    <textarea
+    aria-label="Agent 系统提示词"
+                                    class="w-full text-xs text-[var(--text-secondary)] surface-subtle border border-[var(--border-color)] rounded p-2 focus:surface-raised focus:outline-blue-500 min-h-[50px]"
+    prop:value=current
+    on:input={
+    let id = ag_id.clone();
+    move |ev| {
+    let v = event_target_value(&ev);
+    drafts.update(|m| { m.insert(id.clone(), v); });
+    }
+    }
+    ></textarea>
+    </div>
+    }
+    }
+    />
+    </div>
+    </div>
     }
 }

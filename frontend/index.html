@@ -4,6 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Easy-writing · 小说工作台</title>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      let theme = 'system';
+      let background = 'liquid_glass';
+      let motion = 'system';
+      let transparency = 'system';
+      try {
+        theme = localStorage.getItem('easywriting_theme') || theme;
+        background = localStorage.getItem('easywriting_ui_background_style') || background;
+        motion = localStorage.getItem('easywriting_ui_background_motion') || motion;
+        transparency = localStorage.getItem('easywriting_ui_transparency') || transparency;
+      } catch (e) {}
+      root.classList.remove('theme-sepia', 'theme-midnight');
+      const dark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.toggle('dark', theme !== 'sepia' && dark);
+      if (theme === 'sepia') root.classList.add('theme-sepia');
+      if (theme === 'midnight') root.classList.add('theme-midnight');
+      root.setAttribute('data-background', ['liquid_glass', 'liquid_blur', 'solid'].includes(background) ? background : 'liquid_glass');
+      root.setAttribute('data-background-motion', ['system', 'on', 'off'].includes(motion) ? motion : 'system');
+      root.setAttribute('data-transparency', ['system', 'standard', 'reduced'].includes(transparency) ? transparency : 'system');
+    })();
+  </script>
   <link data-trunk rel="rust" href="Cargo.toml" data-wasm-opt="z">
   <link data-trunk rel="copy-file" href="public/tiptap-bridge.bundle.js">
   <link data-trunk rel="copy-file" href="public/graph-bridge.bundle.js">
@@ -11,7 +34,25 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/tiptap-bridge.bundle.js"></script>
   <script src="/graph-bridge.bundle.js"></script>
+  <script>
+    (() => {
+      const showFallbackError = (message) => {
+        const fallback = document.getElementById('boot-fallback');
+        if (!fallback || fallback.hidden) return;
+        const label = fallback.querySelector('[data-boot-label]');
+        if (label) label.textContent = message;
+      };
+      window.addEventListener('error', () => showFallbackError('界面加载失败，请重启应用'));
+      window.addEventListener('unhandledrejection', () => showFallbackError('界面加载失败，请重启应用'));
+      setTimeout(() => showFallbackError('加载时间较长，请检查网络后重启应用'), 15000);
+    })();
+  </script>
 </head>
-<body class="h-full w-full bg-slate-100 text-slate-900 select-none overflow-hidden m-0 p-0 font-sans antialiased">
+<body class="h-full w-full select-none overflow-hidden m-0 p-0 font-sans antialiased">
+  <div id="boot-fallback" class="boot-fallback" role="status" aria-live="polite">
+    <div class="boot-fallback-mark" aria-hidden="true">EW</div>
+    <p data-boot-label>正在打开工作台…</p>
+    <span>正文与设定会从本机安全载入</span>
+  </div>
 </body>
 </html>

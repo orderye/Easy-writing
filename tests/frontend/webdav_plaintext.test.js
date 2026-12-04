@@ -54,7 +54,7 @@ test('2. 保存前拦截：http 地址先 pending_plaintext 二次确认', () =>
 test('3. 常驻明文标识：地址输入下方仅 http 时显示红色警示', () => {
   assert.ok(src.includes('明文传输'), '缺少「明文传输」文案');
   const badgeBlock = src.slice(src.indexOf('明文传输标识'));
-  assert.ok(badgeBlock.includes('text-red-600'), '标识必须是红色警示');
+  assert.ok(badgeBlock.includes('text-[var(--danger-color)]'), '标识必须使用语义化红色警示令牌');
   assert.ok(
     badgeBlock.includes('is_plaintext_webdav(&webdav_url.get())'),
     '标识必须以判定函数驱动（https 不显示）'

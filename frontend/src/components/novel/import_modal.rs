@@ -241,19 +241,19 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                 let has_current_novel = app_ctx.current_novel.get().is_some();
 
                 view! {
-                    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-6 select-none">
-                        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95">
+                    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-50 p-6 select-none">
+                        <div class="surface-modal rounded-xl shadow-2xl max-w-3xl w-full border border-[var(--border-color)] min-h-0 overflow-hidden flex flex-col h-[min(88dvh,820px)] max-h-[calc(100dvh-2rem)] animate-in fade-in zoom-in-95">
                             // Header
-                            <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-blue-50/50 dark:bg-blue-950/20 shrink-0">
+                            <div class="px-5 py-3.5 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--surface-subtle)] shrink-0">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-blue-600 dark:text-blue-400 font-bold text-base">"📥"</span>
+                                    <span class="text-[var(--accent-color)] font-bold text-base">"📥"</span>
                                     <div>
-                                        <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">"批量导入长篇文稿（智能拆卷拆章）"</h3>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">"按正则识别「第X卷」、「第X章/节/回」等层级，无缝导入作品结构库"</p>
+                                        <h3 class="font-bold text-sm text-[var(--text-primary)]">"批量导入长篇文稿（智能拆卷拆章）"</h3>
+                                        <p class="text-[11px] text-[var(--text-muted)]">"按正则识别「第X卷」、「第X章/节/回」等层级，无缝导入作品结构库"</p>
                                     </div>
                                 </div>
                                 <button
-                                    class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-mono text-lg cursor-pointer px-1"
+                                    class="text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-mono text-lg cursor-pointer px-1"
                                     on:click=move |_| is_open.set(false)
                                 >
                                     "✕"
@@ -264,7 +264,7 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                             {move || {
                                 if let Some(err) = error_msg.get() {
                                     view! {
-                                        <div class="mx-5 mt-3 p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs rounded-lg flex items-center gap-2">
+                                        <div class="mx-5 mt-3 p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] text-[var(--danger-color)] text-xs rounded-lg flex items-center gap-2">
                                             <span>"⚠️"</span>
                                             <span>{err}</span>
                                         </div>
@@ -282,14 +282,14 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                         view! {
                                             <div class="space-y-4">
                                                 // Tab Switcher
-                                                <div class="flex border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
+                                                <div class="flex border-b border-[var(--border-color)] text-xs font-semibold">
                                                     <button
                                                         class=move || format!(
                                                             "px-4 py-2 border-b-2 cursor-pointer transition-colors {}",
                                                             if active_input_tab.get() == "file" {
-                                                                "border-blue-600 text-blue-600 dark:text-blue-400"
+                                                                "border-[var(--accent-color)] text-[var(--accent-color)]"
                                                             } else {
-                                                                "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                                                                "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                                                             }
                                                         )
                                                         on:click=move |_| active_input_tab.set("file".to_string())
@@ -300,9 +300,9 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                         class=move || format!(
                                                             "px-4 py-2 border-b-2 cursor-pointer transition-colors {}",
                                                             if active_input_tab.get() == "paste" {
-                                                                "border-blue-600 text-blue-600 dark:text-blue-400"
+                                                                "border-[var(--accent-color)] text-[var(--accent-color)]"
                                                             } else {
-                                                                "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                                                                "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                                                             }
                                                         )
                                                         on:click=move |_| active_input_tab.set("paste".to_string())
@@ -315,7 +315,7 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                 {move || if active_input_tab.get() == "file" {
                                                     view! {
                                                         <div class="space-y-3">
-                                                            <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-8 flex flex-col items-center justify-center gap-2 hover:border-blue-500 dark:hover:border-blue-500 bg-slate-50/50 dark:bg-slate-850/50 cursor-pointer transition-colors">
+                                                            <label class="border-2 border-dashed border-[var(--border-color)] rounded-xl p-8 flex flex-col items-center justify-center gap-2 hover:border-[var(--border-color)] surface-subtle cursor-pointer transition-colors">
                                                                 <input
                                                                     type="file"
                                                                     accept=".txt,.md,.epub"
@@ -323,7 +323,7 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                     on:change=on_file_selected
                                                                 />
                                                                 <span class="text-3xl">"📁"</span>
-                                                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                                <span class="text-xs font-semibold text-[var(--text-secondary)]">
                                                                     {move || {
                                                                         let f = file_name.get();
                                                                         if f.is_empty() {
@@ -333,21 +333,21 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                         }
                                                                     }}
                                                                 </span>
-                                                                <span class="text-[11px] text-slate-400">"支持 TXT / Markdown 纯文本及标准 EPUB 电子书，自动识别目录分卷分章并提取作品名"</span>
+                                                                <span class="text-[11px] text-[var(--text-muted)]">"支持 TXT / Markdown 纯文本及标准 EPUB 电子书，自动识别目录分卷分章并提取作品名"</span>
                                                             </label>
 
                                                             {move || {
                                                                 let is_ep = file_name.get().to_lowercase().ends_with(".epub");
                                                                 if is_ep && epub_base64.get().is_some() {
                                                                     view! {
-                                                                        <div class="text-xs text-blue-600 dark:text-blue-400 flex items-center justify-between px-1">
+                                                                        <div class="text-xs text-[var(--accent-color)] flex items-center justify-between px-1">
                                                                             <span>"✓ EPUB 电子书已就绪，点击下方「开始智能解析」即可提取卷章与目录树"</span>
                                                                         </div>
                                                                     }.into_any()
                                                                 } else if text_len > 0 {
                                                                     view! {
-                                                                        <div class="text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between px-1">
-                                                                            <span>"已载入文稿字数：" <strong class="text-blue-600 dark:text-blue-400">{text_len}</strong> " 字符"</span>
+                                                                        <div class="text-xs text-[var(--text-secondary)] flex items-center justify-between px-1">
+                                                                            <span>"已载入文稿字数：" <strong class="text-[var(--accent-color)]">{text_len}</strong> " 字符"</span>
                                                                         </div>
                                                                     }.into_any()
                                                                 } else {
@@ -360,22 +360,22 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                     view! {
                                                         <div class="space-y-2">
                                                             <div class="flex items-center gap-2">
-                                                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">"作品名称:"</label>
+                                                                <label class="text-xs font-semibold text-[var(--text-secondary)] shrink-0">"作品名称:"</label>
                                                                 <input
                                                                     type="text"
-                                                                    class="flex-1 text-xs px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                                                    class="flex-1 text-xs px-2.5 py-1 border border-[var(--border-color)] rounded surface-raised text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                                                     placeholder="输入作品标题..."
                                                                     prop:value=move || file_name.get()
                                                                     on:input=move |ev| file_name.set(event_target_value(&ev))
                                                                 />
                                                             </div>
                                                             <textarea
-                                                                class="w-full text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg p-3 min-h-[220px] font-serif leading-relaxed focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                                                class="w-full text-xs text-[var(--text-secondary)] surface-subtle border border-[var(--border-color)] rounded-lg p-3 min-h-[220px] font-serif leading-relaxed focus:surface-raised focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                                                 placeholder="在此直接粘贴长篇正文内容（需包含「第X卷」、「第X章」等标题标记）……"
                                                                 prop:value=move || raw_text.get()
                                                                 on:input=move |ev| raw_text.set(event_target_value(&ev))
                                                             ></textarea>
-                                                            <div class="text-right text-[11px] text-slate-400">
+                                                            <div class="text-right text-[11px] text-[var(--text-muted)]">
                                                                 "已输入 " {move || raw_text.get().chars().count()} " 字符"
                                                             </div>
                                                         </div>
@@ -392,30 +392,30 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                         view! {
                                             <div class="space-y-4">
                                                  // Summary Banner
-                                                <div class="grid grid-cols-3 gap-3 p-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 rounded-lg text-center text-xs">
+                                                <div class="grid grid-cols-3 gap-3 p-3 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-lg text-center text-xs">
                                                     <div>
-                                                        <div class="text-slate-400 dark:text-slate-400 text-[10px]">"识别分卷"</div>
-                                                        <div class="text-base font-bold text-blue-700 dark:text-blue-300">{p.volumes.len()} " 卷"</div>
+                                                        <div class="text-[var(--text-muted)] text-[10px]">"识别分卷"</div>
+                                                        <div class="text-base font-bold text-[var(--accent-color)]">{p.volumes.len()} " 卷"</div>
                                                     </div>
                                                     <div>
-                                                        <div class="text-slate-400 dark:text-slate-400 text-[10px]">"识别章节"</div>
-                                                        <div class="text-base font-bold text-blue-700 dark:text-blue-300">{total_chapters} " 章"</div>
+                                                        <div class="text-[var(--text-muted)] text-[10px]">"识别章节"</div>
+                                                        <div class="text-base font-bold text-[var(--accent-color)]">{total_chapters} " 章"</div>
                                                     </div>
                                                     <div>
-                                                        <div class="text-slate-400 dark:text-slate-400 text-[10px]">"正文总字数"</div>
-                                                        <div class="text-base font-bold text-blue-700 dark:text-blue-300">{p.total_word_count} " 字"</div>
+                                                        <div class="text-[var(--text-muted)] text-[10px]">"正文总字数"</div>
+                                                        <div class="text-base font-bold text-[var(--accent-color)]">{p.total_word_count} " 字"</div>
                                                     </div>
                                                 </div>
 
                                                 // Novel Title Editor
-                                                <div class="flex items-center gap-2.5 p-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-lg">
-                                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 flex items-center gap-1.5">
+                                                <div class="flex items-center gap-2.5 p-3 surface-raised border border-[var(--border-color)] rounded-lg">
+                                                    <label class="text-xs font-semibold text-[var(--text-secondary)] shrink-0 flex items-center gap-1.5">
                                                         <span>"📖"</span>
                                                         <span>"作品名称:"</span>
                                                     </label>
                                                     <input
                                                         type="text"
-                                                        class="flex-1 text-xs px-2.5 py-1.5 border border-slate-300 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                                        class="flex-1 text-xs px-2.5 py-1.5 border border-[var(--border-color)] rounded surface-subtle text-[var(--text-primary)] font-semibold focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                                         placeholder="输入作品标题..."
                                                         prop:value=move || preview.get().map(|p| p.novel_title).unwrap_or_default()
                                                         on:input=move |ev| {
@@ -430,8 +430,8 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                 </div>
 
                                                 // Destination Selection
-                                                <div class="border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-2 bg-slate-50/50 dark:bg-slate-850/50">
-                                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">"导入目标位置:"</span>
+                                                <div class="border border-[var(--border-color)] rounded-lg p-3 space-y-2 surface-subtle">
+                                                    <span class="text-xs font-bold text-[var(--text-secondary)]">"导入目标位置:"</span>
                                                     <div class="flex items-center gap-4 text-xs">
                                                         <label class="flex items-center gap-1.5 cursor-pointer">
                                                             <input
@@ -441,7 +441,7 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                 prop:checked=move || import_target_mode.get() == "new"
                                                                 on:change=move |_| import_target_mode.set("new".to_string())
                                                             />
-                                                            <span class="text-slate-700 dark:text-slate-200">"新建为独立作品"</span>
+                                                            <span class="text-[var(--text-secondary)]">"新建为独立作品"</span>
                                                         </label>
                                                         {if has_current_novel {
                                                             view! {
@@ -453,7 +453,7 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                         prop:checked=move || import_target_mode.get() == "current"
                                                                         on:change=move |_| import_target_mode.set("current".to_string())
                                                                     />
-                                                                    <span class="text-slate-700 dark:text-slate-200">"追加合并至当前作品"</span>
+                                                                    <span class="text-[var(--text-secondary)]">"追加合并至当前作品"</span>
                                                                 </label>
                                                             }.into_any()
                                                         } else {
@@ -463,13 +463,13 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                 </div>
 
                                                 // Hierarchy Tree Preview
-                                                <div class="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden max-h-[320px] overflow-y-auto">
-                                                    <div class="px-3 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between sticky top-0 z-10">
+                                                <div class="border border-[var(--border-color)] rounded-lg overflow-hidden max-h-[320px] overflow-y-auto">
+                                                    <div class="px-3 py-2 surface-subtle border-b border-[var(--border-color)] text-xs font-bold text-[var(--text-secondary)] flex items-center justify-between sticky top-0 z-10">
                                                         <span>"拆解结果目录层级预览"</span>
                                                         <div class="flex items-center gap-2 font-normal text-[11px]">
                                                             <button
                                                                 type="button"
-                                                                class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                                                class="text-[var(--accent-color)] hover:underline cursor-pointer"
                                                                 on:click=move |_| {
                                                                     if let Some(p) = preview.get() {
                                                                         let all: std::collections::HashSet<usize> = (0..p.volumes.len()).collect();
@@ -479,10 +479,10 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                             >
                                                                 "展开全部"
                                                             </button>
-                                                            <span class="text-slate-300 dark:text-slate-600">"|"</span>
+                                                            <span class="text-[var(--border-strong)]">"|"</span>
                                                             <button
                                                                 type="button"
-                                                                class="text-slate-500 dark:text-slate-400 hover:underline cursor-pointer"
+                                                                class="text-[var(--text-muted)] hover:underline cursor-pointer"
                                                                 on:click=move |_| {
                                                                     expanded_volumes.set(std::collections::HashSet::new());
                                                                 }
@@ -497,9 +497,9 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                             let vol_words: i32 = vol.chapters.iter().map(|c| c.word_count).sum();
                                                             let vol_chapters = vol.chapters.clone();
                                                             view! {
-                                                                <div class="border border-slate-200 dark:border-slate-700/60 rounded p-2 bg-white dark:bg-slate-900 space-y-1">
+                                                                <div class="border border-[var(--border-color)] rounded p-2 surface-raised space-y-1">
                                                                     <div
-                                                                        class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-850/50 p-1 rounded select-none transition-colors"
+                                                                        class="flex items-center justify-between text-xs font-bold text-[var(--text-primary)] cursor-pointer hover:bg-[var(--surface-subtle)] p-1 rounded select-none transition-colors"
                                                                         on:click=move |_| {
                                                                             expanded_volumes.update(|set| {
                                                                                 if set.contains(&vol_idx) {
@@ -511,13 +511,13 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                         }
                                                                     >
                                                                         <div class="flex items-center gap-1.5">
-                                                                            <span class="text-[10px] text-slate-400 font-mono">
+                                                                            <span class="text-[10px] text-[var(--text-muted)] font-mono">
                                                                                 {move || if is_expanded() { "▼" } else { "▶" }}
                                                                             </span>
                                                                             <span>"📁"</span>
                                                                             <span>{vol.title.clone()}</span>
                                                                         </div>
-                                                                        <div class="flex items-center gap-2 text-[10px] text-slate-400 font-normal">
+                                                                        <div class="flex items-center gap-2 text-[10px] text-[var(--text-muted)] font-normal">
                                                                             <span>{vol_words} " 字"</span>
                                                                             <span>"•"</span>
                                                                             <span>{vol.chapters.len()} " 章"</span>
@@ -525,12 +525,12 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                                                     </div>
                                                                     {move || if is_expanded() {
                                                                         view! {
-                                                                            <div class="pl-5 space-y-0.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                                                            <div class="pl-5 space-y-0.5 pt-1 border-t border-[var(--border-color)]">
                                                                                 {vol_chapters.clone().into_iter().map(|ch| {
                                                                                     view! {
-                                                                                        <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400 py-0.5">
+                                                                                        <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)] py-0.5">
                                                                                             <span class="truncate max-w-[400px]">"📄 " {ch.title}</span>
-                                                                                            <span class="text-[10px] text-slate-400">{ch.word_count} " 字"</span>
+                                                                                            <span class="text-[10px] text-[var(--text-muted)]">{ch.word_count} " 字"</span>
                                                                                         </div>
                                                                                     }
                                                                                 }).collect::<Vec<_>>()}
@@ -551,20 +551,20 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                             </div>
 
                             // Footer Buttons
-                            <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between shrink-0">
+                            <div class="px-5 py-3 border-t border-[var(--border-color)] surface-subtle flex items-center justify-between shrink-0">
                                 {move || if preview.get().is_none() {
                                     view! {
                                         <div class="flex items-center justify-between w-full">
-                                            <span class="text-xs text-slate-400">"单章超长时系统将自动保留段落格式"</span>
+                                            <span class="text-xs text-[var(--text-muted)]">"单章超长时系统将自动保留段落格式"</span>
                                             <div class="flex items-center gap-2">
                                                 <button
-                                                    class="px-3.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-md font-medium transition-colors cursor-pointer"
+                                                    class="px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] rounded-md font-medium transition-colors cursor-pointer"
                                                     on:click=move |_| is_open.set(false)
                                                 >
                                                     "取消"
                                                 </button>
                                                 <button
-                                                    class="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                                    class="px-4 py-1.5 text-xs bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                                     disabled=move || text_len == 0 || parsing
                                                     on:click=on_start_parse
                                                 >
@@ -581,20 +581,20 @@ pub fn ImportModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
                                     view! {
                                         <div class="flex items-center justify-between w-full">
                                             <button
-                                                class="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-md transition-colors cursor-pointer"
+                                                class="px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] rounded-md transition-colors cursor-pointer"
                                                 on:click=move |_| preview.set(None)
                                             >
                                                 "← 重新上传/调整"
                                             </button>
                                             <div class="flex items-center gap-2">
                                                 <button
-                                                    class="px-3.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-md font-medium transition-colors cursor-pointer"
+                                                    class="px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] rounded-md font-medium transition-colors cursor-pointer"
                                                     on:click=move |_| is_open.set(false)
                                                 >
                                                     "取消"
                                                 </button>
                                                 <button
-                                                    class="px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                                    class="px-4 py-1.5 text-xs bg-[var(--success-color)] hover:bg-[var(--success-hover)] text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                                     disabled=committing
                                                     on:click=on_confirm_commit
                                                 >

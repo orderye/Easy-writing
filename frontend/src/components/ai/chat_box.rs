@@ -20,6 +20,8 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
     let is_open = app_ctx.ai_chat_open;
     let input_text = RwSignal::new(String::new());
     let is_generating = RwSignal::new(false);
+    let generating_reply_seq = RwSignal::new(None::<u64>);
+    let failed_reply_seq = RwSignal::new(None::<u64>);
     // 单调递增序号，保证 For key 全局唯一
     let next_seq = StoredValue::new(1u64);
     let messages = RwSignal::new(vec![ChatMsg {
@@ -144,6 +146,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
             });
             messages.set(list);
             is_generating.set(true);
+            generating_reply_seq.set(Some(seq_reply));
 
             leptos::task::spawn_local(async move {
                 // ai_chat_stream 会在后端把用户消息与助手回复一并落库（PRD §4.1 P1）
@@ -164,6 +167,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                             last.content = reply;
                         }
                         Err(err) => {
+                            failed_reply_seq.set(Some(last.seq));
                             // 「缺少密钥」要引导去补密钥，而不是让作者去查网络。
                             last.content = match crate::keymsg::explain_key_missing(&err) {
                                 Some(msg) => msg,
@@ -177,6 +181,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                 }
                 messages.set(current_msgs);
                 is_generating.set(false);
+                generating_reply_seq.set(None);
                 // 请求级排除清单：发送完成即清空，并刷新上下文清单（T06）
                 excluded_entries.set(Vec::new());
                 manifest_refresh.set(manifest_refresh.get() + 1);
@@ -258,39 +263,42 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
     };
 
     view! {
-        <div class="border-t border-slate-200 bg-white shadow-lg flex flex-col z-20 shrink-0">
+        <section class="border-t border-[var(--border-color)] surface-raised shadow-lg flex flex-col z-20 shrink-0 text-[var(--text-primary)]" aria-label="AI 辅助写作助手">
             // Toggle bar
-            <div
-                class="h-8 bg-slate-100 hover:bg-slate-200/80 px-4 flex items-center justify-between cursor-pointer border-b border-slate-200 select-none text-xs text-slate-700"
+            <button
+                type="button"
+                class="w-full h-8 surface-subtle hover:bg-[var(--surface-raised)] px-4 flex items-center justify-between cursor-pointer border-b border-[var(--border-color)] select-none text-xs text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                aria-expanded=move || is_open.get()
+                aria-controls="ai-chat-content"
                 on:click=move |_| is_open.update(|v| *v = !*v)
             >
                 <div class="flex items-center gap-2 font-semibold">
-                    <span class="text-blue-600">"✨"</span>
+                    <span class="text-[var(--accent-color)]" aria-hidden="true">"✨"</span>
                     <span>"AI 辅助写作助手"</span>
-                    <span class="text-[10px] text-slate-400 font-normal">"（严格按设定写作 · 双重冲突检测）"</span>
+                    <span class="text-[10px] text-[var(--text-muted)] font-normal">"（严格按设定写作 · 双重冲突检测）"</span>
                     {move || match session.get() {
                         Some(s) => {
                             let label = if s.chapter_id.is_some() { "本章对话已存档" } else { "全书对话已存档" };
                             view! {
-                                <span class="text-[10px] text-emerald-600 font-normal">"· " {label}</span>
+                                <span class="text-[10px] text-[var(--success-color)] font-normal">"· " {label}</span>
                             }.into_any()
                         }
                         None => view! { <span></span> }.into_any(),
                     }}
                 </div>
-                <span class="text-slate-500 font-mono text-xs">
+                <span class="text-[var(--text-muted)] font-mono text-xs" aria-hidden="true">
                     {move || if is_open.get() { "▼ 收起" } else { "▲ 展开对话" }}
                 </span>
-            </div>
+            </button>
 
             // Expanded conversation area
             {move || {
                 if is_open.get() {
                     view! {
-                        <div class="h-64 flex flex-col bg-slate-50/50">
+                        <div id="ai-chat-content" class="h-64 flex flex-col surface-subtle">
                             // 本次上下文透明面板（T06）
                             <ContextPanel app_ctx=app_ctx excluded=excluded_entries refresh_tick=manifest_refresh />
-                            <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <div class="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-label="对话消息" aria-live="polite" aria-relevant="additions text">
                                 <For
                                     each=move || messages.get()
                                     key=|m| m.seq
@@ -302,18 +310,22 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                                 <div class=format!(
                                                     "max-w-xl text-xs rounded-xl p-3 shadow-xs {}",
                                                     if is_user {
-                                                        "bg-blue-600 text-white rounded-br-none"
+                                                        "bg-[var(--accent-color)] text-[var(--text-inverse)] rounded-br-none"
                                                     } else {
-                                                        "bg-white border border-slate-200 text-slate-800 rounded-bl-none"
+                                                        "surface-raised border border-[var(--border-color)] text-[var(--text-primary)] rounded-bl-none"
                                                     }
                                                 )>
-                                                    <div class="whitespace-pre-wrap">{msg.content.clone()}</div>
+                                                    <div class="whitespace-pre-wrap" role="status" aria-busy=move || generating_reply_seq.get() == Some(msg.seq)>{msg.content.clone()}</div>
                                                     {if !is_user {
                                                         let c_ins = content_for_insert.clone();
+                                                        let insert_seq = msg.seq;
                                                         view! {
-                                                            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center gap-2">
+                                                            <div class="mt-2 pt-2 border-t border-[var(--border-color)] flex items-center gap-2">
                                                                 <button
-                                                                    class="text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition-colors cursor-pointer"
+                                                                    type="button"
+                                                                    class="text-[10px] bg-[var(--accent-soft)] text-[var(--accent-color)] hover:bg-[var(--accent-soft)] px-2 py-0.5 rounded font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                                                                    aria-label="校验冲突并插入正文"
+                                                                    disabled=move || generating_reply_seq.get() == Some(insert_seq) || failed_reply_seq.get() == Some(insert_seq)
                                                                     on:click=move |_| on_insert_to_editor(c_ins.clone())
                                                                 >
                                                                     "↳ 校验冲突并插入正文"
@@ -331,10 +343,11 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                             </div>
 
                             // Chat input box
-                            <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                            <div class="p-3 surface-raised border-t border-[var(--border-color)] flex flex-wrap items-center gap-2">
                                 <input
                                     type="text"
-                                    class="flex-1 text-xs border border-slate-300 rounded-md px-3 py-2 focus:outline-blue-500 bg-slate-50 focus:bg-white"
+                                    class="flex-1 min-w-[140px] text-xs border border-[var(--border-strong)] rounded-md px-3 py-2 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] surface-subtle focus:bg-[var(--surface-raised)]"
+                                    aria-label="向写作助手输入指令"
                                     placeholder="输入向写作助手的写作指令或前文续写要求……"
                                     prop:value=move || input_text.get()
                                     on:input=move |ev| input_text.set(event_target_value(&ev))
@@ -345,16 +358,18 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                     }
                                 />
                                 <button
-                                    class="px-2.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-600 text-xs font-medium rounded-md transition-colors shrink-0 cursor-pointer"
+                                    class="px-2.5 py-2 surface-raised border border-[var(--border-strong)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] text-xs font-medium rounded-md transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
                                     title="清空当前章节的对话记录（已存档内容一并删除）"
+                                    aria-label="清空当前章节的对话记录"
                                     disabled=move || !history_loaded.get()
                                     on:click=do_clear_history
                                 >
                                     "清空记录"
                                 </button>
                                 <button
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-md shadow-xs transition-colors shrink-0 cursor-pointer disabled:opacity-50"
-                                    disabled=move || is_generating.get()
+                                    class="px-4 py-2 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] text-xs font-semibold rounded-md shadow-xs transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    aria-label="发送写作指令"
+                                    disabled=move || is_generating.get() || input_text.get().trim().is_empty()
                                     on:click=move |_| do_send()
                                 >
                                     {move || if is_generating.get() { "生成中..." } else { "发送" }}
@@ -366,6 +381,6 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                     view! { <div></div> }.into_any()
                 }
             }}
-        </div>
+        </section>
     }
 }

@@ -5,6 +5,9 @@
 //! 前端不得再出现裸字符串键，后端出现的键必须属于 `ALL_KEYS`。
 
 pub const THEME: &str = "theme";
+pub const UI_BACKGROUND_STYLE: &str = "ui_background_style";
+pub const UI_BACKGROUND_MOTION: &str = "ui_background_motion";
+pub const UI_TRANSPARENCY: &str = "ui_transparency";
 pub const FONT_SIZE: &str = "font_size";
 pub const LINE_HEIGHT: &str = "line_height";
 pub const AUTO_SAVE_INTERVAL: &str = "auto_save_interval";
@@ -35,6 +38,9 @@ pub const AUTO_CHECK_UPDATE: &str = "auto_check_update";
 /// 所有已知键。新增键必须同时加入这里，否则守卫测试会失败。
 pub const ALL_KEYS: &[&str] = &[
     THEME,
+    UI_BACKGROUND_STYLE,
+    UI_BACKGROUND_MOTION,
+    UI_TRANSPARENCY,
     FONT_SIZE,
     LINE_HEIGHT,
     AUTO_SAVE_INTERVAL,

@@ -5,6 +5,14 @@ use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 use shared_types::LexiconEntry;
 
+const FOCUS: &str = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const BUTTON: &str = "inline-flex items-center justify-center gap-1 rounded-md border border-[var(--border-color)] bg-[var(--surface-subtle)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
+const DANGER_BUTTON: &str = "inline-flex items-center justify-center rounded-md p-1 text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--danger-color)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const EMPTY: &str = "rounded-lg border border-dashed border-[var(--border-color)] bg-[var(--surface-subtle)] px-3 py-8 text-center text-xs text-[var(--text-muted)]";
+const INPUT: &str = "rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+const PRIMARY_BUTTON: &str = "inline-flex items-center justify-center gap-1 rounded-md bg-[var(--accent-color)] px-2.5 py-1 text-xs font-semibold text-[var(--text-inverse)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
 #[component]
 pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
     let terms = RwSignal::new(Vec::<LexiconEntry>::new());
@@ -152,51 +160,49 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
     let category_badge = |cat: &str| match cat {
         "worldview" => (
             "功法设定",
-            "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+            "rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-color)]",
         ),
         "character" => (
             "角色人名",
-            "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+            "rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--info-color)]",
         ),
         "corpus" => (
             "正文高频",
-            "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+            "rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--success-color)]",
         ),
         "plot" => (
             "剧情伏笔",
-            "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+            "rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--warning-color)]",
         ),
         _ => (
             "自定义",
-            "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+            "rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]",
         ),
     };
 
     view! {
         <div class="flex-1 min-h-0 flex flex-col p-3 space-y-2.5 overflow-hidden">
             // Header stats & Sync action
-            <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
-                <div>
-                    <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
+            <div class="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+                <div class="min-w-0">
+                    <h3 class="flex items-center gap-1 text-xs font-bold text-[var(--text-primary)]">
                         <span>"⚡ 小说专属词库"</span>
-                        <span class="text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                        <span class="rounded-full bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-normal text-[var(--text-muted)]">
                             {move || format!("共 {} 词", terms.get().len())}
                         </span>
                     </h3>
-                    <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                    <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">
                         "输入前缀时自动出现灰字预测，按 Tab 键一键补入正文。"
                     </p>
                 </div>
                 <button
                     class=move || {
-                        if is_syncing.get() {
-                            "text-xs px-2 py-1 rounded bg-slate-200 text-slate-500 cursor-not-allowed flex items-center gap-1"
-                        } else {
-                            "text-xs px-2 py-1 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 cursor-pointer font-medium flex items-center gap-1 transition-colors"
-                        }
+                        format!("shrink-0 {} {}", if is_syncing.get() { "cursor-not-allowed rounded-md bg-[var(--surface-subtle)] px-2 py-1 text-xs text-[var(--text-muted)]" } else { BUTTON }, FOCUS)
                     }
                     disabled=move || is_syncing.get()
+                    aria-busy=move || is_syncing.get()
                     title="从当前小说的角色、世界观功法和正文中重新提取"
+                    aria-label="从小说设定和正文提取词库"
                     on:click=on_sync
                 >
                     <span>{move || if is_syncing.get() { "↻ 提取中..." } else { "⚡ 一键提取" }}</span>
@@ -209,20 +215,23 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                     <input
                         type="text"
                         placeholder="搜索词汇..."
-                        class="flex-1 text-xs px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                        class=format!("{INPUT} min-w-0 flex-1 px-2.5 py-1 text-xs {FOCUS}")
+                        aria-label="搜索词汇"
                         prop:value=move || search_query.get()
                         on:input=move |ev| search_query.set(event_target_value(&ev))
                     />
                     <button
-                        class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
+                        class=format!("{BUTTON} shrink-0")
                         title="手动新增词汇"
+                        aria-label="手动新增词汇"
                         on:click=move |_| is_adding.update(|v| *v = !*v)
                     >
                         {move || if is_adding.get() { "取消" } else { "+ 加词" }}
                     </button>
                     <button
-                        class="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
+                        class=format!("{BUTTON} shrink-0")
                         title="从多行文本批量导入"
+                        aria-label="批量导入词条"
                         on:click=move |_| { batch_status.set(String::new()); is_batch_modal_open.set(true); }
                     >
                         "批量"
@@ -243,11 +252,13 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                             let is_active = move || filter_category.get() == val;
                             view! {
                                 <button
+                                    type="button"
+                                    aria-pressed=is_active
                                     class=move || {
                                         if is_active() {
-                                            "px-2 py-0.5 rounded-full bg-blue-600 text-white font-medium shrink-0 cursor-pointer"
+                                            "shrink-0 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-inverse)] cursor-pointer"
                                         } else {
-                                            "px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0 cursor-pointer transition-colors"
+                                            "shrink-0 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] cursor-pointer"
                                         }
                                     }
                                     on:click=move |_| filter_category.set(val.to_string())
@@ -264,20 +275,22 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
             {move || {
                 if is_adding.get() {
                     view! {
-                        <div class="p-2.5 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/30 space-y-2 shrink-0">
-                            <div class="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                        <div class="shrink-0 space-y-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2.5">
+                            <div class="text-[11px] font-medium text-[var(--text-secondary)]">
                                 "手动添加词条（如功法名、兵刃名、宗派等）"
                             </div>
                             <div class="flex items-center gap-2">
                                 <input
                                     type="text"
                                     placeholder="例如：降龙十八掌"
-                                    class="flex-1 text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                    class=format!("{INPUT} min-w-0 flex-1 px-2 py-1 text-xs {FOCUS}")
+                                    aria-label="新词条名称"
                                     prop:value=move || new_term_text.get()
                                     on:input=move |ev| new_term_text.set(event_target_value(&ev))
                                 />
                                 <select
-                                    class="text-xs px-1.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                                    class=format!("{INPUT} px-1.5 py-1 text-xs {FOCUS}")
+                                    aria-label="新词条分类"
                                     prop:value=move || new_term_category.get()
                                     on:change=move |ev| new_term_category.set(event_target_value(&ev))
                                 >
@@ -288,14 +301,12 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                             </div>
                             <div class="flex justify-end gap-1.5">
                                 <button
-                                    class="text-xs px-2 py-0.5 rounded text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-                                    on:click=move |_| is_adding.set(false)
+                                    class=format!("{BUTTON}") on:click=move |_| is_adding.set(false)
                                 >
                                     "取消"
                                 </button>
                                 <button
-                                    class="text-xs px-3 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium cursor-pointer"
-                                    on:click=on_add_term
+                                    class=format!("{PRIMARY_BUTTON}") on:click=on_add_term
                                 >
                                     "确认保存"
                                 </button>
@@ -313,7 +324,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                     let list = filtered_terms();
                     if list.is_empty() {
                         view! {
-                            <div class="py-12 text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+                            <div class=format!("{EMPTY}") role="status">
                                 <div>"暂无匹配词汇"</div>
                                 <div class="text-[11px]">"点击上方「⚡ 一键提取」从小说设定和正文生成"</div>
                             </div>
@@ -325,14 +336,15 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                     let id = item.id.clone();
                                     let term = item.term.clone();
                                     let term_title = term.clone();
+                                    let term_aria = term.clone();
                                     let cat = item.category.clone();
                                     let freq = item.frequency;
                                     let (badge_label, badge_style) = category_badge(&cat);
 
                                     view! {
-                                        <div class="group flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent hover:border-slate-200 dark:hover:border-slate-700/60 transition-colors">
+                                        <div class="group flex items-center justify-between gap-2 rounded-md border border-transparent px-2.5 py-2 transition-colors hover:border-[var(--border-color)] hover:bg-[var(--surface-subtle)]">
                                             <div class="flex items-center gap-2 min-w-0">
-                                                <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate" title=term_title>
+                                                <span class="truncate text-xs font-medium text-[var(--text-primary)]" title=term_title>
                                                     {term}
                                                 </span>
                                                 <span class=format!("text-[10px] px-1.5 py-0.2 rounded font-normal shrink-0 {}", badge_style)>
@@ -341,12 +353,14 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                             </div>
 
                                             <div class="flex items-center gap-2 shrink-0">
-                                                <span class="text-[10px] text-slate-400 dark:text-slate-500" title="在正文中被采纳或出现的频次">
+                                                <span class="text-[10px] text-[var(--text-muted)]" title="在正文中被采纳或出现的频次">
                                                     {format!("{}次", freq)}
                                                 </span>
                                                 <button
-                                                    class="text-xs text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer p-0.5"
+                                                    type="button"
+                                                    class=format!("{DANGER_BUTTON} opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100")
                                                     title="从词库中移除此词"
+                                                    aria-label=format!("从词库中移除词条 {}", term_aria)
                                                     on:click=move |_| on_delete_term(id.clone())
                                                 >
                                                     "✕"
@@ -366,35 +380,35 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                 if is_batch_modal_open.get() {
                     view! {
                         <ModalShell on_close=Callback::new(move |_| is_batch_modal_open.set(false)) overlay="z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-w-md w-full p-4 space-y-3">
-                                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                                    <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                            <div class="surface-modal border border-[var(--border-color)] rounded-xl shadow-xl max-w-md w-full p-4 space-y-3 text-[var(--text-primary)]">
+                                <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
+                                    <h4 class="text-sm font-bold text-[var(--text-primary)]">
                                         "批量导入专有词库"
                                     </h4>
                                     <button
-                                        class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer text-sm"
+                                        class="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer text-sm" aria-label="关闭批量导入"
                                         on:click=move |_| is_batch_modal_open.set(false)
                                     >
                                         "✕"
                                     </button>
                                 </div>
 
-                                <p class="text-xs text-slate-500 dark:text-slate-400">
+                                <p class="text-xs text-[var(--text-secondary)]">
                                     "每行输入一个词条（支持粘贴专有名词表、武功秘籍、地名等，2~40字）："
                                 </p>
 
                                 <textarea
-                                    class="w-full h-40 text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                    class="w-full h-40 text-xs p-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] font-mono focus:outline-hidden focus:ring-1 focus:ring-[var(--accent-color)]"
                                     placeholder="降龙十八掌&#10;独孤九剑&#10;乾坤大挪移&#10;光明顶&#10;倚天剑"
                                     prop:value=move || batch_input_text.get()
                                     on:input=move |ev| batch_input_text.set(event_target_value(&ev))
                                 ></textarea>
 
                                 <div class="flex items-center justify-between pt-1">
-                                    <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                                    <div class="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                                         <span>"导入分类:"</span>
                                         <select
-                                            class="text-xs px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                                            class="text-xs px-2 py-0.5 rounded border border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-primary)]"
                                             prop:value=move || batch_category.get()
                                             on:change=move |ev| batch_category.set(event_target_value(&ev))
                                         >
@@ -409,7 +423,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                             view! { <span></span> }.into_any()
                                         } else {
                                             view! {
-                                                <div class="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded p-1.5 leading-relaxed">
+                                                <div class="text-[11px] text-[var(--warning-color)] bg-[var(--accent-soft)] border border-[var(--border-color)] rounded p-1.5 leading-relaxed">
                                                     {msg}
                                                 </div>
                                             }.into_any()
@@ -417,13 +431,13 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                                     }}
                                     <div class="flex gap-2">
                                         <button
-                                            class="text-xs px-3 py-1 rounded text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                            class="text-xs px-3 py-1 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                                             on:click=move |_| { batch_status.set(String::new()); is_batch_modal_open.set(false); }
                                         >
                                             "取消"
                                         </button>
                                         <button
-                                            class="text-xs px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium cursor-pointer"
+                                            class="text-xs px-3 py-1 rounded bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] font-medium cursor-pointer"
                                             on:click=on_submit_batch
                                         >
                                             "导入词条"

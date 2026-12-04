@@ -46,16 +46,17 @@ where
                         .unwrap_or_else(|| "width: 0%".to_string());
 
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-6">
-                            <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full border border-red-200 overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
+                        <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/50 backdrop-blur-xs items-center justify-center z-50 p-3 sm:p-6" aria_label="设定冲突警告".to_string()>
+                            <div class="surface-modal text-[var(--text-primary)] rounded-xl shadow-2xl max-w-2xl w-full border border-[var(--danger-color)] overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95">
                                 // Warning Header
-                                <div class="px-5 py-3.5 bg-red-50 border-b border-red-200 flex items-center justify-between">
-                                    <div class="flex items-center gap-2 text-red-700">
+                                <div class="px-5 py-3.5 bg-[var(--accent-soft)] border-b border-[var(--danger-color)] flex items-center justify-between">
+                                    <div class="flex items-center gap-2 text-[var(--danger-color)]">
                                         <span class="text-lg">"⚠️"</span>
                                         <h3 class="font-bold text-sm">"设定冲突警告（Strict Consistency Check）"</h3>
                                     </div>
                                     <button
-                                        class="text-slate-400 hover:text-slate-600 font-mono text-lg"
+                                        class="text-[var(--text-muted)] hover:text-[var(--text-primary)] font-mono text-lg rounded px-1 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                                        aria-label="关闭冲突警告"
                                         on:click=move |_| is_open.set(false)
                                     >
                                         "✕"
@@ -63,16 +64,16 @@ where
                                 </div>
 
                                 // Body
-                                <div class="p-5 space-y-4 overflow-y-auto text-xs text-slate-700">
+                                <div class="p-5 space-y-4 overflow-y-auto text-xs text-[var(--text-secondary)]">
                                     <div>
-                                        <span class="font-bold text-slate-900 block mb-1">"【冲突核心点】"</span>
-                                        <p class="p-2.5 bg-red-50/60 border border-red-200 rounded-lg text-red-800">
+                                        <span class="font-bold text-[var(--text-primary)] block mb-1">"【冲突核心点】"</span>
+                                        <p class="p-2.5 bg-[var(--accent-soft)] border border-[var(--danger-color)] rounded-lg text-[var(--danger-color)]">
                                             {info.conflict_point.clone()}
                                         </p>
                                     </div>
 
                                     <div>
-                                        <span class="font-bold text-slate-900 block mb-1">"【关联设定】"</span>
+                                        <span class="font-bold text-[var(--text-primary)] block mb-1">"【关联设定】"</span>
                                         <div class="flex flex-wrap gap-1.5">
                                             {if has_related {
                                                 related
@@ -86,10 +87,10 @@ where
                                                         };
                                                         view! {
                                                             <span
-                                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700"
+                                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-md surface-subtle border border-[var(--border-color)] text-[var(--text-secondary)]"
                                                                 title=format!("{}#{}", r.entity_type, r.id)
                                                             >
-                                                                <span class="text-[10px] text-slate-400">{label}</span>
+                                                                <span class="text-[10px] text-[var(--text-muted)]">{label}</span>
                                                                 <span class="font-semibold">{r.title.clone()}</span>
                                                             </span>
                                                         }
@@ -98,7 +99,7 @@ where
                                                     .into_any()
                                             } else {
                                                 view! {
-                                                    <span class="text-slate-500">
+                                                    <span class="text-[var(--text-muted)]">
                                                         {format!("{} · {}（未能定位到具体条目）", info.setting_module, info.setting_title)}
                                                     </span>
                                                 }
@@ -108,8 +109,8 @@ where
                                     </div>
 
                                     <div>
-                                        <span class="font-bold text-slate-900 block mb-1">"【证据】"</span>
-                                        <p class="p-2.5 bg-amber-50/60 border border-amber-200 rounded-lg text-amber-900 leading-relaxed whitespace-pre-wrap">
+                                        <span class="font-bold text-[var(--text-primary)] block mb-1">"【证据】"</span>
+                                        <p class="p-2.5 bg-[var(--accent-soft)] border border-[var(--warning-color)] rounded-lg text-[var(--warning-color)] leading-relaxed whitespace-pre-wrap">
                                             {if evidence.is_empty() {
                                                 "（模型未摘录引用原句，请结合下方原因判断）".to_string()
                                             } else {
@@ -120,25 +121,26 @@ where
 
                                     <div>
                                         <div class="flex items-center justify-between mb-1">
-                                            <span class="font-bold text-slate-900">"【置信度】"</span>
-                                            <span class="font-mono text-slate-600">{confidence_label}</span>
+                                            <span class="font-bold text-[var(--text-primary)]">"【置信度】"</span>
+                                            <span class="font-mono text-[var(--text-secondary)]">{confidence_label}</span>
                                         </div>
-                                        <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                                            <div class="h-full bg-red-500 rounded-full" style=confidence_width></div>
+                                        <div class="h-1.5 w-full bg-[var(--accent-soft)] rounded-full overflow-hidden">
+                                            <div class="h-full bg-[var(--danger-color)] rounded-full" style=confidence_width></div>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <span class="font-bold text-slate-900 block mb-1">"【判定依据与冲突原因】"</span>
-                                        <p class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 leading-relaxed">
+                                        <span class="font-bold text-[var(--text-primary)] block mb-1">"【判定依据与冲突原因】"</span>
+                                        <p class="p-2.5 surface-subtle border border-[var(--border-color)] rounded-lg text-[var(--text-secondary)] leading-relaxed">
                                             {info.reason.clone()}
                                         </p>
                                     </div>
 
                                     <div>
-                                        <span class="font-bold text-blue-700 block mb-1">"【AI 建议的设定改动方案（可直接编辑）】"</span>
+                                        <span class="font-bold text-[var(--accent-color)] block mb-1">"【AI 建议的设定改动方案（可直接编辑）】"</span>
                                         <textarea
-                                            class="w-full p-2.5 bg-blue-50/40 border border-blue-200 rounded-lg focus:outline-blue-500 min-h-[70px]"
+                                            class="w-full p-2.5 bg-[var(--accent-soft)] border border-[var(--border-color)] rounded-lg focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] min-h-[70px]"
+                                            aria-label="AI 建议的设定改动方案"
                                             prop:value=move || proposed_change.get()
                                             on:input=move |ev| proposed_change.set(event_target_value(&ev))
                                         ></textarea>
@@ -146,15 +148,15 @@ where
                                 </div>
 
                                 // Choices footer
-                                <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2.5">
+                                <div class="px-5 py-3 border-t border-[var(--border-color)] surface-subtle flex flex-wrap items-center justify-end gap-2.5">
                                     <button
-                                        class="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-md font-medium transition-colors"
+                                        class="px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--accent-soft)] rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                         on:click=move |_| is_open.set(false)
                                     >
                                         "放弃写入"
                                     </button>
                                     <button
-                                        class="px-3 py-1.5 text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-md font-semibold transition-colors"
+                                        class="px-3 py-1.5 text-xs bg-[var(--accent-soft)] hover:bg-[var(--surface-raised)] text-[var(--warning-color)] rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                         on:click=move |_| {
                                             on_rewrite_without_conflict();
                                             is_open.set(false);
@@ -163,7 +165,7 @@ where
                                         "换一种不冲突写法"
                                     </button>
                                     <button
-                                        class="px-3 py-1.5 text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-md font-semibold transition-colors"
+                                        class="px-3 py-1.5 text-xs bg-[var(--accent-soft)] hover:bg-[var(--surface-raised)] text-[var(--text-primary)] rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                         title="忽略冲突警告，保留既有设定不变，直接将生成的文字插入正文"
                                         on:click=move |_| {
                                             on_force_apply();
@@ -177,7 +179,7 @@ where
                                             let title = format!("本章不再提示：{}", ignore_label);
                                             view! {
                                                 <button
-                                                    class="px-3 py-1.5 text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-md font-semibold transition-colors"
+                                                    class="px-3 py-1.5 text-xs surface-modal text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] rounded-md font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                                     title=title
                                                     on:click=move |_| {
                                                         on_ignore_this_kind();
@@ -193,7 +195,7 @@ where
                                         }
                                     }}
                                     <button
-                                        class="px-3.5 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-md font-semibold shadow-xs transition-colors"
+                                        class="px-3.5 py-1.5 text-xs bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] rounded-md font-semibold shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                         on:click=move |_| {
                                             on_update_setting_and_continue(proposed_change.get());
                                             is_open.set(false);

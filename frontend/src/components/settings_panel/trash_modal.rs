@@ -138,23 +138,23 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
             }
 
             view! {
-                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/60 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/35 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
+                    <div class="surface-modal border border-[var(--border-color)] rounded-xl shadow-2xl w-full max-w-4xl h-[min(85dvh,820px)] max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden text-[var(--text-primary)]">
                         // Header
-                        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+                        <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle">
                             <div class="flex items-center gap-3">
                                 <span class="text-xl">"🗑️"</span>
                                 <div>
-                                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">
+                                    <h2 class="text-base font-bold text-[var(--text-primary)]">
                                         "回收站 (Recycle Bin)"
                                     </h2>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    <p class="text-xs text-[var(--text-muted)]">
                                         "误删的卷、章、世界观、角色和剧情均可在此完整找回或彻底抹除。"
                                     </p>
                                 </div>
                             </div>
                             <button
-                                class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-lg cursor-pointer"
+                                class="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition-colors text-lg cursor-pointer"
                                 title="关闭"
                                 on:click=move |_| is_open.set(false)
                             >
@@ -163,9 +163,9 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                         </div>
 
                         // Filter Toolbar
-                        <div class="px-6 py-2.5 bg-slate-100/70 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div class="px-6 py-2.5 surface-subtle border-b border-[var(--border-color)] flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">"类型筛选:"</span>
+                                <span class="text-xs font-semibold text-[var(--text-muted)] mr-1">"类型筛选:"</span>
                                 {[("all", "全部"), ("volume", "卷目"), ("chapter", "章节"), ("worldview", "世界观"), ("character", "角色"), ("plot", "剧情")].into_iter().map(|(key, label)| {
                                     let is_active = move || filter_type.get() == key;
                                     view! {
@@ -174,9 +174,9 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                                 format!(
                                                     "px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer {}",
                                                     if is_active() {
-                                                        "bg-white dark:bg-slate-800 font-bold text-blue-600 dark:text-blue-400 shadow-xs border border-slate-300 dark:border-slate-700"
+                                                        "surface-raised font-bold text-[var(--accent-color)] shadow-xs border border-[var(--border-color)]"
                                                     } else {
-                                                        "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60"
+                                                        "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]"
                                                     }
                                                 )
                                             }
@@ -189,7 +189,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                             </div>
 
                             <div class="flex items-center gap-3">
-                                <span class="text-xs text-slate-400">
+                                <span class="text-xs text-[var(--text-muted)]">
                                     {move || format!("共 {} 项已废弃", get_filtered_items().len())}
                                 </span>
 
@@ -199,7 +199,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                     } else {
                                         view! {
                                             <button
-                                                class="px-2.5 py-1 text-xs rounded-md font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 transition-colors cursor-pointer"
+                                                class="px-2.5 py-1 text-xs rounded-md font-semibold text-[var(--danger-color)] hover:bg-[var(--surface-subtle)] border border-[var(--border-color)] transition-colors cursor-pointer"
                                                 on:click=move |_| show_confirm_empty.set(true)
                                             >
                                                 "清空回收站"
@@ -214,20 +214,20 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                         {move || {
                             if show_confirm_empty.get() {
                                 view! {
-                                    <div class="px-6 py-3 bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-900/50 flex items-center justify-between animate-in fade-in">
-                                        <div class="flex items-center gap-2 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+                                    <div class="px-6 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center justify-between animate-in fade-in">
+                                        <div class="flex items-center gap-2 text-[var(--danger-color)] text-xs font-semibold">
                                             <span>"⚠️"</span>
                                             <span>"确定要彻底清空回收站吗？此操作无法撤销，所有回收站内容将被物理删除！"</span>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <button
-                                                class="px-3 py-1 text-xs rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-300 cursor-pointer"
+                                                class="px-3 py-1 text-xs rounded surface-subtle text-[var(--text-secondary)] font-medium hover:bg-[var(--surface-subtle)] cursor-pointer"
                                                 on:click=move |_| show_confirm_empty.set(false)
                                             >
                                                 "取消"
                                             </button>
                                             <button
-                                                class="px-3 py-1 text-xs rounded bg-rose-600 text-white font-bold hover:bg-rose-700 shadow-xs cursor-pointer"
+                                                class="px-3 py-1 text-xs rounded bg-[var(--danger-color)] text-white font-bold hover:bg-[var(--danger-hover)] shadow-xs cursor-pointer"
                                                 on:click=move |_| handle_empty_trash()
                                             >
                                                 "确认清空"
@@ -249,14 +249,14 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                     return view! { <div></div> }.into_any();
                                 }
                                 view! {
-                                    <div class="space-y-2 pb-3 mb-1 border-b border-slate-200 dark:border-slate-800">
+                                    <div class="space-y-2 pb-3 mb-1 border-b border-[var(--border-color)]">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs font-bold text-rose-600 dark:text-rose-400">"已删除的作品"</span>
-                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-semibold">
+                                            <span class="text-xs font-bold text-[var(--danger-color)]">"已删除的作品"</span>
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--danger-color)] font-semibold">
                                                 {format!("{} 个", novels.len())}
                                             </span>
                                         </div>
-                                        <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                                        <p class="text-[11px] text-[var(--text-muted)]">
                                             "作品及其全部内容已被移入废弃状态。恢复后可在左栏「📚 作品」中切换过去。"
                                         </p>
                                         <For
@@ -274,30 +274,30 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                                     move || operating_id.get().as_deref() == Some(id.as_str())
                                                 };
                                                 view! {
-                                                    <div class="flex items-center justify-between p-3 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/20">
+                                                    <div class="flex items-center justify-between p-3 rounded-lg border border-[var(--border-color)] bg-[var(--surface-subtle)]">
                                                         <div class="min-w-0">
                                                             <div class="flex items-center gap-2">
-                                                                <span class="px-1.5 py-0.5 text-[10px] rounded border font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border-rose-300 dark:border-rose-800">
+                                                                <span class="px-1.5 py-0.5 text-[10px] rounded border font-semibold bg-[var(--surface-subtle)] text-[var(--danger-color)] border-[var(--border-color)]">
                                                                     "作品"
                                                                 </span>
-                                                                <span class="font-bold text-sm text-slate-700 dark:text-slate-200 truncate">
+                                                                <span class="font-bold text-sm text-[var(--text-secondary)] truncate">
                                                                     {item.title.clone()}
                                                                 </span>
                                                             </div>
-                                                            <div class="text-[10px] text-slate-400 mt-0.5">
+                                                            <div class="text-[10px] text-[var(--text-muted)] mt-0.5">
                                                                 "删除于 " {item.deleted_at.clone()}
                                                             </div>
                                                         </div>
                                                         <div class="flex items-center gap-1.5 shrink-0">
                                                             <button
-                                                                class="px-2.5 py-1 text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer disabled:opacity-40"
+                                                                class="px-2.5 py-1 text-xs bg-[var(--surface-subtle)] text-[var(--success-color)] border border-[var(--border-color)] rounded-md hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer disabled:opacity-40"
                                                                 disabled=is_busy_restore
                                                                 on:click=move |_| handle_restore_novel(rid.clone())
                                                             >
                                                                 "恢复"
                                                             </button>
                                                             <button
-                                                                class="px-2.5 py-1 text-xs text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 rounded-md hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer disabled:opacity-40"
+                                                                class="px-2.5 py-1 text-xs text-[var(--danger-color)] border border-[var(--border-color)] rounded-md hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer disabled:opacity-40"
                                                                 disabled=is_busy_purge
                                                                 title="彻底删除，不可恢复"
                                                                 on:click=move |_| handle_purge_novel(pid.clone())
@@ -316,7 +316,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                             {move || {
                                 if is_loading.get() {
                                     return view! {
-                                        <div class="p-12 text-center text-xs text-slate-400">
+                                        <div class="p-12 text-center text-xs text-[var(--text-muted)]">
                                             <span class="inline-block animate-spin mr-1">"↻"</span>
                                             "加载回收站项目..."
                                         </div>
@@ -327,10 +327,10 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
 
                                 if list.is_empty() {
                                     return view! {
-                                        <div class="p-16 text-center text-xs text-slate-400">
+                                        <div class="p-16 text-center text-xs text-[var(--text-muted)]">
                                             <p class="text-2xl mb-2">"🍃"</p>
-                                            <p class="text-sm font-semibold text-slate-600 dark:text-slate-400">"回收站空空如也"</p>
-                                            <p class="mt-1 text-slate-400">"被删除的卷目、章节与设定将暂存于此，随时可以找回。"</p>
+                                            <p class="text-sm font-semibold text-[var(--text-secondary)]">"回收站空空如也"</p>
+                                            <p class="mt-1 text-[var(--text-muted)]">"被删除的卷目、章节与设定将暂存于此，随时可以找回。"</p>
                                         </div>
                                     }.into_any();
                                 }
@@ -339,10 +339,10 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                     <div class="space-y-3">
                                         {list.into_iter().map(|item| {
                                             let (badge_text, badge_class) = match item.item_type.as_str() {
-                                                "volume" => ("卷目", "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800"),
-                                                "chapter" => ("章节", "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-800"),
-                                                "character" => ("角色", "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"),
-                                                "plot" => ("剧情", "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border-purple-300 dark:border-purple-800"),
+                                                "volume" => ("卷目", "bg-[var(--surface-subtle)] text-[var(--warning-color)] border-[var(--border-color)]"),
+                                                "chapter" => ("章节", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
+                                                "character" => ("角色", "bg-[var(--surface-subtle)] text-[var(--success-color)] border-[var(--border-color)]"),
+                                                "plot" => ("剧情", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
                                                 _ => ("世界观", "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800"),
                                             };
 
@@ -358,7 +358,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                             let id_for_op2 = item.id.clone();
 
                                             view! {
-                                                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 flex items-center justify-between gap-4 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                                                <div class="p-3.5 rounded-xl border border-[var(--border-color)] surface-subtle flex items-center justify-between gap-4 shadow-xs hover:border-[var(--border-color)] transition-colors">
                                                     <div class="flex items-center gap-3 flex-1 min-w-0">
                                                         <span class=format!("text-xs px-2 py-0.5 rounded border font-semibold shrink-0 {}", badge_class)>
                                                             {badge_text}
@@ -366,16 +366,16 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
 
                                                         <div class="flex-1 min-w-0">
                                                             <div class="flex items-center gap-2">
-                                                                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                                <h4 class="text-sm font-bold text-[var(--text-primary)] truncate">
                                                                     {item_title}
                                                                 </h4>
-                                                                <span class="text-xs text-slate-400 font-mono shrink-0">
+                                                                <span class="text-xs text-[var(--text-muted)] font-mono shrink-0">
                                                                     "删除于 " {item_deleted_at}
                                                                 </span>
                                                             </div>
                                                             {if !item_snippet.is_empty() {
                                                                 view! {
-                                                                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 font-serif">
+                                                                    <p class="text-xs text-[var(--text-muted)] truncate mt-0.5 font-serif">
                                                                         {item_snippet}
                                                                     </p>
                                                                 }.into_any()
@@ -387,7 +387,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
 
                                                     <div class="flex items-center gap-2 shrink-0">
                                                         <button
-                                                            class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-700/60 shadow-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                                            class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle)] text-[var(--accent-color)] border border-[var(--border-color)] shadow-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                                                             disabled=move || operating_id.get().as_deref() == Some(&id_for_op1)
                                                             on:click=move |_| handle_restore(type_for_restore.clone(), id_for_restore.clone())
                                                         >
@@ -396,7 +396,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                                         </button>
 
                                                         <button
-                                                            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800/60 transition-colors cursor-pointer disabled:opacity-50"
+                                                            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle)] text-[var(--danger-color)] border border-[var(--border-color)] transition-colors cursor-pointer disabled:opacity-50"
                                                             disabled=move || operating_id.get().as_deref() == Some(&id_for_op2)
                                                             title="物理彻底抹除"
                                                             on:click=move |_| handle_purge(type_for_purge.clone(), id_for_purge.clone())

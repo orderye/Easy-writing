@@ -11,6 +11,10 @@ use leptos::prelude::*;
 pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
     // App Preferences state
     let theme = RwSignal::new("system".to_string());
+    let background_style = RwSignal::new("liquid_glass".to_string());
+    let background_motion = RwSignal::new("system".to_string());
+    let transparency = RwSignal::new("system".to_string());
+    let original_appearance = RwSignal::new(None::<(String, String, String, String)>);
     let font_size = RwSignal::new("16".to_string());
     let line_height = RwSignal::new("1.8".to_string());
     let auto_save_interval = RwSignal::new("30".to_string());
@@ -24,6 +28,7 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
     let conflict_scope = RwSignal::new("all".to_string());
     let conflict_threshold = RwSignal::new("0.6".to_string());
     let pref_status = RwSignal::new(String::new());
+    let pref_failed = RwSignal::new(false);
 
     // 组件挂载时加载该标签页自己的偏好；原先由父组件 load_data 统一读取
     Effect::new(move |_| {
@@ -32,6 +37,21 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
             if let Ok(Some(val)) = read_setting(keys::THEME).await {
                 theme.set(val);
             }
+            if let Ok(Some(val)) = read_setting(keys::UI_BACKGROUND_STYLE).await {
+                background_style.set(val);
+            }
+            if let Ok(Some(val)) = read_setting(keys::UI_BACKGROUND_MOTION).await {
+                background_motion.set(val);
+            }
+            if let Ok(Some(val)) = read_setting(keys::UI_TRANSPARENCY).await {
+                transparency.set(val);
+            }
+            original_appearance.set(Some((
+                theme.get_untracked(),
+                background_style.get_untracked(),
+                background_motion.get_untracked(),
+                transparency.get_untracked(),
+            )));
             if let Ok(Some(val)) = read_setting(keys::FONT_SIZE).await {
                 font_size.set(val);
             }
@@ -62,10 +82,28 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
         });
     });
 
+    // 外观采用预览事务：切换标签或关闭设置而未保存时恢复原值。
+    on_cleanup(move || {
+        if let Some((old_theme, old_background, old_motion, old_transparency)) =
+            original_appearance.get_untracked()
+        {
+            crate::theme::apply_theme(app_ctx, &old_theme);
+            crate::bridge::theme::apply_background_preferences(
+                &old_background,
+                &old_motion,
+                &old_transparency,
+            );
+        }
+    });
+
     // Save Preferences
     let on_save_preferences = move |_| {
         pref_status.set("正在保存偏好设置...".to_string());
+        pref_failed.set(false);
         let current_theme = theme.get();
+        let current_background = background_style.get();
+        let current_motion = background_motion.get();
+        let current_transparency = transparency.get();
         let current_fs = font_size.get();
         let current_lh = line_height.get();
         let current_intv = auto_save_interval.get();
@@ -80,6 +118,15 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
             let mut failures: Vec<String> = Vec::new();
             if let Err(e) = write_setting(keys::THEME, current_theme.clone()).await {
                 failures.push(format!("主题: {e}"));
+            }
+            if let Err(e) = write_setting(keys::UI_BACKGROUND_STYLE, current_background.clone()).await {
+                failures.push(format!("背景: {e}"));
+            }
+            if let Err(e) = write_setting(keys::UI_BACKGROUND_MOTION, current_motion.clone()).await {
+                failures.push(format!("背景动态: {e}"));
+            }
+            if let Err(e) = write_setting(keys::UI_TRANSPARENCY, current_transparency.clone()).await {
+                failures.push(format!("透明度: {e}"));
             }
             if let Err(e) = write_setting(keys::FONT_SIZE, current_fs.clone()).await {
                 failures.push(format!("字号: {e}"));
@@ -131,12 +178,33 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
             }
 
             if !failures.is_empty() {
-                pref_status.set(format!("✕ 偏好设置未保存：{}", failures.join("；")));
+                pref_failed.set(true);
+                pref_status.set(format!("偏好设置未保存：{}", failures.join("；")));
+                if let Some((old_theme, old_background, old_motion, old_transparency)) =
+                    original_appearance.get_untracked()
+                {
+                    crate::theme::apply_theme(app_ctx, &old_theme);
+                    crate::bridge::theme::apply_background_preferences(
+                        &old_background,
+                        &old_motion,
+                        &old_transparency,
+                    );
+                }
                 return;
             }
 
-            // 只有全部持久化成功后才应用 live，避免 UI 显示一个没存进去的值。
+            original_appearance.set(Some((
+                current_theme.clone(),
+                current_background.clone(),
+                current_motion.clone(),
+                current_transparency.clone(),
+            )));
             crate::theme::apply_theme(app_ctx, &current_theme);
+            crate::bridge::theme::apply_background_preferences(
+                &current_background,
+                &current_motion,
+                &current_transparency,
+            );
             let fs_num = current_fs.parse::<u32>().unwrap_or(16);
             app_ctx.font_size.set(fs_num);
             app_ctx.line_height.set(current_lh.clone());
@@ -151,9 +219,9 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
     };
 
     view! {
-        <div class="max-w-md space-y-5 text-xs text-slate-700 dark:text-slate-300">
-            <div class="space-y-1.5">
-                <label class="font-semibold block text-slate-800 dark:text-slate-200">"外观主题"</label>
+        <div class="max-w-md space-y-5 text-xs text-[var(--text-secondary)]">
+            <div class="space-y-2">
+                <label class="font-semibold block text-[var(--text-primary)]">"外观主题"</label>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {crate::theme::THEME_OPTIONS
                         .iter()
@@ -162,17 +230,23 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
+                                    aria-pressed=move || theme.get() == value
                                     class=move || format!(
-                                        "px-3 py-2.5 rounded border text-center transition-colors cursor-pointer {}",
+                                        "px-3 py-2.5 rounded-lg border text-center transition-colors cursor-pointer {}",
                                         if theme.get() == value {
-                                            "border-blue-600 bg-blue-50 text-blue-700 font-bold dark:bg-blue-950/70 dark:border-blue-500 dark:text-blue-300"
+                                            "border-[var(--accent-color)] bg-[var(--accent-soft)] text-[var(--text-primary)] font-semibold"
                                         } else {
-                                            "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700/60"
+                                            "border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]"
                                         }
                                     )
                                     on:click=move |_| {
                                         theme.set(value.to_string());
-                                        crate::bridge::theme::apply_app_theme(value);
+                                        crate::bridge::theme::apply_appearance(
+                                            value,
+                                            &background_style.get_untracked(),
+                                            &background_motion.get_untracked(),
+                                            &transparency.get_untracked(),
+                                        );
                                     }
                                 >
                                     {*label}
@@ -183,65 +257,138 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                         .collect::<Vec<_>>()}
                 </div>
             </div>
+            <div class="space-y-2">
+                <label class="font-semibold block text-[var(--text-primary)]">"背景效果"</label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                        ("liquid_glass", "液态玻璃", "低速流动环境光与轻盈层次"),
+                        ("liquid_blur", "液态模糊", "静态柔焦与更高不透明度"),
+                        ("solid", "纯净纯色", "关闭透明与背景效果"),
+                    ].iter().map(|(value, label, description)| {
+                        let value = *value;
+                        view! {
+                            <button
+                                type="button"
+                                aria-pressed=move || background_style.get() == value
+                                class=move || format!(
+                                    "rounded-xl border px-3 py-3 text-left transition-colors cursor-pointer {}",
+                                    if background_style.get() == value {
+                                        "border-[var(--accent-color)] bg-[var(--accent-soft)]"
+                                    } else {
+                                        "border-[var(--border-color)] bg-[var(--surface-raised)] hover:bg-[var(--surface-subtle)]"
+                                    }
+                                )
+                                on:click=move |_| {
+                                    background_style.set(value.to_string());
+                                    crate::bridge::theme::apply_background_preferences(
+                                        value,
+                                        &background_motion.get_untracked(),
+                                        &transparency.get_untracked(),
+                                    );
+                                }
+                            >
+                                <span class="block font-semibold text-[var(--text-primary)]">{*label}</span>
+                                <span class="mt-1 block text-[11px] leading-4 text-[var(--text-muted)]">{*description}</span>
+                            </button>
+                        }.into_any()
+                    }).collect::<Vec<_>>()}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <label class="space-y-1 block">
+                        <span class="font-semibold block text-[var(--text-primary)]">"背景动态"</span>
+                        <select
+                            class="w-full p-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-primary)]"
+                            on:change=move |ev| {
+                                let value = event_target_value(&ev);
+                                background_motion.set(value.clone());
+                                crate::bridge::theme::apply_background_preferences(
+                                    &background_style.get_untracked(), &value, &transparency.get_untracked(),
+                                );
+                            }
+                        >
+                            <option value="system" selected=move || background_motion.get() == "system">"跟随系统"</option>
+                            <option value="on" selected=move || background_motion.get() == "on">"开启"</option>
+                            <option value="off" selected=move || background_motion.get() == "off">"关闭"</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1 block">
+                        <span class="font-semibold block text-[var(--text-primary)]">"透明度"</span>
+                        <select
+                            class="w-full p-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-primary)]"
+                            on:change=move |ev| {
+                                let value = event_target_value(&ev);
+                                transparency.set(value.clone());
+                                crate::bridge::theme::apply_background_preferences(
+                                    &background_style.get_untracked(), &background_motion.get_untracked(), &value,
+                                );
+                            }
+                        >
+                            <option value="system" selected=move || transparency.get() == "system">"跟随系统"</option>
+                            <option value="standard" selected=move || transparency.get() == "standard">"标准"</option>
+                            <option value="reduced" selected=move || transparency.get() == "reduced">"降低"</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
             <div class="space-y-1">
-                <label class="font-semibold block text-slate-800 dark:text-slate-200">"正文字号 (px)"</label>
+                <label class="font-semibold block text-[var(--text-primary)]">"正文字号 (px)"</label>
                 <input
                     type="number"
-                    class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                    class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                     prop:value=move || font_size.get()
                     on:input=move |ev| font_size.set(event_target_value(&ev))
                 />
             </div>
             <div class="space-y-1">
-                <label class="font-semibold block text-slate-800 dark:text-slate-200">"正文行高"</label>
+                <label class="font-semibold block text-[var(--text-primary)]">"正文行高"</label>
                 <input
                     type="text"
-                    class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                    class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                     prop:value=move || line_height.get()
                     on:input=move |ev| line_height.set(event_target_value(&ev))
                 />
             </div>
             <div class="space-y-1">
-                <label class="font-semibold block text-slate-800 dark:text-slate-200">"自动保存间隔 (秒)"</label>
+                <label class="font-semibold block text-[var(--text-primary)]">"自动保存间隔 (秒)"</label>
                 <input
                     type="number"
-                    class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                    class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                     prop:value=move || auto_save_interval.get()
                     on:input=move |ev| auto_save_interval.set(event_target_value(&ev))
                 />
             </div>
-            <div class="flex items-start justify-between gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div class="flex items-start justify-between gap-4 p-3 rounded-lg border border-[var(--border-color)]">
                 <div>
-                    <label class="font-semibold block text-slate-800 dark:text-slate-200">"保存章节后自动提炼"</label>
-                    <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                    <label class="font-semibold block text-[var(--text-primary)]">"保存章节后自动提炼"</label>
+                    <span class="text-[11px] text-[var(--text-muted)]">
                         "开启后，保存正文时后台静默提炼世界观 / 角色 / 剧情 / 章摘要候选；默认关闭，仅手动点「提炼本章」。"</span>
                 </div>
                 <input
                     type="checkbox"
-                    class="w-4 h-4 mt-0.5 text-blue-600 rounded cursor-pointer shrink-0"
+                    class="w-4 h-4 mt-0.5 text-[var(--accent-color)] rounded cursor-pointer shrink-0"
                     prop:checked=move || auto_extract.get()
                     on:change=move |ev| auto_extract.set(event_target_checked(&ev))
                 />
             </div>
-            <div class="space-y-2 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div class="space-y-2 p-3 rounded-lg border border-[var(--border-color)]">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <label class="font-semibold block text-slate-800 dark:text-slate-200">"插入正文前检查设定冲突"</label>
-                        <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                        <label class="font-semibold block text-[var(--text-primary)]">"插入正文前检查设定冲突"</label>
+                        <span class="text-[11px] text-[var(--text-muted)]">
                             "开启后，AI 生成的文字写入正文前会先对照设定检查；关闭后不再发起这类请求，文字直接插入。"</span>
                     </div>
                     <input
                         type="checkbox"
-                        class="w-4 h-4 mt-0.5 text-blue-600 rounded cursor-pointer shrink-0"
+                        class="w-4 h-4 mt-0.5 text-[var(--accent-color)] rounded cursor-pointer shrink-0"
                         prop:checked=move || conflict_check_enabled.get()
                         on:change=move |ev| conflict_check_enabled.set(event_target_checked(&ev))
                     />
                 </div>
                 <div class="grid grid-cols-2 gap-4 pt-1">
                     <div>
-                        <label class="font-semibold block mb-1 text-slate-800 dark:text-slate-200">"检查范围"</label>
+                        <label class="font-semibold block mb-1 text-[var(--text-primary)]">"检查范围"</label>
                         <select
-                            class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                            class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                             on:change=move |ev| conflict_scope.set(event_target_value(&ev))
                         >
                             <option value="all" selected=move || conflict_scope.get() == "all">
@@ -251,30 +398,30 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                                 "仅硬性设定（已标记「恒入」的条目）"
                             </option>
                         </select>
-                        <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                        <span class="text-[11px] text-[var(--text-muted)]">
                             "「仅硬性设定」只看在设定面板标记为恒入的条目；没有标记时不会凭空发起检测。"</span>
                     </div>
                     <div>
-                        <label class="font-semibold block mb-1 text-slate-800 dark:text-slate-200">"置信度阈值 (0–1)"</label>
+                        <label class="font-semibold block mb-1 text-[var(--text-primary)]">"置信度阈值 (0–1)"</label>
                         <input
                             type="number"
                             min="0"
                             max="1"
                             step="0.05"
-                            class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                            class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                             prop:value=move || conflict_threshold.get()
                             on:input=move |ev| conflict_threshold.set(event_target_value(&ev))
                         />
-                        <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                        <span class="text-[11px] text-[var(--text-muted)]">
                             "低于此值的结果不弹窗（默认 0.6）。模型未给出置信度时不按低置信处理。"</span>
                     </div>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="font-semibold block mb-1 text-slate-800 dark:text-slate-200">"提炼模式"</label>
+                    <label class="font-semibold block mb-1 text-[var(--text-primary)]">"提炼模式"</label>
                     <select
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                        class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                         on:change=move |ev| extraction_mode.set(event_target_value(&ev))
                     >
                         <option value="parallel_4" selected=move || extraction_mode.get() == "parallel_4">
@@ -284,34 +431,37 @@ pub fn PrefTab(app_ctx: AppContext) -> impl IntoView {
                             "单次调用（省请求，长章节易截断）"
                         </option>
                     </select>
-                    <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                    <span class="text-[11px] text-[var(--text-muted)]">
                         "并行四 Agent 分别提炼世界观 / 角色 / 剧情 / 章摘要；单次调用一次返回四类，省 3 次请求。"</span>
                 </div>
                 <div>
-                    <label class="font-semibold block mb-1 text-slate-800 dark:text-slate-200">"章节分块阈值 (字符)"</label>
+                    <label class="font-semibold block mb-1 text-[var(--text-primary)]">"章节分块阈值 (字符)"</label>
                     <input
                         type="number"
                         min="500"
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-blue-500"
+                        class="w-full p-2 border border-[var(--border-color)] rounded bg-[var(--surface-raised)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
                         prop:value=move || chunk_threshold.get()
                         on:input=move |ev| chunk_threshold.set(event_target_value(&ev))
                     />
-                    <span class="text-[11px] text-slate-400 dark:text-slate-500">
+                    <span class="text-[11px] text-[var(--text-muted)]">
                         "超过此长度的章节会按段落分块提炼后合并；默认 12000，低于 500 按默认处理。"</span>
                 </div>
             </div>
             <button
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium shadow-xs transition-colors cursor-pointer"
+                class="px-4 py-2 rounded-lg bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] font-medium transition-colors cursor-pointer"
                 on:click=on_save_preferences
             >
                 "保存写作偏好"
             </button>
 
             {move || if !pref_status.get().is_empty() {
+                let class = if pref_failed.get() {
+                    "p-3 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] text-xs font-semibold text-[var(--danger-color)]"
+                } else {
+                    "p-3 rounded-lg border border-[var(--success-border)] bg-[var(--success-soft)] text-xs font-semibold text-[var(--success-color)]"
+                };
                 view! {
-                    <div class="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-md text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                        {pref_status.get()}
-                    </div>
+                    <div class=class role="status">{pref_status.get()}</div>
                 }.into_any()
             } else {
                 view! { <div></div> }.into_any()

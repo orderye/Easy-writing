@@ -1,5 +1,6 @@
 use crate::bridge::theme::{set_editor_style, setup_theme_listener};
 use crate::components::layout::app_shell::AppShell;
+use crate::components::layout::appearance::AppearanceController;
 use crate::state::AppContext;
 use crate::tauri_api::{invoke_cmd, invoke_no_args};
 use leptos::prelude::*;
@@ -113,6 +114,7 @@ pub fn App() -> impl IntoView {
     });
 
     view! {
+        <AppearanceController app_ctx=app_ctx />
         <AppShell app_ctx=app_ctx />
     }
 }

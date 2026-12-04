@@ -284,28 +284,28 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                 return view! { <div></div> }.into_any();
             }
             view! {
-                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-slate-900/50 backdrop-blur-xs items-center justify-center z-50 p-4 sm:p-6 animate-in fade-in duration-150">
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-50 p-4 sm:p-6 animate-in fade-in duration-150">
+                    <div class="surface-modal rounded-2xl shadow-2xl max-w-3xl w-full border border-[var(--border-color)] min-h-0 overflow-hidden flex flex-col h-[min(90dvh,820px)] max-h-[calc(100dvh-2rem)]">
                         // 1. 顶部标题栏
-                        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-850/80">
+                        <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-lg">
+                                <div class="w-9 h-9 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-color)] flex items-center justify-center text-lg">
                                     "📚"
                                 </div>
                                 <div>
-                                    <h3 class="font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                    <h3 class="font-bold text-base text-[var(--text-primary)] flex items-center gap-2">
                                         "作品管理中心"
-                                        <span class="text-xs font-normal text-slate-400 dark:text-slate-500">
+                                        <span class="text-xs font-normal text-[var(--text-muted)]">
                                             {move || format!("共 {} 部作品", total_novels_count())}
                                         </span>
                                     </h3>
-                                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                                    <p class="text-xs text-[var(--text-muted)] mt-0.5">
                                         "查看全书结构与字数统计，支持修改作品信息、快速检索与无缝切换"
                                     </p>
                                 </div>
                             </div>
                             <button
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-lg font-mono"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer text-lg font-mono"
                                 title="关闭"
                                 on:click=move |_| is_open.set(false)
                             >
@@ -314,29 +314,29 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                         </div>
 
                         // 2. 统计指标看板 (KPI Banner)
-                        <div class="px-6 py-3.5 bg-slate-100/50 dark:bg-slate-850/40 border-b border-slate-200/80 dark:border-slate-800 grid grid-cols-4 gap-3 text-center">
-                            <div class="bg-white dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">"作品总数"</div>
-                                <div class="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                                    {move || total_novels_count()} <span class="text-xs font-normal text-slate-400">"部"</span>
+                        <div class="px-6 py-3.5 surface-subtle border-b border-[var(--border-color)] grid grid-cols-4 gap-3 text-center">
+                            <div class="surface-raised p-2.5 rounded-xl border border-[var(--border-color)] shadow-2xs">
+                                <div class="text-[11px] text-[var(--text-muted)] font-medium">"作品总数"</div>
+                                <div class="text-base font-bold text-[var(--text-primary)] mt-0.5">
+                                    {move || total_novels_count()} <span class="text-xs font-normal text-[var(--text-muted)]">"部"</span>
                                 </div>
                             </div>
-                            <div class="bg-white dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">"累计创作字数"</div>
-                                <div class="text-base font-bold text-blue-600 dark:text-blue-400 mt-0.5">
-                                    {move || format_number_commas(total_words_count())} <span class="text-xs font-normal text-slate-400">"字"</span>
+                            <div class="surface-raised p-2.5 rounded-xl border border-[var(--border-color)] shadow-2xs">
+                                <div class="text-[11px] text-[var(--text-muted)] font-medium">"累计创作字数"</div>
+                                <div class="text-base font-bold text-[var(--accent-color)] mt-0.5">
+                                    {move || format_number_commas(total_words_count())} <span class="text-xs font-normal text-[var(--text-muted)]">"字"</span>
                                 </div>
                             </div>
-                            <div class="bg-white dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">"总篇章数"</div>
-                                <div class="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                                    {move || total_chapters_count()} <span class="text-xs font-normal text-slate-400">"章"</span>
+                            <div class="surface-raised p-2.5 rounded-xl border border-[var(--border-color)] shadow-2xs">
+                                <div class="text-[11px] text-[var(--text-muted)] font-medium">"总篇章数"</div>
+                                <div class="text-base font-bold text-[var(--text-primary)] mt-0.5">
+                                    {move || total_chapters_count()} <span class="text-xs font-normal text-[var(--text-muted)]">"章"</span>
                                 </div>
                             </div>
-                            <div class="bg-white dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">"总卷数"</div>
-                                <div class="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                                    {move || total_volumes_count()} <span class="text-xs font-normal text-slate-400">"卷"</span>
+                            <div class="surface-raised p-2.5 rounded-xl border border-[var(--border-color)] shadow-2xs">
+                                <div class="text-[11px] text-[var(--text-muted)] font-medium">"总卷数"</div>
+                                <div class="text-base font-bold text-[var(--text-primary)] mt-0.5">
+                                    {move || total_volumes_count()} <span class="text-xs font-normal text-[var(--text-muted)]">"卷"</span>
                                 </div>
                             </div>
                         </div>
@@ -350,9 +350,9 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     return view! { <div></div> }.into_any();
                                 }
                                 let cls = if msg.starts_with('✓') {
-                                    "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                                    "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--success-color)]"
                                 } else {
-                                    "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300"
+                                    "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--danger-color)]"
                                 };
                                 view! {
                                     <div class=format!("p-3 rounded-xl border font-medium flex items-center justify-between {}", cls)>
@@ -370,10 +370,10 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                             // 操作栏：搜索框 + 新建作品触发按钮
                             <div class="flex items-center gap-3">
                                 <div class="relative flex-1">
-                                    <span class="absolute left-3 top-2.5 text-slate-400 text-xs pointer-events-none select-none">"🔍"</span>
+                                    <span class="absolute left-3 top-2.5 text-[var(--text-muted)] text-xs pointer-events-none select-none">"🔍"</span>
                                     <input
                                         type="text"
-                                        class="w-full text-xs pl-8 pr-8 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all"
+                                        class="w-full text-xs pl-8 pr-8 py-2 surface-subtle border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)]/40 transition-all"
                                         placeholder="检索作品名称、题材或简介内容..."
                                         prop:value=move || search_query.get()
                                         on:input=move |ev| search_query.set(event_target_value(&ev))
@@ -382,7 +382,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                         if !search_query.get().is_empty() {
                                             view! {
                                                 <button
-                                                    class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer select-none"
+                                                    class="absolute right-3 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-xs cursor-pointer select-none"
                                                     title="清空检索"
                                                     on:click=move |_| search_query.set(String::new())
                                                 >
@@ -395,7 +395,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     }}
                                 </div>
                                 <button
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-all cursor-pointer shadow-sm hover:shadow flex items-center gap-1.5 shrink-0"
+                                    class="px-4 py-2 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-xl font-medium transition-all cursor-pointer shadow-sm hover:shadow flex items-center gap-1.5 shrink-0"
                                     on:click=move |_| is_create_open.set(!is_create_open.get())
                                 >
                                     <span>{move || if is_create_open.get() { "✕ 收起" } else { "＋ 新建作品" }}</span>
@@ -408,17 +408,17 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     return view! { <div></div> }.into_any();
                                 }
                                 view! {
-                                    <div class="p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl space-y-3 animate-in fade-in duration-150">
+                                    <div class="p-4 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-2xl space-y-3 animate-in fade-in duration-150">
                                         <div class="flex items-center justify-between">
-                                            <span class="font-bold text-xs text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                                            <span class="font-bold text-xs text-[var(--accent-color)] flex items-center gap-1.5">
                                                 <span>"✨"</span> "新建作品档案"
                                             </span>
-                                            <span class="text-[11px] text-slate-400">"新建后将自动为你生成第一卷和第一章并载入工作台"</span>
+                                            <span class="text-[11px] text-[var(--text-muted)]">"新建后将自动为你生成第一卷和第一章并载入工作台"</span>
                                         </div>
                                         <div class="space-y-2">
                                             <input
                                                 type="text"
-                                                class="w-full p-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 text-xs font-medium"
+                                                class="w-full p-2.5 border border-[var(--border-color)] rounded-xl surface-raised text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)]/40 text-xs font-medium"
                                                 placeholder="输入新作品名称（必填，如《星海纪元》）..."
                                                 prop:value=move || new_title.get()
                                                 on:input=move |ev| new_title.set(event_target_value(&ev))
@@ -430,7 +430,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                             />
                                             <textarea
                                                 rows="2"
-                                                class="w-full p-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 text-xs resize-none"
+                                                class="w-full p-2.5 border border-[var(--border-color)] rounded-xl surface-raised text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)]/40 text-xs resize-none"
                                                 placeholder="作品简介（选填：故事核心设定、主角目标、题材风格等）..."
                                                 prop:value=move || new_synopsis.get()
                                                 on:input=move |ev| new_synopsis.set(event_target_value(&ev))
@@ -438,13 +438,13 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                         </div>
                                         <div class="flex items-center justify-end gap-2">
                                             <button
-                                                class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium transition-colors cursor-pointer text-xs"
+                                                class="px-3 py-1.5 rounded-lg border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] font-medium transition-colors cursor-pointer text-xs"
                                                 on:click=move |_| is_create_open.set(false)
                                             >
                                                 "取消"
                                             </button>
                                             <button
-                                                class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center gap-1"
+                                                class="px-4 py-1.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs flex items-center gap-1"
                                                 disabled=move || is_busy.get()
                                                 on:click=move |_| create_novel_now()
                                             >
@@ -461,7 +461,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     let list = filtered_novels();
                                     if list.is_empty() {
                                         return view! {
-                                            <div class="p-10 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/20 text-slate-400">
+                                            <div class="p-10 text-center rounded-2xl border border-dashed border-[var(--border-color)] surface-subtle text-[var(--text-muted)]">
                                                 <div class="text-3xl mb-2">"📭"</div>
                                                 <p class="font-medium text-xs">
                                                     {if search_query.get().is_empty() {
@@ -504,27 +504,27 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                             format!(
                                                                 "p-4 rounded-2xl border transition-all duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-4 {}",
                                                                 if is_curr_cls() {
-                                                                    "border-blue-400/80 bg-blue-50/60 dark:bg-blue-950/30 dark:border-blue-700/80 shadow-xs"
+                                                                    "border-[var(--border-color)] bg-[var(--surface-subtle)] shadow-xs"
                                                                 } else {
-                                                                    "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-2xs"
+                                                                    "border-[var(--border-color)] surface-raised hover:border-[var(--border-color)] hover:shadow-2xs"
                                                                 }
                                                             )
                                                         }>
                                                             // 左侧：封面书脊 + 标题与简介
                                                             <div class="flex items-start gap-3.5 min-w-0 flex-1">
                                                                 // 模拟小书脊封面
-                                                                <div class="w-10 h-13 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm border border-blue-400/30 select-none">
+                                                                <div class="w-10 h-13 rounded-lg bg-[var(--accent-color)] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm border border-[var(--border-color)] select-none">
                                                                     {first_char}
                                                                 </div>
 
                                                                 <div class="min-w-0 flex-1 space-y-1.5">
                                                                     <div class="flex items-center gap-2 flex-wrap">
-                                                                        <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">
+                                                                        <h4 class="font-bold text-sm text-[var(--text-primary)] truncate">
                                                                             {novel_stats.title.clone()}
                                                                         </h4>
                                                                         {move || if is_curr_badge() {
                                                                             view! {
-                                                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-600 text-white shrink-0 shadow-2xs">
+                                                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--accent-color)] text-white shrink-0 shadow-2xs">
                                                                                     "当前创作中"
                                                                                 </span>
                                                                             }.into_any()
@@ -534,7 +534,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                                     </div>
 
                                                                     // 作品简介预览
-                                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                                                    <p class="text-[11px] text-[var(--text-muted)] line-clamp-2 leading-relaxed">
                                                                         {if novel_stats.synopsis.trim().is_empty() {
                                                                             "暂无作品简介，点击「编辑」补充背景设定与核心概要...".to_string()
                                                                         } else {
@@ -543,15 +543,15 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                                     </p>
 
                                                                     // 指标标签行
-                                                                    <div class="flex items-center gap-3 text-[11px] text-slate-400 dark:text-slate-500 pt-0.5 flex-wrap">
-                                                                        <span class="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                                                                    <div class="flex items-center gap-3 text-[11px] text-[var(--text-muted)] pt-0.5 flex-wrap">
+                                                                        <span class="flex items-center gap-1 font-medium text-[var(--text-secondary)]">
                                                                             <span>"📊"</span> {format_word_count(novel_stats.word_count)}
                                                                         </span>
-                                                                        <span class="text-slate-300 dark:text-slate-700">"|"</span>
+                                                                        <span class="text-[var(--border-strong)]">"|"</span>
                                                                         <span>{novel_stats.volume_count} " 卷"</span>
-                                                                        <span class="text-slate-300 dark:text-slate-700">"|"</span>
+                                                                        <span class="text-[var(--border-strong)]">"|"</span>
                                                                         <span>{novel_stats.chapter_count} " 章"</span>
-                                                                        <span class="text-slate-300 dark:text-slate-700">"|"</span>
+                                                                        <span class="text-[var(--border-strong)]">"|"</span>
                                                                         <span>"更新于 " {novel_stats.updated_at.clone()}</span>
                                                                     </div>
                                                                 </div>
@@ -564,7 +564,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                                     if is_curr_switch() {
                                                                         view! {
                                                                             <button
-                                                                                class="px-3 py-1.5 rounded-xl bg-blue-100/70 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-semibold cursor-default text-xs"
+                                                                                class="px-3 py-1.5 rounded-xl bg-[var(--surface-subtle)] text-[var(--accent-color)] font-semibold cursor-default text-xs"
                                                                                 disabled=true
                                                                             >
                                                                                 "✓ 当前"
@@ -574,7 +574,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                                         let n_sw = n_switch.clone();
                                                                         view! {
                                                                             <button
-                                                                                class="px-3 py-1.5 rounded-xl border border-blue-500 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 font-medium transition-colors cursor-pointer text-xs"
+                                                                                class="px-3 py-1.5 rounded-xl border border-[var(--border-color)] text-[var(--accent-color)] hover:bg-[var(--surface-subtle)] font-medium transition-colors cursor-pointer text-xs"
                                                                                 disabled=move || is_busy.get()
                                                                                 title="切换到这部作品"
                                                                                 on:click=move |_| on_switch(n_sw.clone())
@@ -587,7 +587,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
 
                                                                 // 编辑元数据按钮
                                                                 <button
-                                                                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer text-xs font-medium"
+                                                                    class="px-2.5 py-1.5 rounded-xl border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] transition-colors cursor-pointer text-xs font-medium"
                                                                     title="修改作品名称与简介"
                                                                     on:click=move |_| {
                                                                         editing_novel.set(Some((
@@ -602,7 +602,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
 
                                                                 // 软删除按钮
                                                                 <button
-                                                                    class="px-2.5 py-1.5 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer text-xs font-medium"
+                                                                    class="px-2.5 py-1.5 rounded-xl text-[var(--danger-color)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer text-xs font-medium"
                                                                     title="移入废弃回收站（可随时恢复）"
                                                                     on:click=move |_| {
                                                                         pending_delete.set(Some((del_id.clone(), del_title.clone())));
@@ -621,9 +621,9 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                             </div>
 
                             // 底部折叠：已删除作品（回收站联动）
-                            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                            <div class="pt-4 border-t border-[var(--border-color)] space-y-3">
                                 <button
-                                    class="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-medium cursor-pointer"
+                                    class="flex items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium cursor-pointer"
                                     on:click=move |_| show_deleted.set(!show_deleted.get())
                                 >
                                     <span>{move || if show_deleted.get() { "▼" } else { "▶" }}</span>
@@ -639,7 +639,7 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                     let list = deleted_novels.get();
                                     if list.is_empty() {
                                         return view! {
-                                            <div class="text-[11px] text-slate-400 py-2 pl-4">
+                                            <div class="text-[11px] text-[var(--text-muted)] py-2 pl-4">
                                                 "回收站暂无已删除的作品"
                                             </div>
                                         }.into_any();
@@ -652,17 +652,17 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                                 children=move |item| {
                                                     let rid = item.id.clone();
                                                     view! {
-                                                        <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/50 opacity-80">
+                                                        <div class="flex items-center justify-between p-2.5 rounded-xl border border-[var(--border-color)] surface-subtle opacity-80">
                                                             <div class="min-w-0">
-                                                                <div class="font-medium text-slate-600 dark:text-slate-300 truncate line-through">
+                                                                <div class="font-medium text-[var(--text-secondary)] truncate line-through">
                                                                     {item.title.clone()}
                                                                 </div>
-                                                                <div class="text-[10px] text-slate-400">
+                                                                <div class="text-[10px] text-[var(--text-muted)]">
                                                                     "删除于 " {item.deleted_at.clone()}
                                                                 </div>
                                                             </div>
                                                             <button
-                                                                class="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer text-xs font-medium shrink-0"
+                                                                class="px-3 py-1 bg-[var(--surface-subtle)] text-[var(--success-color)] border border-[var(--border-color)] rounded-lg transition-colors cursor-pointer text-xs font-medium shrink-0"
                                                                 disabled=move || is_busy.get()
                                                                 on:click=move |_| on_restore_deleted(rid.clone())
                                                             >
@@ -686,25 +686,25 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                         return view! { <div></div> }.into_any();
                     };
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| editing_novel.set(None)) overlay="bg-slate-900/60 backdrop-blur-xs items-center justify-center z-[60] p-4">
-                            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
-                                    <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                        <ModalShell on_close=Callback::new(move |_| editing_novel.set(None)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-[60] p-4">
+                            <div class="surface-raised rounded-2xl shadow-2xl max-w-md w-full border border-[var(--border-color)] flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                                <div class="px-5 py-3.5 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle">
+                                    <h3 class="font-bold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                                         <span>"✏️"</span> "编辑作品信息"
                                     </h3>
                                     <button
-                                        class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm cursor-pointer"
+                                        class="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm cursor-pointer"
                                         on:click=move |_| editing_novel.set(None)
                                     >
                                         "✕"
                                     </button>
                                 </div>
-                                <div class="p-5 space-y-3 text-xs">
+                                <div class="min-h-0 overflow-y-auto p-5 space-y-3 text-xs">
                                     <div class="space-y-1">
-                                        <label class="font-bold text-slate-700 dark:text-slate-300">"作品名称"</label>
+                                        <label class="font-bold text-[var(--text-secondary)]">"作品名称"</label>
                                         <input
                                             type="text"
-                                            class="w-full p-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
+                                            class="w-full p-2.5 border border-[var(--border-color)] rounded-xl surface-raised text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)] font-medium"
                                             prop:value=title.clone()
                                             on:input=move |ev| {
                                                 if let Some((id, _, syn)) = editing_novel.get() {
@@ -714,10 +714,10 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                         />
                                     </div>
                                     <div class="space-y-1">
-                                        <label class="font-bold text-slate-700 dark:text-slate-300">"作品简介"</label>
+                                        <label class="font-bold text-[var(--text-secondary)]">"作品简介"</label>
                                         <textarea
                                             rows="4"
-                                            class="w-full p-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-none leading-relaxed"
+                                            class="w-full p-2.5 border border-[var(--border-color)] rounded-xl surface-raised text-[var(--text-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)] resize-none leading-relaxed"
                                             prop:value=synopsis.clone()
                                             on:input=move |ev| {
                                                 if let Some((id, t, _)) = editing_novel.get() {
@@ -727,15 +727,15 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                                         ></textarea>
                                     </div>
                                 </div>
-                                <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                                <div class="px-5 py-3.5 surface-subtle border-t border-[var(--border-color)] flex items-center justify-end gap-2">
                                     <button
-                                        class="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium transition-colors cursor-pointer text-xs"
+                                        class="px-3.5 py-1.5 rounded-xl border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] font-medium transition-colors cursor-pointer text-xs"
                                         on:click=move |_| editing_novel.set(None)
                                     >
                                         "取消"
                                     </button>
                                     <button
-                                        class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs"
+                                        class="px-4 py-1.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs"
                                         disabled=move || is_busy.get()
                                         on:click=move |_| save_edit_now()
                                     >
@@ -753,31 +753,31 @@ pub fn NovelManagerModal(app_ctx: AppContext) -> impl IntoView {
                         return view! { <div></div> }.into_any();
                     };
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| pending_delete.set(None)) overlay="bg-slate-900/60 backdrop-blur-xs items-center justify-center z-[60] p-4">
-                            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full border border-red-200 dark:border-red-900/60 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                                <div class="px-5 py-3.5 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900/60 flex items-center gap-2">
+                        <ModalShell on_close=Callback::new(move |_| pending_delete.set(None)) overlay="bg-black/35 backdrop-blur-xs items-center justify-center z-[60] p-4">
+                            <div class="surface-raised rounded-2xl shadow-2xl max-w-md w-full border border-[var(--border-color)] flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                                <div class="px-5 py-3.5 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center gap-2">
                                     <span class="text-lg">"⚠️"</span>
-                                    <h3 class="font-bold text-sm text-red-700 dark:text-red-300">
+                                    <h3 class="font-bold text-sm text-[var(--danger-color)]">
                                         "确认删除作品"
                                     </h3>
                                 </div>
-                                <div class="p-5 space-y-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                                <div class="p-5 space-y-3 text-xs text-[var(--text-secondary)] leading-relaxed">
                                     <p>
-                                        "即将把《" <strong class="text-slate-900 dark:text-slate-100">{title.clone()}</strong> "》移入废弃回收站。"
+                                        "即将把《" <strong class="text-[var(--text-primary)]">{title.clone()}</strong> "》移入废弃回收站。"
                                     </p>
-                                    <p class="text-slate-500 dark:text-slate-400">
+                                    <p class="text-[var(--text-muted)]">
                                         "作品下辖的全部卷、章节、设定及历史版本将一并安全标记废弃，本地数据库内容完整保留，你可随时在底部「已删除作品」中一键恢复。"
                                     </p>
                                 </div>
-                                <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                                <div class="px-5 py-3.5 surface-subtle border-t border-[var(--border-color)] flex items-center justify-end gap-2">
                                     <button
-                                        class="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium transition-colors cursor-pointer text-xs"
+                                        class="px-3.5 py-1.5 rounded-xl border border-[var(--border-color)] hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] font-medium transition-colors cursor-pointer text-xs"
                                         on:click=move |_| pending_delete.set(None)
                                     >
                                         "取消"
                                     </button>
                                     <button
-                                        class="px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs"
+                                        class="px-4 py-1.5 bg-[var(--danger-color)] hover:bg-[var(--danger-hover)] text-white rounded-xl font-medium transition-colors cursor-pointer disabled:opacity-50 text-xs"
                                         disabled=move || is_busy.get()
                                         on:click=on_confirm_delete
                                     >

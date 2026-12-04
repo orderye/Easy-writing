@@ -1,6 +1,6 @@
-use crate::save_state::SaveStatus;
 use crate::bridge::tiptap;
-use crate::save_state;
+use crate::components::icons::IconSave;
+use crate::save_state::{self, SaveStatus};
 use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
@@ -54,7 +54,8 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
     let word_count = tiptap::get_word_count() as i32;
 
     // 双保险：章节原本有正文，但桥接读到空文档，拒绝覆盖。
-    if content_json.trim() == "{}" && content_plain.is_empty() && !chapter.content_plain.is_empty() {
+    if content_json.trim() == "{}" && content_plain.is_empty() && !chapter.content_plain.is_empty()
+    {
         app_ctx.save_alert.set(Some(
             "编辑器未读到正文（可能尚未挂载），已阻止本次保存以免清空章节。".to_string(),
         ));
@@ -62,7 +63,9 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
     }
 
     let seq_at_save = app_ctx.edit_seq.get_untracked();
-    app_ctx.save_status.set(crate::save_state::SaveStatus::Saving);
+    app_ctx
+        .save_status
+        .set(crate::save_state::SaveStatus::Saving);
 
     chapter.content = content_json.clone();
     chapter.content_plain = content_plain.clone();
@@ -110,9 +113,7 @@ pub async fn perform_save_async(app_ctx: AppContext) -> save_state::SaveOutcome 
 
     let edited_since = app_ctx.edit_seq.get_untracked() != seq_at_save;
     let outcome = save_state::resolve_save_outcome(succeeded, edited_since);
-    app_ctx
-        .save_status
-        .set(outcome.status());
+    app_ctx.save_status.set(outcome.status());
 
     outcome
 }
@@ -122,33 +123,36 @@ pub fn SaveButton(app_ctx: AppContext) -> impl IntoView {
     let save_status = move || app_ctx.save_status.get();
     let is_dirty = move || save_status().is_dirty();
 
+    let title = move || match save_status() {
+        SaveStatus::Dirty => "保存当前章节（有未保存修改，⌘S）",
+        SaveStatus::Saving => "正在保存当前章节",
+        SaveStatus::Error => "保存失败，点击重试",
+        SaveStatus::Saved => "章节已保存（⌘S）",
+    };
+
     view! {
         <button
+            type="button"
+            aria-label=title
+            title=title
             class=move || {
                 format!(
-                    "w-full py-2 px-3 rounded-md text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-all {}",
+                    "w-7 h-7 rounded-md flex items-center justify-center border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] {}",
                     if is_dirty() {
-                        "bg-blue-600 hover:bg-blue-700 text-white animate-pulse"
+                        "bg-[var(--accent-soft)] border-[var(--accent-color)] text-[var(--accent-color)]"
                     } else if save_status() == SaveStatus::Saving {
-                        "bg-slate-200 text-slate-500 cursor-wait"
+                        "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--text-muted)] cursor-wait"
                     } else if save_status() == SaveStatus::Error {
-                        "bg-red-500 text-white"
+                        "bg-[var(--surface-subtle)] border-[var(--danger-color)] text-[var(--danger-color)]"
                     } else {
-                        "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
+                        "bg-[var(--surface-raised)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
                     }
                 )
             }
             on:click=move |_| perform_save(app_ctx)
         >
-            <span>
-                {move || match save_status() {
-                    SaveStatus::Dirty => "💾 保存当前章节 *",
-                    SaveStatus::Saving => "⏳ 正在保存...",
-                    SaveStatus::Error => "⚠️ 保存失败 (点击重试)",
-                    SaveStatus::Saved => "✓ 章节已保存",
-                }}
-            </span>
-            <span class="text-xs opacity-75 font-normal">"(⌘S)"</span>
+            <IconSave class="w-3.5 h-3.5" />
+            <span class="sr-only">{title}</span>
         </button>
     }
 }

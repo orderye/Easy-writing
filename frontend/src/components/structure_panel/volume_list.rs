@@ -45,6 +45,15 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
     let scroll_top = RwSignal::new(0.0f64);
     let container_height = RwSignal::new(600.0f64);
 
+    Effect::new(move |_| {
+        if let Some(el) = container_ref.get() {
+            let height = el.client_height() as f64;
+            if height > 0.0 {
+                container_height.set(height);
+            }
+        }
+    });
+
     // ---- 拖拽排序状态 ----
     // 拖拽中的对象：章节（记录所属卷，用于判断是同卷排序还是跨卷移动）或卷。
     // 用 (类型, id, 所属卷 id) 三元组描述，None 表示当前无拖拽。
@@ -103,13 +112,18 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                     if let Some(curr) = app_ctx.current_chapter.get() {
                         if curr.volume_id == v_id {
                             if let Some(next_ch) = ch_list.first() {
-                                crate::components::structure_panel::chapter_list::do_switch_chapter(app_ctx, next_ch.id.clone());
+                                crate::components::structure_panel::chapter_list::do_switch_chapter(
+                                    app_ctx,
+                                    next_ch.id.clone(),
+                                );
                             } else {
                                 app_ctx.current_chapter.set(None);
                                 crate::bridge::tiptap::set_content("");
                                 crate::bridge::tiptap::set_editable(false);
                                 app_ctx.word_count.set(0);
-                                app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
+                                app_ctx
+                                    .save_status
+                                    .set(crate::save_state::SaveStatus::Saved);
                             }
                         }
                     }
@@ -127,7 +141,6 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
             }
         });
     };
-
 
     // 把拖拽结果落库：同卷内重排 → reorder_chapters；跨卷 → move_chapter。
     //
@@ -165,86 +178,88 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
     // 把拖拽结果落库：同卷内重排 → reorder_chapters；跨卷 → move_chapter。
     //
     // 采用乐观更新提供即时反馈，若落库失败则立刻回滚并从数据库重新对齐，绝不残留脏状态。
-    let apply_chapter_drop = move |dragged_id: String,
-                                   from_volume: String,
-                                   target_id: String,
-                                   is_before: bool| {
-        let old_chapters = app_ctx.chapters_map.get();
-        // 以当前展示顺序为基准计算新的 id 序列
-        let mut list = old_chapters.clone();
-        let Some(from_idx) = list.iter().position(|c| c.id == dragged_id) else {
-            return;
-        };
-        let Some(to_idx) = list.iter().position(|c| c.id == target_id) else {
-            return;
-        };
-        if dragged_id == target_id {
-            return;
-        }
+    let apply_chapter_drop =
+        move |dragged_id: String, from_volume: String, target_id: String, is_before: bool| {
+            let old_chapters = app_ctx.chapters_map.get();
+            // 以当前展示顺序为基准计算新的 id 序列
+            let mut list = old_chapters.clone();
+            let Some(from_idx) = list.iter().position(|c| c.id == dragged_id) else {
+                return;
+            };
+            let Some(to_idx) = list.iter().position(|c| c.id == target_id) else {
+                return;
+            };
+            if dragged_id == target_id {
+                return;
+            }
 
-        let target_volume = list[to_idx].volume_id.clone();
-        let same_volume = from_volume == target_volume;
+            let target_volume = list[to_idx].volume_id.clone();
+            let same_volume = from_volume == target_volume;
 
-        // 取出被拖拽项
-        let moved = list.remove(from_idx);
-        // 移除后重新定位目标（若被拖项在目标之前，目标索引会前移一位）
-        let mut target_idx = list
-            .iter()
-            .position(|c| c.id == target_id)
-            .unwrap_or(to_idx.min(list.len()));
-        if !is_before {
-            target_idx += 1;
-        }
-        target_idx = target_idx.min(list.len());
-
-        let rollback_list = old_chapters;
-        if same_volume {
-            // 同卷排序：插入到目标位置后重写该卷的 sort_order 序列
-            list.insert(target_idx, moved.clone());
-            app_ctx.chapters_map.set(list.clone());
-
-            let ordered_ids: Vec<String> = list
+            // 取出被拖拽项
+            let moved = list.remove(from_idx);
+            // 移除后重新定位目标（若被拖项在目标之前，目标索引会前移一位）
+            let mut target_idx = list
                 .iter()
-                .filter(|c| c.volume_id == target_volume)
-                .map(|c| c.id.clone())
-                .collect();
+                .position(|c| c.id == target_id)
+                .unwrap_or(to_idx.min(list.len()));
+            if !is_before {
+                target_idx += 1;
+            }
+            target_idx = target_idx.min(list.len());
 
-            leptos::task::spawn_local(async move {
-                let res = invoke_cmd("reorder_chapters")
-                    .arg("chapter_ids", ordered_ids)
-                    .send_unit()
-                    .await;
-                if let Err(e) = res {
-                    web_sys::console::error_1(&format!("章节排序失败: {}", e).into());
-                    app_ctx.chapters_map.set(rollback_list);
-                    reload_chapters_from_db();
-                    app_ctx.save_alert.set(Some(format!("章节排序保存失败，已恢复原顺序：{}", e)));
-                }
-            });
-        } else {
-            // 跨卷移动：改 volume_id 并给出卷内新序号
-            let mut moved_final = moved.clone();
-            moved_final.volume_id = target_volume.clone();
-            let new_sort_order = target_idx as i32;
-            list.insert(target_idx, moved_final);
-            app_ctx.chapters_map.set(list);
+            let rollback_list = old_chapters;
+            if same_volume {
+                // 同卷排序：插入到目标位置后重写该卷的 sort_order 序列
+                list.insert(target_idx, moved.clone());
+                app_ctx.chapters_map.set(list.clone());
 
-            leptos::task::spawn_local(async move {
-                let res = invoke_cmd("move_chapter")
-                    .arg("chapter_id", dragged_id)
-                    .arg("new_volume_id", target_volume)
-                    .arg("new_sort_order", new_sort_order)
-                    .send_unit()
-                    .await;
-                if let Err(e) = res {
-                    web_sys::console::error_1(&format!("跨卷移动章节失败: {}", e).into());
-                    app_ctx.chapters_map.set(rollback_list);
-                    reload_chapters_from_db();
-                    app_ctx.save_alert.set(Some(format!("跨卷移动章节保存失败，已恢复原位置：{}", e)));
-                }
-            });
-        }
-    };
+                let ordered_ids: Vec<String> = list
+                    .iter()
+                    .filter(|c| c.volume_id == target_volume)
+                    .map(|c| c.id.clone())
+                    .collect();
+
+                leptos::task::spawn_local(async move {
+                    let res = invoke_cmd("reorder_chapters")
+                        .arg("chapter_ids", ordered_ids)
+                        .send_unit()
+                        .await;
+                    if let Err(e) = res {
+                        web_sys::console::error_1(&format!("章节排序失败: {}", e).into());
+                        app_ctx.chapters_map.set(rollback_list);
+                        reload_chapters_from_db();
+                        app_ctx
+                            .save_alert
+                            .set(Some(format!("章节排序保存失败，已恢复原顺序：{}", e)));
+                    }
+                });
+            } else {
+                // 跨卷移动：改 volume_id 并给出卷内新序号
+                let mut moved_final = moved.clone();
+                moved_final.volume_id = target_volume.clone();
+                let new_sort_order = target_idx as i32;
+                list.insert(target_idx, moved_final);
+                app_ctx.chapters_map.set(list);
+
+                leptos::task::spawn_local(async move {
+                    let res = invoke_cmd("move_chapter")
+                        .arg("chapter_id", dragged_id)
+                        .arg("new_volume_id", target_volume)
+                        .arg("new_sort_order", new_sort_order)
+                        .send_unit()
+                        .await;
+                    if let Err(e) = res {
+                        web_sys::console::error_1(&format!("跨卷移动章节失败: {}", e).into());
+                        app_ctx.chapters_map.set(rollback_list);
+                        reload_chapters_from_db();
+                        app_ctx
+                            .save_alert
+                            .set(Some(format!("跨卷移动章节保存失败，已恢复原位置：{}", e)));
+                    }
+                });
+            }
+        };
 
     // 卷拖拽排序：按新顺序重写 volume.sort_order。
     let apply_volume_drop = move |dragged_id: String, target_id: String, is_before: bool| {
@@ -257,10 +272,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
             return;
         };
         let moved = list.remove(from_idx);
-        let mut target_idx = list
-            .iter()
-            .position(|v| v.id == target_id)
-            .unwrap_or(0);
+        let mut target_idx = list.iter().position(|v| v.id == target_id).unwrap_or(0);
         if !is_before {
             target_idx += 1;
         }
@@ -279,11 +291,12 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                 web_sys::console::error_1(&format!("卷目排序失败: {}", e).into());
                 app_ctx.volumes_list.set(rollback_volumes);
                 reload_volumes_from_db();
-                app_ctx.save_alert.set(Some(format!("分卷排序保存失败，已恢复原顺序：{}", e)));
+                app_ctx
+                    .save_alert
+                    .set(Some(format!("分卷排序保存失败，已恢复原顺序：{}", e)));
             }
         });
     };
-
 
     // Calculate flattened tree nodes reactively
     let flat_tree_nodes = move || {
@@ -316,8 +329,8 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                     total_vol_chapters += 1;
                     let match_q = query.is_empty() || ch.title.to_lowercase().contains(&query);
                     let match_s = status_filter == "all" || ch.status == status_filter;
-                    let match_pov =
-                        pov_filter.is_empty() || ch.pov_character_id.as_deref() == Some(&pov_filter);
+                    let match_pov = pov_filter.is_empty()
+                        || ch.pov_character_id.as_deref() == Some(&pov_filter);
                     let match_time = story_time_filter.is_empty()
                         || ch
                             .story_time
@@ -427,14 +440,14 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
     view! {
         <div class="flex-1 min-h-0 flex flex-col select-none">
             // Header Bar (fixed)
-            <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-200/60 dark:border-slate-800/60 shrink-0 bg-slate-50/80 dark:bg-slate-900/80">
+            <div class="h-9 flex items-center justify-between px-3 border-b border-[var(--border-color)] shrink-0 surface-panel">
                 <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">"卷目与章节"</span>
+                    <span class="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">"卷目与章节"</span>
                     {move || {
                         let total_ch = app_ctx.chapters_map.get().len();
                         if total_ch > 0 {
                             view! {
-                                <span class="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                <span class="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
                                     {format!("{} 章", total_ch)}
                                 </span>
                             }.into_any()
@@ -445,14 +458,18 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button
-                        class="text-[11px] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 font-medium px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        aria-label="批量导入外部文稿"
+                        type="button"
+                        class="text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent-color)] font-medium px-1.5 py-1 rounded hover:bg-[var(--surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] transition-colors cursor-pointer"
                         title="批量导入外部 txt/md 文稿并智能拆卷拆章"
                         on:click=move |_| app_ctx.is_import_modal_open.set(true)
                     >
                         "📥 导入"
                     </button>
                     <button
-                        class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium px-2 py-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                        aria-label="新建卷"
+                        type="button"
+                        class="text-xs text-[var(--accent-color)] hover:text-[var(--accent-hover)] font-medium px-2 py-1 rounded hover:bg-[var(--accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] transition-colors cursor-pointer"
                         on:click=on_create_volume
                     >
                         "+ 新建卷"
@@ -463,6 +480,8 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
             // Scrollable Virtual Viewport
             <div
                 node_ref=container_ref
+                role="tree"
+                aria-label="卷目与章节"
                 class="flex-1 min-h-0 overflow-y-auto px-2 py-1 relative"
                 on:scroll=move |_| {
                     if let Some(el) = container_ref.get() {
@@ -478,14 +497,14 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                     let (_, is_empty, no_match) = flat_tree_nodes();
                     if is_empty {
                         return view! {
-                            <div class="py-12 text-center text-xs text-slate-400">
+                            <div class="py-12 text-center text-xs text-[var(--text-muted)]">
                                 "暂无卷目，点击上方「+ 新建卷」或「📥 导入」"
                             </div>
                         }.into_any();
                     }
                     if no_match {
                         return view! {
-                            <div class="py-12 text-center text-xs text-slate-400">
+                            <div class="py-12 text-center text-xs text-[var(--text-muted)]">
                                 "未找到匹配的章节"
                             </div>
                         }.into_any();
@@ -514,6 +533,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                             is_filtering,
                                         } => {
                                             let vid = id.clone();
+                                            let keyboard_vid = id.clone();
                                             let del_id = id.clone();
                                             let drag_id = id.clone();
                                             let drop_id = id.clone();
@@ -533,14 +553,32 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                             };
                                             view! {
                                                 <div
-                                                    style=format!("height: {:.0}px", ITEM_HEIGHT)
+                                                    role="treeitem"
+                                                    tabindex="0"
+                                                    aria-expanded=if is_collapsed { "false" } else { "true" }
+                                                    aria-label=format!("分卷 {}，{} 章", title, total_count)
+                                                    on:keydown=move |ev| {
+                                                        if ev.key() == "Enter" || ev.key() == " " {
+                                                            ev.prevent_default();
+                                                            if !is_filtering {
+                                                                        let v = keyboard_vid.clone();
+                                                                        collapsed_volumes.update(|set| {
+                                                                    if set.contains(&v) {
+                                                                        set.remove(&v);
+                                                                    } else {
+                                                                        set.insert(v);
+                                                                    }
+                                                                });
+                                                            }
+                                                        }
+                                                    }
                                                     class=move || {
                                                         format!(
-                                                            "box-border flex items-center justify-between px-2.5 my-0.5 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-750 cursor-pointer text-xs font-semibold text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 select-none group transition-colors shadow-2xs {}",
+                                                            "box-border h-[34px] flex items-center justify-between px-2.5 rounded-lg bg-[var(--surface-subtle)] hover:bg-[var(--surface-raised)] cursor-pointer text-xs font-semibold text-[var(--text-primary)] border border-[var(--border-color)] select-none group transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-color)] {}",
                                                             if is_drag_source() {
                                                                 "opacity-40"
                                                             } else if is_drop_before() {
-                                                                "border-t-2 border-blue-500"
+                                                                "border-t-2 border-[var(--accent-color)]"
                                                             } else {
                                                                 ""
                                                             }
@@ -597,11 +635,11 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                                     }
                                                 >
                                                     <div class="flex items-center gap-1.5 truncate flex-1 min-w-0">
-                                                        <span class="text-slate-400 text-[10px] w-3 text-center">
+                                                        <span class="text-[var(--text-muted)] text-[10px] w-3 text-center" aria-hidden="true">
                                                             {if is_collapsed { "▸" } else { "▾" }}
                                                         </span>
-                                                        <span class="truncate">{title}</span>
-                                                        <span class="text-[10px] text-slate-400 dark:text-slate-500 font-normal">
+                                                        <span class="truncate">{title.clone()}</span>
+                                                        <span class="text-[10px] text-[var(--text-muted)] font-normal">
                                                             {if is_filtering {
                                                                 format!("({}/{})", matching_count, total_count)
                                                             } else {
@@ -612,7 +650,9 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
 
                                                     <div class="flex items-center gap-1 shrink-0">
                                                         <button
-                                                            class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-opacity cursor-pointer"
+                                                            aria-label={format!("删除分卷：{}", title)}
+                                    type="button"
+                                    class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-[var(--text-muted)] hover:text-[var(--danger-color)] text-xs p-1 rounded hover:bg-[var(--surface-raised)] transition-opacity cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger-color)]"
                                                             title="删除此卷（移入回收站）"
                                                             on:click=move |ev| {
                                                                 ev.stop_propagation();
@@ -630,6 +670,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                             let ch_id = header.id.clone();
                                             let del_cid = header.id.clone();
                                             let ch_clone = header.clone();
+                                            let keyboard_ch = header.clone();
                                             let drag_cid = header.id.clone();
                                             let drag_vol = header.volume_id.clone();
                                             let drop_cid = header.id.clone();
@@ -665,24 +706,36 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
 
                                             view! {
                                                 <div
-                                                    style=format!("height: {:.0}px", ITEM_HEIGHT)
-                                                    class=move || {
+                                                    role="treeitem"
+                                                    tabindex="0"
+                                                    aria-selected=move || is_active()
+                                                    aria-label=format!("章节：{}", header.title)
+                                                    on:keydown=move |ev| {
+                                                        if ev.key() == "Enter" || ev.key() == " " {
+                                                            ev.prevent_default();
+                                                            request_switch_chapter(app_ctx, keyboard_ch.clone());
+                                                        }
+                                                    }
+                                                    class={
+                                                        let active = is_active.clone();
+                                                        move || {
                                                         format!(
-                                                            "box-border group flex items-center justify-between pl-5 pr-2 my-0.5 rounded-md text-xs cursor-pointer transition-colors {} {}",
-                                                            if is_active() {
-                                                                "bg-blue-50 text-blue-700 font-semibold border-l-2 border-blue-600 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-400"
+                                                            "box-border h-[34px] group flex items-center justify-between pl-5 pr-2 rounded-md text-xs cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-color)] {} {}",
+                                                            if active() {
+                                                                "bg-[var(--accent-soft)] text-[var(--accent-color)] font-semibold border-l-2 border-[var(--accent-color)]"
                                                             } else {
-                                                                "text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                                                                "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
                                                             },
                                                             // 拖拽反馈：拖动中半透明；作为落点时显示上/下插入线
                                                             if is_drag_source() {
                                                                 "opacity-40"
                                                             } else if is_drop_before() {
-                                                                "border-t-2 border-blue-500"
+                                                                "border-t-2 border-[var(--accent-color)]"
                                                             } else {
                                                                 ""
                                                             }
                                                         )
+                                                        }
                                                     }
                                                     draggable="true"
                                                     on:dragstart=move |ev| {
@@ -734,31 +787,33 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                                     on:click=move |_| request_switch_chapter(app_ctx, ch_clone.clone())
                                                 >
                                                     <div class="flex items-center gap-1.5 truncate flex-1 min-w-0 pr-1">
-                                                        <span class="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 text-[11px] shrink-0">"📄"</span>
+                                                        <span class="text-[var(--text-muted)] text-[11px] shrink-0" aria-hidden="true">"▤"</span>
                                                         <span class="truncate">{header.title.clone()}</span>
                                                     </div>
 
                                                     <div class="flex items-center gap-1.5 shrink-0 text-[10px]">
                                                         {match header.status.as_str() {
                                                             "finalized" => view! {
-                                                                <span class="px-1 py-0.2 rounded font-medium bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                <span class="px-1 py-0.2 rounded font-medium bg-[var(--surface-subtle)] text-[var(--success-color)] border border-[var(--border-color)]">
                                                                     "定稿"
                                                                 </span>
                                                             }.into_any(),
                                                             "editing" => view! {
-                                                                <span class="px-1 py-0.2 rounded font-medium bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                                <span class="px-1 py-0.2 rounded font-medium bg-[var(--accent-soft)] text-[var(--accent-color)] border border-[var(--border-color)]">
                                                                     "修改"
                                                                 </span>
                                                             }.into_any(),
                                                             _ => view! {
-                                                                <span class="px-1 py-0.2 rounded font-medium bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                                <span class="px-1 py-0.2 rounded font-medium bg-[var(--surface-subtle)] text-[var(--warning-color)] border border-[var(--border-color)]">
                                                                     "草稿"
                                                                 </span>
                                                             }.into_any(),
                                                         }}
-                                                        <span class="text-slate-400 dark:text-slate-500 font-normal">{header.word_count} "字"</span>
+                                                        <span class="text-[var(--text-muted)] font-normal">{header.word_count} "字"</span>
                                                         <button
-                                                            class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-0.5 rounded transition-opacity cursor-pointer shrink-0"
+                                                            aria-label={format!("删除章节：{}", header.title)}
+                                    type="button"
+                                    class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-[var(--text-muted)] hover:text-[var(--danger-color)] text-xs p-1 rounded transition-opacity cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger-color)]"
                                                             title="删除章节（移入回收站）"
                                                             on:click=move |ev| {
                                                                 ev.stop_propagation();
@@ -776,8 +831,9 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                             let vid = volume_id.clone();
                                             view! {
                                                 <button
-                                                    style=format!("height: {:.0}px", ITEM_HEIGHT)
-                                                    class="box-border w-full text-left pl-5 pr-2 my-0.5 text-[11px] text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-blue-400 rounded-md flex items-center gap-1 transition-colors cursor-pointer"
+                                                    aria-label="添加新章节"
+                                                    type="button"
+                                                    class="box-border h-[34px] w-full text-left pl-5 pr-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--surface-subtle)] rounded-md flex items-center gap-1 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-color)]"
                                                     on:click=move |_| create_chapter_in_volume(app_ctx, vid.clone())
                                                 >
                                                     <span>"+"</span>

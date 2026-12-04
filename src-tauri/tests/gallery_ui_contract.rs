@@ -90,7 +90,7 @@ fn test_gallery_missing_file_badge_contract() {
     // 2. 存在黄色警告徽标与提示
     assert!(gallery_src.contains("⚠ 缺失"), "缩略图卡片上缺少「⚠ 缺失」徽标");
     assert!(gallery_src.contains("条记录找不到文件"), "标题栏缺少缺失统计汇总徽标");
-    assert!(gallery_src.contains("border-amber-300"), "缺失卡片缺少琥珀色高亮警示边框");
+    assert!(gallery_src.contains("border-[var(--warning-color)]"), "缺失卡片缺少语义化警示边框");
 }
 
 #[test]
@@ -99,10 +99,10 @@ fn test_gallery_dark_mode_and_panel_collapse_layout() {
     let gallery_src = fs::read_to_string(root.join("frontend/src/components/editor/asset_gallery.rs"))
         .expect("读取 frontend/src/components/editor/asset_gallery.rs 失败");
 
-    // 1. 全局深色模式类适配
-    assert!(gallery_src.contains("dark:bg-slate-800"), "缺少暗色背景适配");
-    assert!(gallery_src.contains("dark:border-slate-700"), "缺少暗色边框适配");
-    assert!(gallery_src.contains("dark:text-slate-100"), "缺少暗色文本适配");
+    // 1. 全局深色模式通过语义表面与文本令牌适配
+    assert!(gallery_src.contains("surface-modal"), "缺少语义化弹层表面");
+    assert!(gallery_src.contains("--border-color"), "缺少暗色边框适配");
+    assert!(gallery_src.contains("--text-primary"), "缺少暗色文本适配");
 
     // 2. 独立于左右折叠面板的悬浮模态框布局（不会被折叠挤压或遮盖）
     assert!(gallery_src.contains("<ModalShell"), "必须使用公共 ModalShell 模态视口");

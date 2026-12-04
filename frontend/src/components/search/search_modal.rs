@@ -37,6 +37,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
     let selected = RwSignal::new(std::collections::HashSet::<String>::new());
     let is_searching = RwSignal::new(false);
     let is_applying = RwSignal::new(false);
+    let is_undoing = RwSignal::new(false);
     let message = RwSignal::new(Option::<String>::None);
     let last_batch = RwSignal::new(Option::<String>::None);
     let searched_query = RwSignal::new(String::new());
@@ -176,6 +177,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
         let Some(batch) = last_batch.get_untracked() else {
             return;
         };
+        is_undoing.set(true);
         leptos::task::spawn_local(async move {
             match invoke_cmd("undo_replace_batch")
                 .arg("batch_id", batch)
@@ -196,6 +198,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                 }
                 Err(e) => message.set(Some(format!("撤销失败：{}", e))),
             }
+            is_undoing.set(false);
         });
     };
 
@@ -215,30 +218,41 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
     view! {
         {move || if !is_open.get() { view! { <span class="hidden"></span> }.into_any() } else {
             view! {
-                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-start justify-center bg-black/40 pt-24">
-                    <div class="w-[640px] max-w-[92vw] bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/35 p-4" close_on_backdrop=Signal::derive(move || !is_applying.get() && !is_undoing.get()) aria_label="全书搜索与替换".to_string()>
+                    <div class="w-[640px] max-w-[92vw] h-[min(720px,calc(100dvh-2rem))] surface-modal rounded-xl border border-[var(--border-color)] overflow-hidden flex flex-col"
                         on:click=move |ev| ev.stop_propagation()
                     >
                         // Tab 切换
-                        <div class="flex border-b border-slate-200 dark:border-slate-700 text-sm">
+                        <div class="flex shrink-0 border-b border-[var(--border-color)] text-sm" role="tablist" aria-label="搜索与替换">
                             <button
                                 class=move || tab_button_cls(&tab.get(), "search")
+                                role="tab"
+                                aria-selected=move || tab.get() == "search"
+                                aria-controls="search-workflow"
                                 on:click=move |_| tab.set("search".to_string())
                             >"搜索"</button>
                             <button
                                 class=move || tab_button_cls(&tab.get(), "replace")
+                                role="tab"
+                                aria-selected=move || tab.get() == "replace"
+                                aria-controls="search-workflow"
                                 on:click=move |_| { tab.set("replace".to_string()); }
                             >"替换"</button>
-                            <button class="ml-auto px-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            <button class="ml-auto px-4 text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
+                                aria-label="关闭搜索与替换"
+                                disabled=move || is_applying.get() || is_undoing.get()
                                 on:click=move |_| is_open.set(false)
                             >"✕"</button>
                         </div>
 
-                        <div class="p-4 space-y-3">
+                        <div id="search-workflow"
+                            role="tabpanel"
+                            aria-label=move || if tab.get() == "replace" { "替换步骤" } else { "搜索结果" }
+                            class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
                             <div class="flex gap-2">
                                 <input
                                     type="text"
-                                    class="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                    class="flex-1 px-3 py-1.5 text-sm surface-raised border border-[var(--border-color)] rounded-md text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                     placeholder="在全书正文中查找…"
                                     prop:value=move || query.get()
                                     on:input=move |ev| query.set(event_target_value(&ev))
@@ -247,7 +261,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                     view! {
                                         <input
                                             type="text"
-                                            class="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                            class="flex-1 px-3 py-1.5 text-sm surface-raised border border-[var(--border-color)] rounded-md text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                             placeholder="替换为…"
                                             prop:value=move || replacement.get()
                                             on:input=move |ev| replacement.set(event_target_value(&ev))
@@ -256,10 +270,10 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                 } else { view! { <span></span> }.into_any() }}
                             </div>
 
-                            <label class="flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none">
+                            <label class="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer select-none">
                                 <input
                                     type="checkbox"
-                                    class="w-3.5 h-3.5 text-blue-600 rounded cursor-pointer"
+                                    class="w-3.5 h-3.5 text-[var(--accent-color)] rounded cursor-pointer"
                                     prop:checked=move || case_sensitive.get()
                                     on:change=move |_| case_sensitive.update(|v| *v = !*v)
                                 />
@@ -270,14 +284,14 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                 "replace" => view! {
                                     <div class="flex gap-2">
                                         <button
-                                            class="px-3 py-1.5 text-sm rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                                            class="px-3 py-1.5 text-sm rounded-md bg-[var(--accent-color)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
                                             disabled=move || is_searching.get() || query.get().trim().is_empty()
                                             on:click=move |_| run_preview()
                                         >"预览替换"</button>
                                         {move || if !previews.get().is_empty() {
                                             view! {
                                                 <button
-                                                    class="px-3 py-1.5 text-sm rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                                                    class="px-3 py-1.5 text-sm rounded-md bg-[var(--success-color)] text-white hover:bg-[var(--success-hover)] disabled:opacity-50 cursor-pointer"
                                                     disabled=move || is_applying.get()
                                                     on:click=move |_| run_apply()
                                                 >"执行替换"</button>
@@ -292,11 +306,13 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                             }}
 
                             {move || message.get().map(|m| view! {
-                                <div class="text-xs px-3 py-2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <div role="status" aria-live="polite" aria-atomic="true"
+                                    class="text-xs px-3 py-2 rounded-md surface-subtle text-[var(--text-secondary)] border border-[var(--border-color)]">
                                     {m}
                                     {move || if last_batch.get().is_some() {
                                         view! {
-                                            <button class="ml-2 text-blue-600 hover:underline cursor-pointer"
+                                            <button class="ml-2 text-[var(--accent-color)] hover:underline cursor-pointer disabled:opacity-50"
+                                                disabled=move || is_undoing.get()
                                                 on:click=move |_| run_undo()
                                             >"撤销本次替换"</button>
                                         }.into_any()
@@ -329,18 +345,18 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                         "没有找到匹配的章节".to_string()
                                     };
                                     return view! {
-                                        <div class="text-xs text-slate-400 py-6 text-center">{hint}</div>
+                                        <div class="text-xs text-[var(--text-muted)] py-6 text-center">{hint}</div>
                                     }.into_any();
                                 }
                                 let total: i64 = items.iter().map(|(_, _, h, _, _)| *h).sum();
                                 let chapter_count = items.len();
                                 view! {
                                     <div class="space-y-1">
-                                        <div class="text-[11px] text-slate-400 pb-1">
+                                        <div class="text-[11px] text-[var(--text-muted)] pb-1">
                                             {format!("{} 章，共 {} 处命中", chapter_count, total)}
                                             {move || if !in_replace_tab && searched_query.get().chars().count() < 3 {
                                                 view! {
-                                                    <span class="ml-2 text-amber-600">"短词走字面匹配（全文索引要求 ≥3 字符）"</span>
+                                                    <span class="ml-2 text-[var(--warning-color)]">"短词走字面匹配（全文索引要求 ≥3 字符）"</span>
                                                 }.into_any()
                                             } else { view! { <span></span> }.into_any() }}
                                         </div>
@@ -353,15 +369,17 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                                 let id_for_click = chapter_id.clone();
                                                 // 勾选态与切换各自需要一个 owned id：闭包只能 move 一次。
                                                 let id_for_checked = chapter_id.clone();
+                                                let checkbox_label = format!("选择章节 {}", title);
                                                 let id_for_toggle = chapter_id.clone();
                                                 let checked = move || selected.get().contains(&id_for_checked);
                                                 view! {
-                                                    <div class="flex items-start gap-2 px-2 py-1.5 rounded hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                                                    <div class="flex items-start gap-2 px-2 py-1.5 rounded hover:bg-[var(--surface-subtle)]">
                                                         {if in_replace_tab {
                                                             view! {
                                                                 <input
                                                                     type="checkbox"
-                                                                    class="mt-0.5 w-3.5 h-3.5 text-blue-600 rounded cursor-pointer"
+                                                                    class="mt-0.5 w-3.5 h-3.5 accent-[var(--accent-color)] rounded cursor-pointer"
+                                                                        aria-label=checkbox_label
                                                                     prop:checked=checked
                                                                     on:change=move |_| selected.update(|s| {
                                                                         if s.contains(&id_for_toggle) { s.remove(&id_for_toggle); } else { s.insert(id_for_toggle.clone()); }
@@ -371,20 +389,20 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                                                         } else { view! { <span></span> }.into_any() }}
                                                         <div class="flex-1 min-w-0">
                                                             <div class="flex items-center gap-2">
-                                                                <button class="text-xs font-medium text-slate-800 dark:text-slate-100 hover:text-blue-600 cursor-pointer truncate max-w-[60%] text-left"
+                                                                <button class="text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent-color)] cursor-pointer truncate max-w-[60%] text-left"
                                                                     title=move || title_for_click.clone()
                                                                     on:click=move |_| jump_to(id_for_click.clone())
                                                                 >{title}</button>
                                                                 {if unsupported {
-                                                                    view! { <span class="text-[9px] px-1 rounded bg-amber-100 text-amber-700">"格式不支持，将跳过"</span> }.into_any()
+                                                                    view! { <span class="text-[9px] px-1 rounded bg-[var(--surface-subtle)] text-[var(--warning-color)]">"格式不支持，将跳过"</span> }.into_any()
                                                                 } else { view! { <span></span> }.into_any() }}
-                                                                <span class="text-[10px] text-slate-400 font-mono ml-auto shrink-0">
+                                                                <span class="text-[10px] text-[var(--text-muted)] font-mono ml-auto shrink-0">
                                                                     {format!("{} 处", hits_count)}
                                                                 </span>
                                                             </div>
                                                             <div class="space-y-0.5">
                                                                 {snippets.into_iter().map(|s| view! {
-                                                                    <div class="text-[11px] text-slate-500 truncate">{s}</div>
+                                                                    <div class="text-[11px] text-[var(--text-muted)] truncate">{s}</div>
                                                                 }).collect_view()}
                                                             </div>
                                                         </div>
@@ -397,7 +415,7 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
                             }}
                         </div>
 
-                        <div class="px-4 py-2 border-t border-slate-200 dark:border-slate-700 text-[10px] text-slate-400">
+                        <div class="shrink-0 px-4 py-2 border-t border-[var(--border-color)] text-[10px] text-[var(--text-muted)] surface-subtle">
                             "替换前会自动为每章建立版本快照，可整批撤销；不足 3 字符的查找词走字面匹配"
                         </div>
                     </div>
@@ -409,9 +427,9 @@ pub fn SearchModal(app_ctx: AppContext) -> impl IntoView {
 
 fn tab_button_cls(current: &str, tab: &str) -> &'static str {
     if current == tab {
-        "px-4 py-2 text-blue-600 border-b-2 border-blue-600 font-medium cursor-pointer"
+        "px-4 py-2 text-[var(--accent-color)] border-b-2 border-[var(--accent-color)] font-medium cursor-pointer"
     } else {
-        "px-4 py-2 text-slate-500 hover:text-slate-700 cursor-pointer"
+        "px-4 py-2 text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
     }
 }
 

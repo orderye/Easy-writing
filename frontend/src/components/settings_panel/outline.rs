@@ -3,6 +3,9 @@ use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 
+
+const FOCUS: &str = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]";
+
 #[component]
 pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
     let synopsis = RwSignal::new(
@@ -67,11 +70,12 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
             // Layer 1: Whole novel synopsis
             <div>
                 <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">"全篇梗概（总纲）"</span>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">"全篇梗概（总纲）"</h2>
                     <PolishButton module_key="outline" content=synopsis on_adopt=Callback::new(move |text| synopsis.set(text)) />
                 </div>
                 <textarea
-                    class="w-full text-xs text-slate-700 bg-white border border-slate-200 rounded p-2 focus:outline-blue-500 min-h-[70px]"
+                    class=format!("min-h-[70px] w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                    aria-label="全篇梗概"
                     placeholder="输入小说的核心主线、主要悬念与高潮走向……"
                     prop:value=move || synopsis.get()
                     on:input=move |ev| synopsis.set(event_target_value(&ev))
@@ -80,7 +84,7 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
 
             // Layer 2 & 3: Volumes (卷纲) & Chapters (章纲)
             <div class="space-y-3">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">"卷纲与章纲列表"</span>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">"卷纲与章纲列表"</h2>
                 <For
                     each=volumes
                     key=|v| v.id.clone()
@@ -158,20 +162,21 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                         };
 
                         view! {
-                            <div class="border border-slate-200 rounded-lg p-2.5 bg-white shadow-2xs space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-xs text-slate-800">{volume_title}</span>
+                            <div class="space-y-2 rounded-lg border border-[var(--border-color)] bg-[var(--surface-raised)] p-2.5 shadow-2xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="truncate text-xs font-bold text-[var(--text-primary)]">{volume_title}</h3>
                                     <PolishButton module_key="volume_summary" content=polish_content on_adopt=apply_summary label="修饰卷纲" />
                                 </div>
                                 <textarea
-                                    class="w-full text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded p-1.5 focus:bg-white focus:outline-blue-500 min-h-[45px]"
+                                    class=format!("min-h-[45px] w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2 text-xs leading-relaxed text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                                    aria-label="卷纲摘要"
                                     placeholder="提炼本卷主题与走向（卷纲）..."
                                     prop:value=summary_value
                                     on:input=on_summary_input
                                 ></textarea>
 
                                 // Chapters under this volume
-                                <div class="pl-2 border-l-2 border-slate-100 space-y-1.5 pt-1">
+                                <div class="space-y-2 border-l-2 border-[var(--border-color)] pl-2 pt-1">
                                     <For
                                         each=chs
                                         key=|c| c.id.clone()
@@ -191,6 +196,8 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                                     .map(|c| c.title)
                                                     .unwrap_or_default()
                                             };
+                                            let chapter_title_text = chapter_title.clone();
+                                            let chapter_title_aria = chapter_title.clone();
                                             let cid_words = ch_id.clone();
                                             let chapter_words = move || {
                                                 app_ctx
@@ -267,17 +274,13 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                             };
 
                                             view! {
-                                                <div class="text-[11px] bg-slate-50/70 p-1.5 rounded border border-slate-100 space-y-1">
-                                                    <div class="flex items-center justify-between">
-                                                        <span
-                                                            class="font-semibold text-blue-600 hover:text-blue-800 cursor-pointer truncate"
-                                                            title="点击跳转并编辑此章节"
-                                                            on:click=move |_| on_jump_to_chapter(ch_id_for_jump.clone())
-                                                        >
-                                                            "📄 " {chapter_title}
-                                                        </span>
-                                                        <div class="flex items-center gap-1.5">
-                                                            <span class="text-[9px] text-slate-400">
+                                                <div class="space-y-1.5 rounded-md border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2 text-[11px]">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <button type="button" class=format!("min-w-0 truncate rounded px-1 py-0.5 text-left font-semibold text-[var(--accent-color)] transition-colors hover:bg-[var(--accent-soft)] cursor-pointer {FOCUS}") title="点击跳转并编辑此章节" aria-label=move || format!("跳转并编辑章节 {}", chapter_title_aria()) on:click=move |_| on_jump_to_chapter(ch_id_for_jump.clone())>
+                                                            "📄 " {chapter_title_text}
+                                                        </button>
+                                                        <div class="flex shrink-0 items-center gap-1.5">
+                                                            <span class="text-[9px] text-[var(--text-muted)]">
                                                                 {chapter_words} "字"
                                                             </span>
                                                             <PolishButton module_key="chapter_summary" content=polish_content on_adopt=apply_summary label="修饰" />
@@ -285,7 +288,8 @@ pub fn OutlineView(app_ctx: AppContext) -> impl IntoView {
                                                     </div>
                                                     <input
                                                         type="text"
-                                                        class="w-full text-[10px] text-slate-500 bg-white border border-slate-200 rounded px-1.5 py-0.5 focus:outline-blue-500"
+                                                        class=format!("w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] px-1.5 py-1 text-[10px] text-[var(--text-secondary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                                                        aria-label="章纲摘要"
                                                         placeholder="章纲摘要（一两句话总结）..."
                                                         prop:value=summary_value
                                                         on:input=on_summary_input

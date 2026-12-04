@@ -1,7 +1,7 @@
-use shared_types::settings_keys as keys;
 use crate::components::config::app_settings::{read_setting, write_setting};
 use crate::tauri_api::invoke_no_args;
 use leptos::prelude::*;
+use shared_types::settings_keys as keys;
 use shared_types::RetentionPreview;
 
 /// 远端备份保留策略面板。
@@ -11,7 +11,7 @@ use shared_types::RetentionPreview;
 ///
 /// - 四个数字输入说明「会保留什么」；
 /// - 「预览将被清理的备份」按钮走的是后端 dry-run，只读不删，
-///   把「按当前策略会删掉哪些文件」原样列出来。
+/// 把「按当前策略会删掉哪些文件」原样列出来。
 ///
 /// 三个维度同时为 0 是非法配置（等于「把所有备份都删掉」），后端会拒绝，
 /// 前端也在保存前拦一道并说明原因。
@@ -44,7 +44,10 @@ pub fn RetentionPanel() -> impl IntoView {
     });
 
     let parse_count = |raw: String| -> Result<u32, String> {
-        let n = raw.trim().parse::<u32>().map_err(|_| "请输入非负整数".to_string())?;
+        let n = raw
+            .trim()
+            .parse::<u32>()
+            .map_err(|_| "请输入非负整数".to_string())?;
         Ok(n)
     };
 
@@ -123,124 +126,124 @@ pub fn RetentionPanel() -> impl IntoView {
     };
 
     view! {
-        <div class="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-            <div class="font-bold text-xs text-slate-800 dark:text-slate-100">
-                "远端备份保留策略"
-            </div>
-            <div class="text-[11px] text-slate-400 dark:text-slate-500">
-                "三个维度取并集：一份备份只要命中任意一维就会保留。清理只在新备份上传并校验成功之后发生，且只处理本应用创建的 backup_*.db.gz。"
-            </div>
+    <div class="space-y-3 text-xs text-[var(--text-secondary)]">
+    <div class="font-bold text-xs text-[var(--text-primary)]">
+    "远端备份保留策略"
+    </div>
+    <div class="text-[11px] text-[var(--text-muted)]">
+    "三个维度取并集：一份备份只要命中任意一维就会保留。清理只在新备份上传并校验成功之后发生，且只处理本应用创建的 backup_*.db.gz。"
+    </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div class="space-y-1">
-                    <label class="font-medium text-slate-600 dark:text-slate-400">"保留最近 N 份"</label>
-                    <input
-                        type="number"
-                        min="0"
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs focus:outline-blue-500"
-                        prop:value=move || keep_recent.get()
-                        on:input=move |ev| keep_recent.set(event_target_value(&ev))
-                    />
-                </div>
-                <div class="space-y-1">
-                    <label class="font-medium text-slate-600 dark:text-slate-400">"每日保留 1 份，覆盖最近 N 天"</label>
-                    <input
-                        type="number"
-                        min="0"
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs focus:outline-blue-500"
-                        prop:value=move || keep_daily.get()
-                        on:input=move |ev| keep_daily.set(event_target_value(&ev))
-                    />
-                </div>
-                <div class="space-y-1">
-                    <label class="font-medium text-slate-600 dark:text-slate-400">"每周保留 1 份，覆盖最近 N 周"</label>
-                    <input
-                        type="number"
-                        min="0"
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs focus:outline-blue-500"
-                        prop:value=move || keep_weekly.get()
-                        on:input=move |ev| keep_weekly.set(event_target_value(&ev))
-                    />
-                </div>
-                <div class="space-y-1">
-                    <label class="font-medium text-slate-600 dark:text-slate-400">"每章自动快照上限"</label>
-                    <input
-                        type="number"
-                        min="1"
-                        class="w-full p-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs focus:outline-blue-500"
-                        prop:value=move || snapshot_limit.get()
-                        on:input=move |ev| snapshot_limit.set(event_target_value(&ev))
-                    />
-                </div>
-            </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div class="space-y-1">
+    <label class="font-medium text-[var(--text-secondary)]">"保留最近 N 份"</label>
+    <input
+    type="number"
+    min="0"
+    class="w-full p-2 border border-[var(--border-color)] rounded surface-raised text-xs focus:outline-blue-500"
+    prop:value=move || keep_recent.get()
+    on:input=move |ev| keep_recent.set(event_target_value(&ev))
+    />
+    </div>
+    <div class="space-y-1">
+    <label class="font-medium text-[var(--text-secondary)]">"每日保留 1 份，覆盖最近 N 天"</label>
+    <input
+    type="number"
+    min="0"
+    class="w-full p-2 border border-[var(--border-color)] rounded surface-raised text-xs focus:outline-blue-500"
+    prop:value=move || keep_daily.get()
+    on:input=move |ev| keep_daily.set(event_target_value(&ev))
+    />
+    </div>
+    <div class="space-y-1">
+    <label class="font-medium text-[var(--text-secondary)]">"每周保留 1 份，覆盖最近 N 周"</label>
+    <input
+    type="number"
+    min="0"
+    class="w-full p-2 border border-[var(--border-color)] rounded surface-raised text-xs focus:outline-blue-500"
+    prop:value=move || keep_weekly.get()
+    on:input=move |ev| keep_weekly.set(event_target_value(&ev))
+    />
+    </div>
+    <div class="space-y-1">
+    <label class="font-medium text-[var(--text-secondary)]">"每章自动快照上限"</label>
+    <input
+    type="number"
+    min="1"
+    class="w-full p-2 border border-[var(--border-color)] rounded surface-raised text-xs focus:outline-blue-500"
+    prop:value=move || snapshot_limit.get()
+    on:input=move |ev| snapshot_limit.set(event_target_value(&ev))
+    />
+    </div>
+    </div>
 
-            <div class="flex items-center gap-2">
-                <button
-                    class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium shadow-xs transition-colors cursor-pointer"
-                    on:click=on_save
-                >
-                    "保存保留策略"
-                </button>
-                <button
-                    class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 rounded font-medium transition-colors cursor-pointer disabled:opacity-50"
-                    disabled=move || is_previewing.get()
-                    on:click=on_preview
-                >
-                    {move || if is_previewing.get() { "正在预览……" } else { "预览将被清理的备份" }}
-                </button>
-            </div>
+    <div class="flex flex-wrap items-center gap-2">
+    <button
+    class="px-3.5 py-1.5 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded font-medium shadow-xs transition-colors cursor-pointer"
+    on:click=on_save
+    >
+    "保存保留策略"
+    </button>
+    <button
+    class="px-3.5 py-1.5 surface-subtle hover:surface-subtle text-[var(--text-secondary)] border border-[var(--border-color)] rounded font-medium transition-colors cursor-pointer disabled:opacity-50"
+    disabled=move || is_previewing.get()
+    on:click=on_preview
+    >
+    {move || if is_previewing.get() { "正在预览……" } else { "预览将被清理的备份" }}
+    </button>
+    </div>
 
-            {move || if !status.get().is_empty() {
-                view! {
-                    <div class="p-2.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-md text-xs font-semibold text-blue-800 dark:text-blue-300 whitespace-pre-line">
-                        {status.get()}
-                    </div>
-                }.into_any()
-            } else {
-                view! { <div></div> }.into_any()
-            }}
+    {move || if !status.get().is_empty() {
+    view! {
+    <div class=move || if status.get().starts_with('✓') { "p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-md text-xs font-semibold text-[var(--success-color)] whitespace-pre-line" } else if status.get().starts_with('✕') { "p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-md text-xs font-semibold text-[var(--danger-color)] whitespace-pre-line" } else { "p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-md text-xs font-semibold text-[var(--accent-color)] whitespace-pre-line" } role="status" aria-live="polite">
+    {status.get()}
+    </div>
+    }.into_any()
+    } else {
+    view! { <div></div> }.into_any()
+    }}
 
-            // 预览结果：把「会删掉哪些」逐条列出，不折叠成一句计数
-            {move || {
-                let Some(p) = preview.get() else {
-                    return view! { <div></div> }.into_any();
-                };
-                let to_delete = p.to_delete.clone();
-                let protected_foreign = p.protected_foreign;
-                let policy = p.policy;
-                view! {
-                    <div class="space-y-2 p-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60">
-                        <div class="font-semibold text-slate-700 dark:text-slate-300">
-                            "当前策略：最近 " {policy.recent} " 份 + 每日 " {policy.daily} " 天 + 每周 " {policy.weekly} " 周"
-                        </div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                            "远端另有 " {protected_foreign} " 个文件不属于本应用的备份命名范围，本策略永远不会删除它们。"
-                        </div>
-                        {move || if to_delete.is_empty() {
-                            view! {
-                                <div class="text-[11px] text-emerald-700 dark:text-emerald-300">
-                                    "按当前策略，不会有任何备份被清理。"
-                                </div>
-                            }.into_any()
-                        } else {
-                            view! {
-                                <div class="space-y-1">
-                                    <div class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                                        "将被清理（" {to_delete.len()} " 份）："
-                                    </div>
-                                    <div class="max-h-32 overflow-y-auto space-y-0.5">
-                                        {to_delete.iter().map(|n| view! {
-                                            <div class="text-[11px] font-mono text-slate-600 dark:text-slate-400 break-all">
-                                                {n.clone()}
-                                            </div>
-                                        }).collect::<Vec<_>>()}
-                                    </div>
-                                </div>
-                            }.into_any()
-                        }}
-                    </div>
-                }.into_any()
-            }}
-        </div>
+    // 预览结果：把「会删掉哪些」逐条列出，不折叠成一句计数
+    {move || {
+    let Some(p) = preview.get() else {
+    return view! { <div></div> }.into_any();
+    };
+    let to_delete = p.to_delete.clone();
+    let protected_foreign = p.protected_foreign;
+    let policy = p.policy;
+    view! {
+    <div class="space-y-2 p-2.5 rounded-md border border-[var(--border-color)] surface-subtle">
+    <div class="font-semibold text-[var(--text-secondary)]">
+    "当前策略：最近 " {policy.recent} " 份 + 每日 " {policy.daily} " 天 + 每周 " {policy.weekly} " 周"
+    </div>
+    <div class="text-[11px] text-[var(--text-muted)]">
+    "远端另有 " {protected_foreign} " 个文件不属于本应用的备份命名范围，本策略永远不会删除它们。"
+    </div>
+    {move || if to_delete.is_empty() {
+    view! {
+    <div class="text-[11px] text-[var(--success-color)]">
+    "按当前策略，不会有任何备份被清理。"
+    </div>
+    }.into_any()
+    } else {
+    view! {
+    <div class="space-y-1">
+    <div class="text-[11px] font-semibold text-[var(--warning-color)]">
+    "将被清理（" {to_delete.len()} " 份）："
+    </div>
+    <div class="max-h-32 overflow-y-auto space-y-0.5">
+    {to_delete.iter().map(|n| view! {
+    <div class="text-[11px] font-mono text-[var(--text-secondary)] break-all">
+    {n.clone()}
+    </div>
+    }).collect::<Vec<_>>()}
+    </div>
+    </div>
+    }.into_any()
+    }}
+    </div>
+    }.into_any()
+    }}
+    </div>
     }
 }

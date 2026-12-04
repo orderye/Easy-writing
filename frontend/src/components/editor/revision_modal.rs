@@ -143,26 +143,26 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
             let current_words = app_ctx.word_count.get();
 
             view! {
-                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/60 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100">
+                <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="z-50 items-center justify-center bg-black/35 backdrop-blur-xs p-6 select-none animate-in fade-in duration-200">
+                    <div class="surface-modal border border-[var(--border-color)] rounded-xl shadow-2xl w-full max-w-5xl h-[min(85dvh,820px)] max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden text-[var(--text-primary)]">
                         // Header
-                        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+                        <div class="px-6 py-4 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle">
                             <div class="flex items-center gap-3">
                                 <span class="text-xl">"🕒"</span>
                                 <div>
-                                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                    <h2 class="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                                         "版本历史与回滚"
-                                        <span class="text-xs px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-normal">
+                                        <span class="text-xs px-2 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--accent-color)] font-normal">
                                             {chapter_title}
                                         </span>
                                     </h2>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    <p class="text-xs text-[var(--text-muted)]">
                                         "自动保存与手动打点均完整留档，回滚前会自动对当前状态进行二次备份。"
                                     </p>
                                 </div>
                             </div>
                             <button
-                                class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-lg cursor-pointer"
+                                class="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition-colors text-lg cursor-pointer"
                                 title="关闭"
                                 on:click=move |_| is_open.set(false)
                             >
@@ -171,10 +171,10 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                         </div>
 
                         // Action Bar: Create Snapshot
-                        <div class="px-6 py-3 bg-slate-100/70 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                        <div class="px-6 py-3 surface-subtle border-b border-[var(--border-color)] flex items-center gap-3">
                             <input
                                 type="text"
-                                class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                                class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-[var(--border-color)] surface-raised text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-hidden focus:ring-2 focus:ring-[var(--focus-ring)]"
                                 placeholder="输入快照备注（例如：第1稿完成、删减第3节打斗细节、大纲调整前）..."
                                 prop:value=move || snapshot_note.get()
                                 on:input=move |ev| snapshot_note.set(event_target_value(&ev))
@@ -185,7 +185,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                 }
                             />
                             <button
-                                class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                                class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white shadow-xs flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
                                 on:click=move |_| do_create_snapshot()
                             >
                                 <span>"📸"</span>
@@ -194,10 +194,10 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                         </div>
 
                         // Main Content (Split Timeline & Preview)
-                        <div class="flex-1 flex overflow-hidden">
+                        <div class="flex-1 flex max-h-[calc(100dvh-2rem)] overflow-hidden">
                             // Left Column: Timeline List
-                            <div class="w-80 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-slate-50/50 dark:bg-slate-900/50 overflow-y-auto">
-                                <div class="p-3 text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800">
+                            <div class="w-80 border-r border-[var(--border-color)] flex flex-col surface-subtle overflow-y-auto">
+                                <div class="p-3 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-between border-b border-[var(--border-color)]">
                                     <span>"历史版本记录"</span>
                                     <span>{move || format!("共 {} 个版本", revisions.get().len())}</span>
                                 </div>
@@ -205,7 +205,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                 {move || {
                                     if is_loading.get() {
                                         return view! {
-                                            <div class="p-8 text-center text-xs text-slate-400">
+                                            <div class="p-8 text-center text-xs text-[var(--text-muted)]">
                                                 <span class="inline-block animate-spin mr-1">"↻"</span>
                                                 "加载历史版本..."
                                             </div>
@@ -215,9 +215,9 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                     let list = revisions.get();
                                     if list.is_empty() {
                                         return view! {
-                                            <div class="p-8 text-center text-xs text-slate-400">
+                                            <div class="p-8 text-center text-xs text-[var(--text-muted)]">
                                                 <p>"暂无历史快照"</p>
-                                                <p class="mt-1 text-slate-500">"正文改动保存或手动记录后将自动归档"</p>
+                                                <p class="mt-1 text-[var(--text-muted)]">"正文改动保存或手动记录后将自动归档"</p>
                                             </div>
                                         }.into_any();
                                     }
@@ -229,11 +229,11 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                                 let is_selected = move || selected_id.get().as_deref() == Some(&id_clone);
 
                                                 let (type_text, type_class) = match item.revision_type.as_str() {
-                                                    "manual" => ("手动快照", "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800"),
-                                                    "rollback_before" => ("回滚备份", "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800"),
-                                                    "ai_before" => ("AI改动前", "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800"),
-                                                    "ai_after" => ("AI改动后", "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"),
-                                                    _ => ("自动快照", "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700"),
+                                                    "manual" => ("手动快照", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
+                                                    "rollback_before" => ("回滚备份", "bg-[var(--surface-subtle)] text-[var(--warning-color)] border-[var(--border-color)]"),
+                                                    "ai_before" => ("AI改动前", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
+                                                    "ai_after" => ("AI改动后", "bg-[var(--surface-subtle)] text-[var(--success-color)] border-[var(--border-color)]"),
+                                                    _ => ("自动快照", "surface-subtle text-[var(--text-secondary)] border-[var(--border-color)]"),
                                                 };
 
                                                 let target_id = item.id.clone();
@@ -250,9 +250,9 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                                     <div
                                                         class=move || {
                                                             format!(
-                                                                "p-3.5 cursor-pointer transition-all hover:bg-slate-100 dark:hover:bg-slate-800/80 {}",
+                                                                "p-3.5 cursor-pointer transition-all hover:bg-[var(--surface-subtle)] {}",
                                                                 if is_selected() {
-                                                                    "bg-blue-50/80 dark:bg-blue-900/20 border-l-4 border-blue-500 pl-2.5"
+                                                                    "bg-[var(--surface-subtle)] border-l-4 border-[var(--border-color)] pl-2.5"
                                                                 } else {
                                                                     "border-l-4 border-transparent"
                                                                 }
@@ -264,20 +264,20 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                                             <span class=format!("text-[10px] px-1.5 py-0.5 rounded border font-medium {}", type_class)>
                                                                 {type_text}
                                                             </span>
-                                                            <span class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
+                                                            <span class="text-[11px] text-[var(--text-muted)] font-mono">
                                                                 {item.created_at}
                                                             </span>
                                                         </div>
 
                                                         <div class="flex items-center justify-between text-xs mt-1.5">
-                                                            <span class="font-medium text-slate-700 dark:text-slate-200">
+                                                            <span class="font-medium text-[var(--text-secondary)]">
                                                                 {format!("{} 字", item.word_count)}
                                                             </span>
                                                             <span class=format!(
                                                                 "text-[11px] {}",
-                                                                if word_diff > 0 { "text-emerald-600 dark:text-emerald-400" }
-                                                                else if word_diff < 0 { "text-rose-600 dark:text-rose-400" }
-                                                                else { "text-slate-400 dark:text-slate-500" }
+                                                                if word_diff > 0 { "text-[var(--success-color)]" }
+                                                                else if word_diff < 0 { "text-[var(--danger-color)]" }
+                                                                else { "text-[var(--text-muted)]" }
                                                             )>
                                                                 {diff_str}
                                                             </span>
@@ -285,7 +285,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
 
                                                         {if !item.note.is_empty() {
                                                             view! {
-                                                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1 italic">
+                                                                <p class="text-xs text-[var(--text-muted)] mt-1 line-clamp-1 italic">
                                                                     "“"{item.note}"”"
                                                                 </p>
                                                             }.into_any()
@@ -301,7 +301,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                             </div>
 
                             // Right Column: Snapshot Detail & Rollback Action
-                            <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 overflow-hidden">
+                            <div class="flex-1 flex flex-col surface-raised max-h-[calc(100dvh-2rem)] overflow-hidden">
                                 {move || {
                                     if let Some(detail) = selected_revision.get() {
                                         let target_rev_id = detail.id.clone();
@@ -312,21 +312,21 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                             .collect::<Vec<_>>();
 
                                         view! {
-                                            <div class="flex-1 flex flex-col overflow-hidden">
+                                            <div class="flex-1 flex flex-col max-h-[calc(100dvh-2rem)] overflow-hidden">
                                                 // Preview Header
-                                                <div class="px-6 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-850">
+                                                <div class="px-6 py-3 border-b border-[var(--border-color)] flex items-center justify-between surface-subtle">
                                                     <div>
                                                         <div class="flex items-center gap-2">
-                                                            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                            <span class="text-xs font-semibold text-[var(--text-secondary)]">
                                                                 "快照时间: " {detail.created_at}
                                                             </span>
-                                                            <span class="text-xs text-slate-400">
+                                                            <span class="text-xs text-[var(--text-muted)]">
                                                                 "| " {format!("{} 字", detail.word_count)}
                                                             </span>
                                                         </div>
                                                         {if !detail.note.is_empty() {
                                                             view! {
-                                                                <p class="text-xs text-blue-600 dark:text-blue-400 font-medium mt-0.5">
+                                                                <p class="text-xs text-[var(--accent-color)] font-medium mt-0.5">
                                                                     "备注: " {detail.note}
                                                                 </p>
                                                             }.into_any()
@@ -336,7 +336,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                                     </div>
 
                                                     <button
-                                                        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                                        class="px-4 py-2 rounded-lg bg-[var(--success-color)] hover:bg-[var(--success-hover)] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                                                         disabled=move || is_reverting.get()
                                                         on:click=move |_| handle_revert(target_rev_id.clone())
                                                     >
@@ -346,10 +346,10 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                                 </div>
 
                                                 // Preview Body
-                                                <div class="flex-1 p-6 overflow-y-auto font-serif text-sm leading-relaxed text-slate-700 dark:text-slate-200 select-text">
+                                                <div class="flex-1 p-6 overflow-y-auto font-serif text-sm leading-relaxed text-[var(--text-secondary)] select-text">
                                                     {if paragraphs.is_empty() {
                                                         view! {
-                                                            <div class="text-slate-400 text-center py-12 text-xs">
+                                                            <div class="text-[var(--text-muted)] text-center py-12 text-xs">
                                                                 "此版本正文内容为空"
                                                             </div>
                                                         }.into_any()
@@ -369,7 +369,7 @@ pub fn RevisionModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoV
                                         }.into_any()
                                     } else {
                                         view! {
-                                            <div class="flex-1 flex items-center justify-center text-slate-400 text-xs">
+                                            <div class="flex-1 flex items-center justify-center text-[var(--text-muted)] text-xs">
                                                 "请在左侧选择要查看的历史版本快照"
                                             </div>
                                         }.into_any()

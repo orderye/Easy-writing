@@ -30,6 +30,14 @@ use wasm_bindgen::JsCast;
 
 #[component]
 pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
+    // 只有应用壳真正挂载后才隐藏启动占位；WASM 或渲染失败时保留提示，
+    // 避免出现“有背景、无界面”的静默空白。
+    Effect::new(|_| {
+        if let Some(fallback) = document().get_element_by_id("boot-fallback") {
+            let _ = fallback.set_attribute("hidden", "");
+        }
+    });
+
     // Register global keyboard shortcut (Cmd+S / Ctrl+S / Cmd+F / Ctrl+F / Esc)
     //
     // 一个监听器处理全部全局快捷键：多个监听器各自 prevent_default 时，
@@ -52,11 +60,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 ctx.is_command_palette_open.update(|v| *v = !*v);
                 return;
             }
-            if event.key() == "Escape" && ctx.is_command_palette_open.get_untracked() {
-                event.prevent_default();
-                ctx.is_command_palette_open.set(false);
-                return;
-            }
+            // 弹层的 Esc 由 ModalShell 的栈顶监听统一处理，这里不再重复关闭。
             // 专注/打字机模式（任务书 T11）：Ctrl/Cmd+Shift+F 切换两栏隐藏。
             // 必须在 Cmd/Ctrl+F 之前检查，否则会被搜索快捷键拦截。
             if (event.meta_key() || event.ctrl_key()) && event.shift_key() && event.key().eq_ignore_ascii_case("f") {
@@ -70,10 +74,6 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 event.prevent_default();
                 ctx.is_search_open.set(true);
                 return;
-            }
-            if event.key() == "Escape" && ctx.is_search_open.get_untracked() {
-                event.prevent_default();
-                ctx.is_search_open.set(false);
             }
             // 打字机模式：Ctrl/Cmd+Shift+T（无浏览器冲突）。
             if (event.meta_key() || event.ctrl_key()) && event.shift_key() && event.key().eq_ignore_ascii_case("t") {
@@ -103,6 +103,38 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 }
             }
         }
+    });
+
+    // 小窗口采用覆盖式侧栏，正文始终占满可用宽度。进入/离开紧凑布局时
+    // 临时保存并恢复用户的左右栏偏好，不把窗口尺寸写进持久化设置。
+    let compact_active = RwSignal::new(false);
+    let panels_before_compact = RwSignal::new(None::<(bool, bool)>);
+    Effect::new(move |_| {
+        let apply_layout = move || {
+            let width = web_sys::window()
+                .and_then(|w| w.inner_width().ok())
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1360.0);
+            if width < 1200.0 && !compact_active.get_untracked() {
+                panels_before_compact.set(Some((
+                    app_ctx.left_panel_open.get_untracked(),
+                    app_ctx.right_panel_open.get_untracked(),
+                )));
+                compact_active.set(true);
+                if app_ctx.left_panel_open.get_untracked() && app_ctx.right_panel_open.get_untracked() {
+                    app_ctx.right_panel_open.set(false);
+                }
+            } else if width >= 1200.0 && compact_active.get_untracked() {
+                if let Some((left, right)) = panels_before_compact.get_untracked() {
+                    app_ctx.left_panel_open.set(left);
+                    app_ctx.right_panel_open.set(right);
+                }
+                compact_active.set(false);
+            }
+        };
+        apply_layout();
+        let handle = window_event_listener(leptos::ev::resize, move |_| apply_layout());
+        on_cleanup(move || handle.remove());
     });
 
     // 聚光灯聚焦模式：为 body 添加/移除 spotlight-active 类
@@ -218,7 +250,6 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     if info.has_update {
                         ctx.available_update.set(Some(info));
                         ctx.has_update_badge.set(true);
-                        ctx.is_update_modal_open.set(true);
                     }
                 }
             }
@@ -226,7 +257,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
     });
 
     view! {
-        <div class="h-full w-full flex flex-col bg-slate-100 dark:bg-slate-900">
+        <div class="app-shell h-full w-full flex flex-col bg-transparent text-[var(--text-primary)]">
             // 密钥缺失提示条。
             //
             // 换设备后本机钥匙串里通常没有那些密钥。若不提示，作者会以为
@@ -256,13 +287,13 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     parts.push(format!("WebDAV 密码：{}", webdav.join("、")));
                 }
                 view! {
-                    <div class="flex items-center justify-between gap-3 px-4 py-2 bg-red-50 dark:bg-red-950/50 border-b border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-200">
+                    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-xs text-[var(--danger-color)]">
                         <span>
                             "本机钥匙串里缺少密钥（换设备后常见），相关功能会被拦截："
                             {parts.join("；")}
                         </span>
                         <button
-                            class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded font-medium cursor-pointer shrink-0"
+                            class="shrink-0 rounded-md bg-[var(--danger-color)] px-2.5 py-1 font-medium text-[var(--text-inverse)] transition-opacity hover:opacity-90 cursor-pointer"
                             on:click=move |_| {
                                 app_ctx.config_active_tab.set(target_tab.to_string());
                                 app_ctx.is_config_open.set(true);
@@ -289,13 +320,13 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     notice.remote_device_name.clone()
                 };
                 view! {
-                    <div class="flex items-center justify-between gap-3 px-4 py-2 bg-amber-100 dark:bg-amber-950/60 border-b border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200">
+                    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--warning-border)] bg-[var(--warning-soft)] px-4 py-2 text-xs text-[var(--warning-color)]">
                         <span>
                             "上次退出时检测到其它设备（" {remote_name} "）写入了更新的备份（" {notice.remote_filename.clone()} "），本次同步已跳过，远端未被覆盖。"
                         </span>
                         <span class="flex items-center gap-2 shrink-0">
                             <button
-                                class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-medium cursor-pointer"
+                                class="rounded-md bg-[var(--warning-color)] px-2.5 py-1 font-medium text-[var(--text-inverse)] transition-opacity hover:opacity-90 cursor-pointer"
                                 on:click=move |_| {
                                     app_ctx.config_active_tab.set("webdav".to_string());
                                     app_ctx.is_config_open.set(true);
@@ -304,7 +335,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                 "去处理"
                             </button>
                             <button
-                                class="px-2.5 py-1 bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded font-medium text-amber-800 dark:text-amber-200 cursor-pointer"
+                                class="rounded-md border border-[var(--warning-border)] bg-[var(--surface-raised)] px-2.5 py-1 font-medium text-[var(--warning-color)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
                                 on:click=move |_| {
                                     leptos::task::spawn_local(async move {
                                         let _ = crate::tauri_api::invoke_cmd("sync_clear_device_notice")
@@ -321,7 +352,44 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 }.into_any()
             }}
 
-            <div class="h-full w-full flex flex-row overflow-hidden">
+            {move || {
+                let Some(message) = app_ctx.save_alert.get() else {
+                    return view! { <div></div> }.into_any();
+                };
+                view! {
+                    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2 text-xs font-medium text-[var(--danger-color)]" role="alert">
+                        <span>{message}</span>
+                        <button
+                            class="shrink-0 rounded-md border border-[var(--danger-border)] px-2.5 py-1 font-medium transition-colors hover:bg-[var(--danger-soft)] cursor-pointer"
+                            on:click=move |_| perform_save(app_ctx)
+                        >
+                            "重试保存"
+                        </button>
+                    </div>
+                }.into_any()
+            }}
+
+            <div class="app-workspace relative flex min-h-0 w-full flex-1 flex-row overflow-hidden">
+            {move || {
+                if compact_active.get()
+                    && (app_ctx.left_panel_open.get() || app_ctx.right_panel_open.get())
+                    && !app_ctx.is_focus_mode.get()
+                {
+                    view! {
+                        <button
+                            type="button"
+                            class="drawer-backdrop animate-in fade-in"
+                            aria-label="收起侧边栏"
+                            on:click=move |_| {
+                                app_ctx.left_panel_open.set(false);
+                                app_ctx.right_panel_open.set(false);
+                            }
+                        ></button>
+                    }.into_any()
+                } else {
+                    view! { <span></span> }.into_any()
+                }
+            }}
             <SettingsPanel app_ctx=app_ctx />
             <WritingStage app_ctx=app_ctx />
             <StructurePanel app_ctx=app_ctx />
@@ -459,13 +527,13 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     let modal_error = RwSignal::new(Option::<String>::None);
 
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| { app_ctx.pending_switch_chapter.set(None); app_ctx.is_unsaved_modal_open.set(false); }) overlay="bg-slate-900/40 backdrop-blur-xs items-center justify-center z-50 p-6 select-none animate-in fade-in">
-                            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 p-6 space-y-4">
-                                <div class="flex items-center gap-3 text-amber-600 dark:text-amber-400">
-                                    <span class="text-2xl">"⚠️"</span>
-                                    <h3 class="font-bold text-base text-slate-800 dark:text-slate-100">"未保存修改提示"</h3>
+                        <ModalShell on_close=Callback::new(move |_| { app_ctx.pending_switch_chapter.set(None); app_ctx.is_unsaved_modal_open.set(false); }) overlay="z-50 items-center justify-center bg-black/35 p-4 backdrop-blur-sm select-none sm:p-6" aria_label="未保存修改提示".to_string()>
+                            <div class="surface-modal w-full max-w-md rounded-2xl border border-[var(--border-color)] p-6 space-y-4">
+                                <div class="flex items-center gap-3 text-[var(--warning-color)]">
+                                    <span class="flex h-8 w-8 items-center justify-center rounded-full border border-current text-sm font-bold">"!"</span>
+                                    <h3 class="font-bold text-base text-[var(--text-primary)]">"未保存修改提示"</h3>
                                 </div>
-                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <p class="text-xs leading-relaxed text-[var(--text-secondary)]">
                                     {move || {
                                         let status = app_ctx.save_status.get();
                                         if status == SaveStatus::Error {
@@ -479,9 +547,9 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                     {move || {
                                         let status = app_ctx.save_status.get();
                                         if status != SaveStatus::Error && status != SaveStatus::Saving {
-                                            view! { <span class="font-bold text-slate-800 dark:text-slate-100">{target_title.clone()}</span> "」前，请选择处理方式：" }.into_any()
+                                            view! { <span class="font-bold text-[var(--text-primary)]">{target_title.clone()}</span> "」前，请选择处理方式：" }.into_any()
                                         } else {
-                                            view! { <span class="font-bold text-slate-800 dark:text-slate-100">{format!("「{}」", target_title)}</span> }.into_any()
+                                            view! { <span class="font-bold text-[var(--text-primary)]">{format!("「{}」", target_title)}</span> }.into_any()
                                         }
                                     }}
                                 </p>
@@ -489,7 +557,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                 {move || {
                                     if let Some(err) = modal_error.get() {
                                         view! {
-                                            <div class="p-2.5 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 text-xs rounded border border-red-200 dark:border-red-900/60 leading-relaxed font-medium">
+                                            <div class="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3 text-xs font-medium leading-relaxed text-[var(--danger-color)]">
                                                 {err}
                                             </div>
                                         }.into_any()
@@ -500,7 +568,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
 
                                 <div class="flex items-center justify-end gap-2 pt-2 text-xs">
                                     <button
-                                        class="px-3 py-1.5 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click=move |_| {
                                             app_ctx.pending_switch_chapter.set(None);
@@ -510,7 +578,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                         "取消"
                                     </button>
                                     <button
-                                        class="px-3 py-1.5 border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/60 rounded transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1.5 text-[var(--danger-color)] transition-colors hover:bg-[var(--danger-soft)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click={
                                             let tid = target_id_discard.clone();
@@ -525,7 +593,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                         "放弃修改"
                                     </button>
                                     <button
-                                        class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait flex items-center gap-1.5"
+                                        class="flex items-center gap-1.5 rounded-lg bg-[var(--accent-color)] px-4 py-1.5 font-medium text-[var(--text-inverse)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-wait"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click={
                                             let tid = target_id_save.clone();

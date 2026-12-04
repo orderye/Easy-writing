@@ -22,7 +22,8 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
             Ok(Some(ch)) => {
                 let current_seq = app_ctx.edit_seq.get();
                 let current_status = app_ctx.save_status.get();
-                match crate::save_state::check_switch_safety(start_seq, current_seq, current_status) {
+                match crate::save_state::check_switch_safety(start_seq, current_seq, current_status)
+                {
                     crate::save_state::SwitchSafetyOutcome::SafeToSwitch => {
                         if !tiptap::set_content(&ch.content) {
                             // 编辑器尚未挂载（返回 false 且什么都没做）：记下正文，
@@ -52,7 +53,9 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                         }
                         app_ctx.current_chapter.set(Some(ch));
                         app_ctx.word_count.set(tiptap::get_word_count());
-                        app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
+                        app_ctx
+                            .save_status
+                            .set(crate::save_state::SaveStatus::Saved);
                         // 目标章节装载完毕后恢复可编辑
                         tiptap::set_editable(true);
                     }
@@ -61,7 +64,8 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                         // 竞态保护生效：等待期间产生了新输入或正文未保存，恢复可编辑并提示用户
                         tiptap::set_editable(true);
                         app_ctx.save_alert.set(Some(
-                            "切章已拦截：检测到正文在此期间产生新变动，请先保存当前修改。".to_string(),
+                            "切章已拦截：检测到正文在此期间产生新变动，请先保存当前修改。"
+                                .to_string(),
                         ));
                     }
                 }
@@ -73,7 +77,9 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
             Err(e) => {
                 tiptap::set_editable(true);
                 web_sys::console::error_1(&format!("读取目标章节失败: {}", e).into());
-                app_ctx.save_alert.set(Some(format!("读取目标章节失败：{}", e)));
+                app_ctx
+                    .save_alert
+                    .set(Some(format!("读取目标章节失败：{}", e)));
             }
         }
     });
@@ -168,11 +174,12 @@ pub fn delete_chapter_by_id(app_ctx: AppContext, ch_id: String) {
                             tiptap::set_content("");
                             tiptap::set_editable(false);
                             app_ctx.word_count.set(0);
-                            app_ctx.save_status.set(crate::save_state::SaveStatus::Saved);
+                            app_ctx
+                                .save_status
+                                .set(crate::save_state::SaveStatus::Saved);
                         }
                     }
                 }
-
             }
             Err(e) => {
                 web_sys::console::error_1(&format!("删除章节失败: {}", e).into());

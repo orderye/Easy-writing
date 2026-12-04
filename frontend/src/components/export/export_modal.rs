@@ -220,20 +220,20 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
             let selected_chapters_now = selected_chapters.get();
 
             view! {
-                <ModalShell on_close=Callback::new(move |_| on_close(())) overlay="z-[60] items-center justify-center bg-slate-900/50 p-4" close_on_backdrop=Signal::derive(move || !app_ctx.export_running.get())>
+                <ModalShell on_close=Callback::new(move |_| on_close(())) overlay="z-[60] items-center justify-center surface-subtle p-4" close_on_backdrop=Signal::derive(move || !app_ctx.export_running.get())>
                     <div
-                        class="w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700"
+                        class="w-full max-w-2xl h-[min(88dvh,820px)] max-h-[calc(100dvh-2rem)] flex flex-col surface-raised rounded-xl shadow-2xl border border-[var(--border-color)]"
                         on:click=|ev| ev.stop_propagation()
                     >
                         // Header
-                        <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                        <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--border-color)] shrink-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-base">"📤"</span>
-                                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">"导出作品"</h3>
+                                <h3 class="text-sm font-bold text-[var(--text-primary)]">"导出作品"</h3>
                             </div>
                             <button
                                 type="button"
-                                class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer text-lg leading-none"
+                                class="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer text-lg leading-none"
                                 disabled=running
                                 on:click=move |_| on_close(())
                             >
@@ -245,7 +245,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                         <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
                             // 格式
                             <div class="space-y-1.5">
-                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"导出格式"</label>
+                                <label class="text-xs font-semibold text-[var(--text-secondary)]">"导出格式"</label>
                                 <div class="flex items-center gap-2">
                                     {[
                                         ("txt", "纯文本 (.txt)"),
@@ -259,9 +259,9 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                             <button
                                                 type="button"
                                                 class=if format.get() == key_static {
-                                                    "px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white shadow-xs cursor-pointer"
+                                                    "px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--accent-color)] text-white shadow-xs cursor-pointer"
                                                 } else {
-                                                    "px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 cursor-pointer"
+                                                    "px-3 py-1.5 rounded-md text-xs font-medium surface-subtle text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
                                                 }
                                                 on:click=move |_| format.set(key_static.clone())
                                             >
@@ -275,8 +275,8 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
 
                             // 范围
                             <div class="space-y-1.5">
-                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"导出范围"</label>
-                                <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+                                <label class="text-xs font-semibold text-[var(--text-secondary)]">"导出范围"</label>
+                                <div class="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
                                     <label class="flex items-center gap-1 cursor-pointer">
                                         <input
                                             type="radio"
@@ -311,12 +311,12 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                         let volumes = volumes_now.clone();
                                         let selected = selected_volumes_now.clone();
                                         view! {
-                                            <div class="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded p-2 space-y-1">
+                                            <div class="max-h-40 overflow-y-auto border border-[var(--border-color)] rounded p-2 space-y-1">
                                                 {volumes.into_iter().map(|vol| {
                                                     let vol_id = vol.id.clone();
                                                     let checked = selected.contains(&vol_id);
                                                     view! {
-                                                        <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-600 dark:text-slate-300">
+                                                        <label class="flex items-center gap-2 cursor-pointer text-[11px] text-[var(--text-secondary)]">
                                                             <input
                                                                 type="checkbox"
                                                                 checked=move || checked
@@ -340,12 +340,12 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                         let chapters = chapters.clone();
                                         let selected = selected_chapters_now.clone();
                                         view! {
-                                            <div class="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded p-2 space-y-1">
+                                            <div class="max-h-40 overflow-y-auto border border-[var(--border-color)] rounded p-2 space-y-1">
                                                 {chapters.into_iter().map(|ch| {
                                                     let ch_id = ch.id.clone();
                                                     let checked = selected.contains(&ch_id);
                                                     view! {
-                                                        <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-600 dark:text-slate-300">
+                                                        <label class="flex items-center gap-2 cursor-pointer text-[11px] text-[var(--text-secondary)]">
                                                             <input
                                                                 type="checkbox"
                                                                 checked=move || checked
@@ -374,32 +374,32 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                             // 标题模板
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="space-y-1.5">
-                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"卷标题模板"</label>
+                                    <label class="text-xs font-semibold text-[var(--text-secondary)]">"卷标题模板"</label>
                                     <input
                                         type="text"
-                                        class="w-full text-xs px-2.5 py-1.5 border border-slate-300 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                        class="w-full text-xs px-2.5 py-1.5 border border-[var(--border-color)] rounded surface-subtle text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                         prop:value=move || volume_template.get()
                                         on:input=move |ev| volume_template.set(event_target_value(&ev))
                                     />
-                                    <p class="text-[10px] text-slate-400">"占位符：{novel} {volume_index} {volume_title}"</p>
+                                    <p class="text-[10px] text-[var(--text-muted)]">"占位符：{novel} {volume_index} {volume_title}"</p>
                                 </div>
                                 <div class="space-y-1.5">
-                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"章标题模板"</label>
+                                    <label class="text-xs font-semibold text-[var(--text-secondary)]">"章标题模板"</label>
                                     <input
                                         type="text"
-                                        class="w-full text-xs px-2.5 py-1.5 border border-slate-300 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                                        class="w-full text-xs px-2.5 py-1.5 border border-[var(--border-color)] rounded surface-subtle text-[var(--text-primary)] focus:outline-hidden focus:ring-1 focus:ring-[var(--focus-ring)]"
                                         prop:value=move || chapter_template.get()
                                         on:input=move |ev| chapter_template.set(event_target_value(&ev))
                                     />
-                                    <p class="text-[10px] text-slate-400">"占位符：{chapter_index} {chapter_title}"</p>
+                                    <p class="text-[10px] text-[var(--text-muted)]">"占位符：{chapter_index} {chapter_title}"</p>
                                 </div>
                             </div>
 
                             // 排版
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="space-y-1.5">
-                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"段落排版"</label>
-                                    <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+                                    <label class="text-xs font-semibold text-[var(--text-secondary)]">"段落排版"</label>
+                                    <div class="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
                                         <label class="flex items-center gap-1 cursor-pointer">
                                             <input
                                                 type="radio"
@@ -421,8 +421,8 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                     </div>
                                 </div>
                                 <div class="space-y-1.5">
-                                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"图片"</label>
-                                    <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                                    <label class="text-xs font-semibold text-[var(--text-secondary)]">"图片"</label>
+                                    <label class="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
                                         <input
                                             type="checkbox"
                                             checked=move || include_images.get()
@@ -449,9 +449,9 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
 
                             // 目标文件
                             <div class="space-y-1.5">
-                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">"保存位置"</label>
+                                <label class="text-xs font-semibold text-[var(--text-secondary)]">"保存位置"</label>
                                 <div class="flex items-center gap-2">
-                                    <div class="flex-1 text-[11px] px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 truncate">
+                                    <div class="flex-1 text-[11px] px-2.5 py-1.5 border border-[var(--border-color)] rounded surface-subtle text-[var(--text-secondary)] truncate">
                                         {move || match target_path.get() {
                                             Some(path) => path,
                                             None => "尚未选择文件".to_string(),
@@ -459,7 +459,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                     </div>
                                     <button
                                         type="button"
-                                        class="px-3 py-1.5 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 rounded-md font-medium cursor-pointer shrink-0"
+                                        class="px-3 py-1.5 text-xs surface-subtle hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] rounded-md font-medium cursor-pointer shrink-0"
                                         disabled=running
                                         on:click=move |_| on_choose_path(())
                                     >
@@ -479,15 +479,15 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                         };
                                         view! {
                                             <div class="space-y-1.5">
-                                                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                                                <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                                                     <span>
                                                         {p.done} " / " {p.total} " 章"
                                                     </span>
                                                     <span class="truncate max-w-[240px]">{p.current_title.clone()}</span>
                                                 </div>
-                                                <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                <div class="h-1.5 w-full rounded-full surface-subtle max-h-[calc(100dvh-2rem)] overflow-hidden">
                                                     <div
-                                                        class="h-full bg-blue-600 transition-all"
+                                                        class="h-full bg-[var(--accent-color)] transition-all"
                                                         style=format!("width: {}%", percent)
                                                     ></div>
                                                 </div>
@@ -502,7 +502,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                             {move || match error.clone() {
                                 Some(e) => {
                                     view! {
-                                        <div class="px-3 py-2 rounded-md bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-[11px] text-red-700 dark:text-red-300">
+                                        <div class="px-3 py-2 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-color)] text-[11px] text-[var(--danger-color)]">
                                             {e.clone()}
                                         </div>
                                     }.into_any()
@@ -514,7 +514,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                             {move || match summary.clone() {
                                 Some(s) => {
                                     view! {
-                                        <div class="px-3 py-2.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300 space-y-1">
+                                        <div class="px-3 py-2.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-color)] text-[11px] text-[var(--success-color)] space-y-1">
                                             {if s.cancelled {
                                                 view! {
                                                     <div>"已取消导出，未留下半成品文件。"</div>
@@ -537,7 +537,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                             </div>
                                             {if !s.degraded_chapters.is_empty() {
                                                 view! {
-                                                    <div class="text-amber-700 dark:text-amber-300">
+                                                    <div class="text-[var(--warning-color)]">
                                                         "以下章节正文不是富文本格式，已按纯文本导出："
                                                         {s.degraded_chapters.join("、")}
                                                     </div>
@@ -547,7 +547,7 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                             }}
                                             {if !s.path.is_empty() {
                                                 view! {
-                                                    <div class="truncate text-emerald-700/80 dark:text-emerald-300/80">
+                                                    <div class="truncate text-[var(--success-color)]">
                                                         {s.path.clone()}
                                                     </div>
                                                 }.into_any()
@@ -562,8 +562,8 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                         </div>
 
                         // Footer
-                        <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between shrink-0">
-                            <span class="text-[11px] text-slate-400">
+                        <div class="px-5 py-3 border-t border-[var(--border-color)] surface-subtle flex items-center justify-between shrink-0">
+                            <span class="text-[11px] text-[var(--text-muted)]">
                                 "导出在后台执行，界面不会卡住"
                             </span>
                             <div class="flex items-center gap-2">
@@ -572,14 +572,14 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                         <div class="flex items-center gap-2">
                                             <button
                                                 type="button"
-                                                class="px-3.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-md font-medium transition-colors cursor-pointer"
+                                                class="px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] rounded-md font-medium transition-colors cursor-pointer"
                                                 on:click=move |_| on_cancel(())
                                             >
                                                 "取消导出"
                                             </button>
                                             <button
                                                 type="button"
-                                                class="px-4 py-1.5 text-xs bg-blue-600/60 text-white rounded-md font-semibold shadow-xs transition-colors cursor-not-allowed"
+                                                class="px-4 py-1.5 text-xs bg-[var(--accent-color)] text-white rounded-md font-semibold shadow-xs transition-colors cursor-not-allowed"
                                                 disabled=true
                                             >
                                                 "导出中…"
@@ -591,14 +591,14 @@ pub fn ExportModal(app_ctx: AppContext) -> impl IntoView {
                                         <div class="flex items-center gap-2">
                                             <button
                                                 type="button"
-                                                class="px-3.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750 rounded-md font-medium transition-colors cursor-pointer"
+                                                class="px-3.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] rounded-md font-medium transition-colors cursor-pointer"
                                                 on:click=move |_| on_close(())
                                             >
                                                 "关闭"
                                             </button>
                                             <button
                                                 type="button"
-                                                class="px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                                class="px-4 py-1.5 text-xs bg-[var(--success-color)] hover:bg-[var(--success-hover)] text-white rounded-md font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                                 disabled=move || target_path.get().is_none()
                                                 on:click=move |_| on_start(())
                                             >

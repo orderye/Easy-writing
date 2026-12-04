@@ -4,10 +4,38 @@ use crate::components::icons::{IconFolder, IconImage};
 use crate::state::AppContext;
 use leptos::prelude::*;
 
+fn toolbar_button_class(active: bool) -> &'static str {
+    if active {
+        "h-8 min-w-8 px-2 flex items-center justify-center text-xs font-semibold rounded-md bg-[var(--accent-soft)] text-[var(--accent-color)] transition-colors cursor-pointer whitespace-nowrap"
+    } else {
+        "h-8 min-w-8 px-2 flex items-center justify-center text-xs font-medium rounded-md text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+    }
+}
+
 #[component]
 pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
     let is_uploading = RwSignal::new(false);
     let upload_msg = RwSignal::new(String::new());
+    let heading = RwSignal::new(0_u8);
+    let bold = RwSignal::new(false);
+    let italic = RwSignal::new(false);
+    let underline = RwSignal::new(false);
+    let alignment = RwSignal::new("left");
+    let bullet_list = RwSignal::new(false);
+    let ordered_list = RwSignal::new(false);
+    let blockquote = RwSignal::new(false);
+
+    Effect::new(move |_| {
+        let _ = app_ctx.current_chapter.get();
+        heading.set(0);
+        bold.set(false);
+        italic.set(false);
+        underline.set(false);
+        alignment.set("left");
+        bullet_list.set(false);
+        ordered_list.set(false);
+        blockquote.set(false);
+    });
 
     // 插图：选择文件 → 读 base64 → 落库为 asset → 插入 asset:// URL
     let on_insert_image = move |_| {
@@ -41,120 +69,188 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
     let has_chapter = move || app_ctx.current_chapter.get().is_some();
 
     view! {
-        <div class=move || {
-            let base_classes = "h-9 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md px-3 flex items-center gap-1 select-none z-10 shrink-0 overflow-x-auto";
-            if has_chapter() {
-                base_classes.to_string()
-            } else {
-                format!("{base_classes} opacity-40 pointer-events-none")
+        <div
+            class=move || {
+                let base_classes = "h-10 border-b border-[var(--border-color)] surface-panel px-2 md:px-3 flex items-center gap-1 md:gap-2 select-none z-10 shrink-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]";
+                if has_chapter() {
+                    base_classes.to_string()
+                } else {
+                    format!("{base_classes} opacity-40 pointer-events-none")
+                }
             }
-        }>
-            // Headings
-            <div class="flex items-center gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 p-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50">
+            role="toolbar"
+            aria-label="正文格式工具栏"
+        >
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="标题级别">
                 <button
-                    class="px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:shadow-xs rounded-md transition-all cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(heading.get() == 1)
+                    aria-pressed=move || heading.get() == 1
+                    aria-label="一级标题"
                     title="一级标题"
-                    on:click=move |_| tiptap::toggle_heading(1)
+                    on:click=move |_| {
+                        tiptap::toggle_heading(1);
+                        heading.update(|value| *value = if *value == 1 { 0 } else { 1 });
+                    }
                 >
                     "H1"
                 </button>
                 <button
-                    class="px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:shadow-xs rounded-md transition-all cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(heading.get() == 2)
+                    aria-pressed=move || heading.get() == 2
+                    aria-label="二级标题"
                     title="二级标题"
-                    on:click=move |_| tiptap::toggle_heading(2)
+                    on:click=move |_| {
+                        tiptap::toggle_heading(2);
+                        heading.update(|value| *value = if *value == 2 { 0 } else { 2 });
+                    }
                 >
                     "H2"
                 </button>
                 <button
-                    class="px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:shadow-xs rounded-md transition-all cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(heading.get() == 3)
+                    aria-pressed=move || heading.get() == 3
+                    aria-label="三级标题"
                     title="三级标题"
-                    on:click=move |_| tiptap::toggle_heading(3)
+                    on:click=move |_| {
+                        tiptap::toggle_heading(3);
+                        heading.update(|value| *value = if *value == 3 { 0 } else { 3 });
+                    }
                 >
                     "H3"
                 </button>
             </div>
 
-            <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></span>
-
-            // Inline styles
-            <div class="flex items-center gap-0.5">
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="文字样式">
                 <button
-                    class="w-6 h-6 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(bold.get())
+                    aria-pressed=move || bold.get()
+                    aria-label="加粗"
                     title="加粗 (⌘B)"
-                    on:click=move |_| tiptap::toggle_bold()
+                    on:click=move |_| {
+                        tiptap::toggle_bold();
+                        bold.update(|value| *value = !*value);
+                    }
                 >
                     "B"
                 </button>
                 <button
-                    class="w-6 h-6 flex items-center justify-center text-xs italic font-serif text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(italic.get())
+                    aria-pressed=move || italic.get()
+                    aria-label="斜体"
                     title="斜体 (⌘I)"
-                    on:click=move |_| tiptap::toggle_italic()
+                    on:click=move |_| {
+                        tiptap::toggle_italic();
+                        italic.update(|value| *value = !*value);
+                    }
                 >
                     "I"
                 </button>
                 <button
-                    class="w-6 h-6 flex items-center justify-center text-xs underline text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(underline.get())
+                    aria-pressed=move || underline.get()
+                    aria-label="下划线"
                     title="下划线 (⌘U)"
-                    on:click=move |_| tiptap::toggle_underline()
+                    on:click=move |_| {
+                        tiptap::toggle_underline();
+                        underline.update(|value| *value = !*value);
+                    }
                 >
                     "U"
                 </button>
             </div>
 
-            <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></span>
-
-            // Alignment
-            <div class="flex items-center gap-0.5">
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="段落对齐">
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(alignment.get() == "left")
+                    aria-pressed=move || alignment.get() == "left"
+                    aria-label="左对齐"
                     title="左对齐"
-                    on:click=move |_| tiptap::set_text_align("left")
+                    on:click=move |_| {
+                        tiptap::set_text_align("left");
+                        alignment.set("left");
+                    }
                 >
                     "左"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(alignment.get() == "center")
+                    aria-pressed=move || alignment.get() == "center"
+                    aria-label="居中对齐"
                     title="居中对齐"
-                    on:click=move |_| tiptap::set_text_align("center")
+                    on:click=move |_| {
+                        tiptap::set_text_align("center");
+                        alignment.set("center");
+                    }
                 >
                     "中"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(alignment.get() == "right")
+                    aria-pressed=move || alignment.get() == "right"
+                    aria-label="右对齐"
                     title="右对齐"
-                    on:click=move |_| tiptap::set_text_align("right")
+                    on:click=move |_| {
+                        tiptap::set_text_align("right");
+                        alignment.set("right");
+                    }
                 >
                     "右"
                 </button>
             </div>
 
-            <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></span>
-
-            // Lists & Quote
-            <div class="flex items-center gap-0.5">
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="列表与引用">
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(bullet_list.get())
+                    aria-pressed=move || bullet_list.get()
+                    aria-label="无序列表"
                     title="无序列表"
-                    on:click=move |_| tiptap::toggle_bullet_list()
+                    on:click=move |_| {
+                        tiptap::toggle_bullet_list();
+                        bullet_list.update(|value| *value = !*value);
+                    }
                 >
                     "• 列表"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(ordered_list.get())
+                    aria-pressed=move || ordered_list.get()
+                    aria-label="有序列表"
                     title="有序列表"
-                    on:click=move |_| tiptap::toggle_ordered_list()
+                    on:click=move |_| {
+                        tiptap::toggle_ordered_list();
+                        ordered_list.update(|value| *value = !*value);
+                    }
                 >
                     "1. 列表"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=move || toolbar_button_class(blockquote.get())
+                    aria-pressed=move || blockquote.get()
+                    aria-label="引用块"
                     title="引用块"
-                    on:click=move |_| tiptap::toggle_blockquote()
+                    on:click=move |_| {
+                        tiptap::toggle_blockquote();
+                        blockquote.update(|value| *value = !*value);
+                    }
                 >
                     "“ 引用"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=toolbar_button_class(false)
+                    aria-label="插入分割线"
                     title="分割线"
                     on:click=move |_| tiptap::insert_horizontal_rule()
                 >
@@ -162,63 +258,66 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
                 </button>
             </div>
 
-            <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1"></span>
-
-            // 插图与图库
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="图片与资产">
                 <button
-                    class="px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                    type="button"
+                    class=toolbar_button_class(false)
+                    aria-label="插入图片"
                     title="插入图片（保存到本地资产库，随 WebDAV 增量备份）"
                     disabled=move || is_uploading.get()
                     on:click=on_insert_image
                 >
-                    <IconImage class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <IconImage class="w-3.5 h-3.5" />
                     <span>{move || if is_uploading.get() { "处理中" } else { "图片" }}</span>
                 </button>
 
                 <button
-                    class="px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer flex items-center gap-1.5"
+                    type="button"
+                    class=toolbar_button_class(false)
+                    aria-label="打开图库"
                     title="打开图库（已入库图片：插入、体检、统计）"
                     on:click=on_open_gallery
                 >
-                    <IconFolder class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <IconFolder class="w-3.5 h-3.5" />
                     <span>"图库"</span>
                 </button>
             </div>
 
-            // 上传结果提示
             {move || {
                 let msg = upload_msg.get();
                 if msg.is_empty() {
                     view! { <span></span> }.into_any()
                 } else if msg.starts_with('✓') {
                     view! {
-                        <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40">
+                        <span class="shrink-0 text-[11px] text-[var(--success-color)] bg-[var(--surface-subtle)] font-medium px-1.5 py-0.5 rounded" role="status">
                             {msg}
                         </span>
                     }.into_any()
                 } else {
                     view! {
-                        <span class="text-[11px] text-rose-600 dark:text-rose-400 font-medium px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40">
+                        <span class="shrink-0 text-[11px] text-[var(--danger-color)] bg-[var(--surface-subtle)] font-medium px-1.5 py-0.5 rounded" role="status">
                             {msg}
                         </span>
                     }.into_any()
                 }
             }}
 
-            <div class="flex-1"></div>
+            <div class="flex-1 min-w-2 shrink-0"></div>
 
-            // Undo / Redo
-            <div class="flex items-center gap-0.5">
+            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="编辑历史">
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=toolbar_button_class(false)
+                    aria-label="撤销"
                     title="撤销 (⌘Z)"
                     on:click=move |_| tiptap::undo()
                 >
                     "撤销"
                 </button>
                 <button
-                    class="px-1.5 py-0.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
+                    type="button"
+                    class=toolbar_button_class(false)
+                    aria-label="重做"
                     title="重做 (⌘⇧Z)"
                     on:click=move |_| tiptap::redo()
                 >
