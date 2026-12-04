@@ -301,12 +301,12 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                             </div>
                             <div class="flex justify-end gap-1.5">
                                 <button
-                                    class=format!("{BUTTON}") on:click=move |_| is_adding.set(false)
+                                    class=BUTTON.to_string() on:click=move |_| is_adding.set(false)
                                 >
                                     "取消"
                                 </button>
                                 <button
-                                    class=format!("{PRIMARY_BUTTON}") on:click=on_add_term
+                                    class=PRIMARY_BUTTON.to_string() on:click=on_add_term
                                 >
                                     "确认保存"
                                 </button>
@@ -324,7 +324,7 @@ pub fn LexiconView(app_ctx: AppContext) -> impl IntoView {
                     let list = filtered_terms();
                     if list.is_empty() {
                         view! {
-                            <div class=format!("{EMPTY}") role="status">
+                            <div class=EMPTY.to_string() role="status">
                                 <div>"暂无匹配词汇"</div>
                                 <div class="text-[11px]">"点击上方「⚡ 一键提取」从小说设定和正文生成"</div>
                             </div>

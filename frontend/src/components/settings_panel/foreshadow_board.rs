@@ -58,7 +58,7 @@ pub fn ForeshadowBoardView(app_ctx: AppContext) -> impl IntoView {
                 let rows = board.get();
                 if rows.is_empty() {
                     return view! {
-                        <div class=format!("{EMPTY}") role="status">
+                        <div class=EMPTY.to_string() role="status">
                             "暂无伏笔。在「剧情」标签页新建，或由 AI 提炼自动生成。"
                         </div>
                     }.into_any();

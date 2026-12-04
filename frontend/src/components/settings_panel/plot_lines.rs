@@ -80,7 +80,7 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
 
                 if filtered.is_empty() {
                     return view! {
-                        <div class=format!("{EMPTY}") role="status">
+                        <div class=EMPTY.to_string() role="status">
                             {if query.is_empty() { "暂无剧情伏笔，点击右上角「+ 新增伏笔/事件」" } else { "未找到匹配的剧情或伏笔" }}
                         </div>
                     }.into_any();
@@ -170,7 +170,7 @@ pub fn PlotLinesView(app_ctx: AppContext) -> impl IntoView {
                                                 content.set(text);
                                                 save_now.run(());
                                             }) />
-                                            <button type="button" class=format!("{DANGER_BUTTON}") title="删除伏笔/事件（移入回收站）" aria-label="删除伏笔或事件" on:click=move |_| on_delete_plot(del_id.clone())>
+                                            <button type="button" class=DANGER_BUTTON.to_string() title="删除伏笔/事件（移入回收站）" aria-label="删除伏笔或事件" on:click=move |_| on_delete_plot(del_id.clone())>
                                                 "✕"
                                             </button>
                                         </div>

@@ -122,7 +122,7 @@ pub fn ModalShell(
             .query_selector("[data-autofocus]")
             .ok()
             .flatten()
-            .filter(|element| is_available(element))
+            .filter(is_available)
             .and_then(|element| element.dyn_into::<HtmlElement>().ok());
         if let Some(element) = autofocus {
             let _ = element.focus();

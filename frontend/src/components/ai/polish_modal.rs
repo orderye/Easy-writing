@@ -73,7 +73,7 @@ where
                                     <textarea
                                         class="flex-1 w-full p-3 bg-[var(--accent-soft)] border border-[var(--border-color)] rounded-lg text-xs text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] leading-relaxed min-h-[150px] disabled:opacity-60"
                                         aria-label="AI 润色结果"
-                                        aria-invalid=move || failed()
+                                        aria-invalid=failed
                                         disabled=move || is_loading.get() || failed()
                                         prop:value=move || polished_text.get()
                                         on:input=move |ev| polished_text.set(event_target_value(&ev))

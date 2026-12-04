@@ -64,7 +64,7 @@ test('树保留切章、删除、拖拽与键盘和焦点语义', () => {
   for (const handler of ['request_switch_chapter', 'delete_chapter_by_id', 'create_chapter_in_volume', 'apply_chapter_drop', 'apply_volume_drop', 'delete_volume', 'on:dragstart', 'on:drop']) {
     assert.ok(volumes.includes(handler), `缺少 ${handler}`);
   }
-  assert.match(volumes, /aria-selected=move \|\| is_active\(\)/);
+  assert.match(volumes, /aria-selected=is_active/);
   assert.match(volumes, /tabindex="0"/);
   assert.match(volumes, /on:keydown/);
   assert.match(volumes, /focus-visible:ring-2/);

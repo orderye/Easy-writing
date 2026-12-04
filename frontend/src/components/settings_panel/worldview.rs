@@ -118,7 +118,7 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
 
                 if filtered.is_empty() {
                     return view! {
-                        <div class=format!("{EMPTY}") role="status">
+                        <div class=EMPTY.to_string() role="status">
                             {if query.is_empty() { "暂无世界观条目，点击右上角「+ 新增条目」" } else { "未找到匹配的世界观条目" }}
                         </div>
                     }.into_any();
@@ -253,7 +253,7 @@ pub fn WorldviewView(app_ctx: AppContext) -> impl IntoView {
                                                                             content.set(text);
                                                                             save_now.run(());
                                                                         }) />
-                                                                        <button type="button" class=format!("{DANGER_BUTTON}") title="删除此条目（移入回收站）" aria-label="删除世界观条目" on:click=move |_| on_delete_entry(del_id.clone())>
+                                                                        <button type="button" class=DANGER_BUTTON.to_string() title="删除此条目（移入回收站）" aria-label="删除世界观条目" on:click=move |_| on_delete_entry(del_id.clone())>
                                                                             "✕"
                                                                         </button>
                                                                     </div>

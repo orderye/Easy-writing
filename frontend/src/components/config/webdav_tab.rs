@@ -703,11 +703,7 @@ pub fn WebdavTab(app_ctx: AppContext) -> impl IntoView {
     return view! { <div></div> }.into_any();
     };
     let dangerous = pf.requires_empty_overwrite_confirm;
-    let header_cls = if dangerous {
-    "px-5 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center gap-2"
-    } else {
-    "px-5 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center gap-2"
-    };
+    let header_cls = "px-5 py-3 bg-[var(--surface-subtle)] border-b border-[var(--border-color)] flex items-center gap-2";
     let confirm_cls = if dangerous {
     "px-3.5 py-1.5 bg-[var(--danger-color)] hover:bg-[var(--danger-hover)] text-white rounded font-medium transition-colors cursor-pointer"
     } else {

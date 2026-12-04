@@ -708,7 +708,7 @@ pub fn VolumeList(app_ctx: AppContext) -> impl IntoView {
                                                 <div
                                                     role="treeitem"
                                                     tabindex="0"
-                                                    aria-selected=move || is_active()
+                                                    aria-selected=is_active
                                                     aria-label=format!("章节：{}", header.title)
                                                     on:keydown=move |ev| {
                                                         if ev.key() == "Enter" || ev.key() == " " {

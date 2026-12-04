@@ -187,7 +187,7 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
 
                 if filtered.is_empty() {
                     return view! {
-                        <div class=format!("{EMPTY}") role="status">
+                        <div class=EMPTY.to_string() role="status">
                             {if query.is_empty() { "暂无角色卡，点击右上角「+ 新增角色」" } else { "未找到匹配的角色卡" }}
                         </div>
                     }.into_any();
@@ -283,7 +283,7 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                                                 profile.set(text);
                                                 save_now.run(());
                                             }) />
-                                            <button type="button" class=format!("{DANGER_BUTTON}") title="删除角色（移入回收站）" aria-label="删除角色" on:click=move |_| on_delete_char(del_id.clone())>
+                                            <button type="button" class=DANGER_BUTTON.to_string() title="删除角色（移入回收站）" aria-label="删除角色" on:click=move |_| on_delete_char(del_id.clone())>
                                                 "✕"
                                             </button>
                                         </div>
@@ -399,7 +399,7 @@ pub fn CharactersView(app_ctx: AppContext) -> impl IntoView {
                             <h3 class="text-xs font-bold text-[var(--text-primary)]">"已确认关系清单 (" {all_rels.len()} ")"</h3>
                             {if all_rels.is_empty() {
                                 view! {
-                                     <div class=format!("{EMPTY}") role="status">
+                                     <div class=EMPTY.to_string() role="status">
                                         "暂无角色关系，请在上方表单中连接角色"
                                     </div>
                                 }.into_any()

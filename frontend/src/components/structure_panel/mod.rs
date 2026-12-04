@@ -181,7 +181,7 @@ pub fn StructurePanel(app_ctx: AppContext) -> impl IntoView {
                             <button
                                 type="button"
                                 aria-label=format!("筛选状态：{}", label)
-                                aria-pressed=move || is_selected()
+                                aria-pressed=is_selected
                                 class=move || {
                                     if is_selected() {
                                         format!("py-1 rounded font-medium bg-[var(--accent-color)] text-[var(--text-inverse)] cursor-pointer {}", FOCUS)
