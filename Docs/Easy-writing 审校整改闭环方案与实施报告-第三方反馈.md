@@ -47,10 +47,10 @@ flowchart TD
 
 ### 1. 【P0】切章保存状态机重构与双边界彻底封死
 * **涉及文件**：
-  - [`frontend/src/save_state.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/save_state.rs)
-  - [`frontend/src/components/structure_panel/save_button.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/structure_panel/save_button.rs)
-  - [`frontend/src/components/structure_panel/chapter_list.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/structure_panel/chapter_list.rs)
-  - [`frontend/src/components/layout/app_shell.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/layout/app_shell.rs)
+  - [`frontend/src/save_state.rs`](../frontend/src/save_state.rs)
+  - [`frontend/src/components/structure_panel/save_button.rs`](../frontend/src/components/structure_panel/save_button.rs)
+  - [`frontend/src/components/structure_panel/chapter_list.rs`](../frontend/src/components/structure_panel/chapter_list.rs)
+  - [`frontend/src/components/layout/app_shell.rs`](../frontend/src/components/layout/app_shell.rs)
 * **核心重构点**：
   1. **定义无二义性状态枚举**：新增 `SaveOutcome { Saved, Failed, EditedDuringSave }`，`perform_save_async` 返回 `SaveOutcome`；
   2. **全面收紧切章判定**：`chapter_list::request_switch_chapter` 拦截所有 `status != "saved"`（含 `dirty`、`error`、`saving`），杜绝因自动保存失败导致绕过弹窗直接切章覆盖正文的问题；
@@ -61,13 +61,13 @@ flowchart TD
 
 ### 2. 【P1】AI Agent 提炼失败哈希保护
 * **涉及文件**：
-  - [`src-tauri/src/agent/extraction.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/agent/extraction.rs)
+  - [`src-tauri/src/agent/extraction.rs`](../src-tauri/src/agent/extraction.rs)
 * **核心重构点**：
   在并发任务等待循环中引入 `all_succeeded` 追踪。仅当 4 类 Agent（世界观、角色、剧情、大纲）全部成功执行并返回结构化数据时，才写入 `chapter.extracted_hash = current_hash`。若任一 Agent 发生超时、429 或网络故障，跳过哈希更新，确保用户下一次触发提炼时能够重试并补全候选项。
 
 ### 3. 【P1】章节梗概独立更新去重与目标绑定
 * **涉及文件**：
-  - [`src-tauri/src/agent/extraction.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/agent/extraction.rs)
+  - [`src-tauri/src/agent/extraction.rs`](../src-tauri/src/agent/extraction.rs)
 * **核心重构点**：
   1. 新增 `compute_chapter_summary_dedup_key(chapter_id, payload)`，去重键绑定 `chapter_id` 与正规化正文；
   2. 章节梗概自动判定 target_id 为当前 `chapter.id`，若章节已有梗概则标记为 `update`，无则为 `create`；
@@ -75,14 +75,14 @@ flowchart TD
 
 ### 4. 【P1】冲突裁决设定更新与正文严格串行
 * **涉及文件**：
-  - [`frontend/src/components/layout/app_shell.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/layout/app_shell.rs)
+  - [`frontend/src/components/layout/app_shell.rs`](../frontend/src/components/layout/app_shell.rs)
 * **核心重构点**：
   将 `apply_conflict_setting_update` 与 `tiptap::insert_at_cursor` 收敛到同一个异步任务链中：必须先 `await` 设定库更新成功（`res.is_ok()`），才触发正文插入与字数更新；若更新失败，直接终止正文写入并弹出醒目警告，杜绝“设定更新失败但正文已被冲入”的脱节状态。
 
 ### 5. 【安全加固】AI Gateway URL 校验门与 Tauri CSP 策略
 * **涉及文件**：
-  - [`src-tauri/src/ai/gateway.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/ai/gateway.rs)
-  - [`src-tauri/tauri.conf.json`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/tauri.conf.json)
+  - [`src-tauri/src/ai/gateway.rs`](../src-tauri/src/ai/gateway.rs)
+  - [`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json)
 * **核心重构点**：
   1. 在 `gateway.rs` 中引入 `validate_base_url` 安全校验门：所有发送模型请求与拉取模型列表的方法均强制前置校验，公网远程地址一律要求 HTTPS，仅本地环回（`localhost`、`127.0.0.1`、`::1`）与局域网私有地址放行 HTTP，防止 API Key 明文在公共互联网传输；
   2. 在 `tauri.conf.json` 中配置严密的 CSP 规则：限制默认源、限定图片协议（`asset:`、`asset.localhost`）、限制样式与脚本仅允许必要的 `'unsafe-inline'` 与 `'wasm-unsafe-eval'`（适配 Leptos WebAssembly），关闭潜在 XSS 攻击面。

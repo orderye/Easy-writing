@@ -127,7 +127,7 @@ AI 提炼受限并发引擎 ──┼── 角色卡 6 维爆炸图 ── 灵�
 
 ## 五、 审计留档与回滚机制
 
-所有通过 AI 提炼采纳的设定修改（世界观、角色卡、剧情大纲），均通过 [`record_setting_change`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/settings.rs#L333) 统一留档：
+所有通过 AI 提炼采纳的设定修改（世界观、角色卡、剧情大纲），均通过 [`record_setting_change`](../src-tauri/src/db/settings.rs#L333) 统一留档：
 - 完整记录修改前内容 (`before_content`)、修改后内容 (`after_content`)、目标实体与关联章节；
 - 作者随时可在“**设定变更留档看板**”中查看历史轨迹，并提供一键安全回滚能力。
 
@@ -137,7 +137,7 @@ AI 提炼受限并发引擎 ──┼── 角色卡 6 维爆炸图 ── 灵�
 
 本次升级新增了端到端全量自愈与跨领域联动集成测试，且所有已有测试套件全量通过：
 
-### 1. 新增集成测试：[`ai_extraction_self_healing.rs`](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/tests/ai_extraction_self_healing.rs)
+### 1. 新增集成测试：[`ai_extraction_self_healing.rs`](../src-tauri/tests/ai_extraction_self_healing.rs)
 - `test_self_healing_json_recovery_scenarios`：验证 Markdown 剥离、单对象包装、字段别名漂移、Token 截断抢救、尾随逗号清洗。**（PASSED）**
 - `test_conflict_resolution_and_action_resolution`：验证虚构 ID 回落、别名归并去重、跨类别 ID 错用防御。**（PASSED）**
 - `test_end_to_end_cross_domain_acceptance_and_self_healing`：端到端验证设定落库、词库自动入库、角色 6 维卡无损合并、关系管理与星云图连线建立、剧情伏笔挂接、大纲梗概回填。**（PASSED）**

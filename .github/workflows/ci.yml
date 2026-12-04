@@ -42,6 +42,11 @@ jobs:
       - name: Check 实施计划 §五 与 migrations 表清单一致
         run: node scripts/check-docs-schema.mjs
 
+      # 文档曾用 file:///Volumes/... 绝对本机路径互相引用：作者机器上可点开，
+      # 换机器与 CI 全部失效，且没有任何报错。这里把「链接可移植」变成硬门禁。
+      - name: Check Markdown links are portable
+        run: node scripts/check-docs-links.mjs
+
       # tests/scripts 只依赖 Node 内置模块与仓库脚本，不需要 node_modules；
       # 因此这里不装 pnpm / 不跑 pnpm install，省一个安装步骤。
       - name: Script tests（含版本门禁、发布门禁、文档护栏）

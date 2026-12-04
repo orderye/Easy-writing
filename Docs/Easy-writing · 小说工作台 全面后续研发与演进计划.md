@@ -1,8 +1,8 @@
 # Easy-writing · 小说工作台 全面研发与演进计划（Phase 0 ~ Phase 3 达成交付）
 
 > ⚠️ **[ARCHIVED MILESTONE]**  
-> 本文档记录 Phase 0 ~ Phase 3 基础能力的研发交付历程。自 v0.2.0 起的后续架构演进（包括代码去繁化简、EPUB/TXT 导入解耦、6 层自愈提炼、资产图库、审计整改等）请参阅 [CHANGELOG.md](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/CHANGELOG.md) 与专项技术报告。  
-> **规划基线**：[《实施计划》](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/Docs/Easy-writing%20·%20实施计划.md)、[《框架方案与 PRD》](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/Docs/Easy-writing%20·%20中长篇小说工作台%20框架方案与%20PRD.md)  
+> 本文档记录 Phase 0 ~ Phase 3 基础能力的研发交付历程。自 v0.2.0 起的后续架构演进（包括代码去繁化简、EPUB/TXT 导入解耦、6 层自愈提炼、资产图库、审计整改等）请参阅 [CHANGELOG.md](../CHANGELOG.md) 与专项技术报告。  
+> **规划基线**：[《实施计划》](./Easy-writing%20·%20实施计划.md)、[《框架方案与 PRD》](./Easy-writing%20·%20中长篇小说工作台%20框架方案与%20PRD.md)  
 > **交付状态**：**Phase 0 ~ Phase 3 全部 16 项核心任务 100% 交付，0 报错 0 告警**
 
 ---

@@ -65,7 +65,7 @@
 | 前后端共享结构 | `shared-types/src/lib.rs` | 返回给前端的结果类型放这里；禁止前端本地再定义一份 |
 | 提炼结果 | `shared_types::{ExtractionOutcome, AgentFailure, ExtractionFailureKind}` | 后端 `agent::outcome` 只 re-export；失败提示用 `summarize()` |
 
-**检查**：`src-tauri/tests/ipc_argcase.rs`（自动扫目录 + snake_case）、`ipc_command_inventory.rs`（前后端命令 + 注册表双向比对）、`command_key_sweep.rs`。
+**检查**：`src-tauri/tests/ipc_argcase.rs`（自动扫目录 + snake_case）、`ipc_command_inventory.rs`（前后端命令 + 注册表双向比对）、`command_key_sweep.rs`、`architecture_guards.rs::shared_type_names_are_not_redefined_in_frontend`（前后端重名结构体）。
 
 ---
 

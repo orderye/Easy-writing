@@ -1,6 +1,6 @@
 # Easy-writing 功能需求（FRs）提取与 MIT 公理设计分析（V0.3.8 实证修订版）
 
-> **依据**：《Easy-writing · 中长篇小说工作台 框架方案与 PRD》（2026-10-14 立项基线）、[CHANGELOG.md](../CHANGELOG.md)、[current-state-map.md](./current-state-map.md) 与 `v0.3.8` 实际源码（数据库迁移 `V001`–`V009`、21 张业务表 + `schema_version`）。  
+> **依据**：《Easy-writing · 中长篇小说工作台 框架方案与 PRD》（2026-10-14 立项基线）、[CHANGELOG.md](../CHANGELOG.md) 与 `v0.3.8` 实际源码（数据库迁移 `V001`–`V009`、21 张业务表 + `schema_version`）。  
 > **说明**：FR 编号按功能域整理；DP 编号为本文公理设计分析所用。  
 > **日期**：2026-11-26（由立项基线版升级为「理论评审 + V0.3.8 演进同步 + 源码解耦实证」完整版）
 
@@ -184,17 +184,17 @@
 
 | 改造项 | 落地文件 | 核心机制 |
 |---|---|---|
-| **1. 统一设定变更事务通道** | [setting_tx.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/setting_tx.rs)、[settings.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/settings.rs)、[foreshadow.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/foreshadow.rs)、[novel.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/novel.rs)、[volume.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/volume.rs)、[chapter.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/chapter.rs) | 引入 `with_savepoint`（SQLite `SAVEPOINT` 支持内外嵌套事务），提供 `save_*_with_reason`、`update_chapter_summary_with_reason`、`update_volume_summary_with_reason`、`update_novel_synopsis_with_reason`、`resolve_plot_with_reason`、`apply_conflict_setting_update`、`revert_setting_change`；并将三层大纲手动编辑（全篇梗概/卷纲/章纲）全部纳入留档与撤回通道。 |
-| **2. 设定索引只读导出视图** | [setting_view.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/setting_view.rs)、[context.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/ai/context.rs)、[consistency.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/ai/consistency.rs)、[extraction.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/agent/extraction.rs)、[foreshadow.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/foreshadow.rs) | 提供 `load_setting_index`（`pinned` 优先排序）、`truncate_chars`、`parse_aliases`、`match_character_presence`，由上下文装配、冲突检测、提炼索引与伏笔看板单向消费。 |
-| **3. 提炼候选池写入收口 & 前端闭环** | [ai_cmd.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/commands/ai_cmd.rs)、[extraction.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/src/db/extraction.rs)、[status_bar.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/editor/status_bar.rs)、[foreshadow_board.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/frontend/src/components/settings_panel/foreshadow_board.rs) | `resolve_candidate` 全部分支与 `merge_character_candidate` 均接入 `setting_tx`；前端接入 `AppContext.foreshadow_board` 共享信号实现状态栏伏笔未回收/超期只读计数，并补齐 `Cmd/Ctrl+K` 命令面板契约测试。 |
+| **1. 统一设定变更事务通道** | [setting_tx.rs](../src-tauri/src/db/setting_tx.rs)、[settings.rs](../src-tauri/src/db/settings.rs)、[foreshadow.rs](../src-tauri/src/db/foreshadow.rs)、[novel.rs](../src-tauri/src/db/novel.rs)、[volume.rs](../src-tauri/src/db/volume.rs)、[chapter.rs](../src-tauri/src/db/chapter.rs) | 引入 `with_savepoint`（SQLite `SAVEPOINT` 支持内外嵌套事务），提供 `save_*_with_reason`、`update_chapter_summary_with_reason`、`update_volume_summary_with_reason`、`update_novel_synopsis_with_reason`、`resolve_plot_with_reason`、`apply_conflict_setting_update`、`revert_setting_change`；并将三层大纲手动编辑（全篇梗概/卷纲/章纲）全部纳入留档与撤回通道。 |
+| **2. 设定索引只读导出视图** | [setting_view.rs](../src-tauri/src/db/setting_view.rs)、[context.rs](../src-tauri/src/ai/context.rs)、[consistency.rs](../src-tauri/src/ai/consistency.rs)、[extraction.rs](../src-tauri/src/agent/extraction.rs)、[foreshadow.rs](../src-tauri/src/db/foreshadow.rs) | 提供 `load_setting_index`（`pinned` 优先排序）、`truncate_chars`、`parse_aliases`、`match_character_presence`，由上下文装配、冲突检测、提炼索引与伏笔看板单向消费。 |
+| **3. 提炼候选池写入收口 & 前端闭环** | [ai_cmd.rs](../src-tauri/src/commands/ai_cmd.rs)、[extraction.rs](../src-tauri/src/db/extraction.rs)、[status_bar.rs](../frontend/src/components/editor/status_bar.rs)、[foreshadow_board.rs](../frontend/src/components/settings_panel/foreshadow_board.rs) | `resolve_candidate` 全部分支与 `merge_character_candidate` 均接入 `setting_tx`；前端接入 `AppContext.foreshadow_board` 共享信号实现状态栏伏笔未回收/超期只读计数，并补齐 `Cmd/Ctrl+K` 命令面板契约测试。 |
 
 ### 4.3 实证验证结果
 
-- **新增专项集成测试** [setting_decoupling.rs](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/src-tauri/tests/setting_decoupling.rs)：**7/7 通过**（含三层大纲手动修改留档撤回与提炼索引复用 `setting_view`）。
+- **新增专项集成测试** [setting_decoupling.rs](../src-tauri/tests/setting_decoupling.rs)：**7/7 通过**（含三层大纲手动修改留档撤回与提炼索引复用 `setting_view`）。
   - **独立复跑证据（2026-11-26）**：`cargo test --test setting_decoupling`（于 `src-tauri/` 下执行）→ `test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`，7 个测试全部通过，耗时约 0.13s（编译缓存后）。
 - **全量 Rust 测试**：`cargo test -p easy-writing-core -p easy-writing-frontend`（覆盖 `easy-writing-core` 121 个单测 + 全部 36 个集成测试文件 + `easy-writing-frontend` 5 个单测）：**全部通过**（`backup_retention` 等本地 mock WebDAV 测试需在允许回环端口绑定的环境运行）。
 - **Clippy 静态检查**：`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets`：**通过，零警告**。
-- **前端契约与脚本测试**：`node --test tests/frontend/*.test.js tests/scripts/*.test.js`（含新增 [command_palette.test.js](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/tests/frontend/command_palette.test.js)）：**110/110 通过**（含 `check-docs-schema` 文档 Schema 护栏）。
+- **前端契约与脚本测试**：`node --test tests/frontend/*.test.js tests/scripts/*.test.js`（含新增 [command_palette.test.js](../tests/frontend/command_palette.test.js)）：**110/110 通过**（含 `check-docs-schema` 文档 Schema 护栏）。
 
 ### 4.4 仍需外部环境/人工提供的遗留项
 

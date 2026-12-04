@@ -1,9 +1,9 @@
 # Easy-writing · 中长篇小说工作台 — 实施计划（终版）
 
 > ⚠️ **[ARCHIVED BASELINE]**
-> 本文档为立项初期的工程实施规划基线归档，记录初始架构设想。后续版本演进的实际工程结构（如前端独立 crate `frontend/`、跨平台统一模型 crate `shared-types/`、工作区 `Cargo.toml`）及最新特性变更请以代码库实际目录与 [CHANGELOG.md](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/CHANGELOG.md) 为准。
+> 本文档为立项初期的工程实施规划基线归档，记录初始架构设想。后续版本演进的实际工程结构（如前端独立 crate `frontend/`、跨平台统一模型 crate `shared-types/`、工作区 `Cargo.toml`）及最新特性变更请以代码库实际目录与 [CHANGELOG.md](../CHANGELOG.md) 为准。
 
-> 基于 [框架方案与 PRD](file:///Users/roy/Downloads/%E7%9F%AD%E7%AF%87%E5%B0%8F%E8%AF%B4%E5%B7%A5%E4%BD%9C%E5%8F%B0%20%C2%B7%20%E6%A1%86%E6%9E%B6%E6%96%B9%E6%A1%88%E4%B8%8E%20PRD.md) 设计 · 已通过工程架构审核并完成 6 项细节修正
+> 基于 [框架方案与 PRD](./Easy-writing%20·%20中长篇小说工作台%20框架方案与%20PRD.md) 设计 · 已通过工程架构审核并完成 6 项细节修正
 > 日期：2026-10-14 · 作者：Roy & AI Pair Programming
 
 ---
@@ -878,7 +878,7 @@ MVP 发布后规划的 P1 进阶特性已全部实现并合并入 `main`：
 
 本实施计划所规划的 MVP 核心框架及后续 P1 进阶特性已全部实现并闭环交付（包括编辑器生命周期管理、本地图片协议、数据库完整约束、并发限流与去重指纹）。
 
-为保持工程文档的敏捷与真实性，本文档作为**初始架构规划基线**予以封存。自 v0.2.0 起的历次迭代细节、架构重构（如去繁化简、模块化导入、AI 自愈引擎）以及最新缺陷修复，请统一查阅 [CHANGELOG.md](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/CHANGELOG.md) 及 [《Docs 目录索引与全景导航》](file:///Volumes/WD%20Drive/项目/Easy-writing%20·%20小说工作台/Docs/README.md)。
+为保持工程文档的敏捷与真实性，本文档作为**初始架构规划基线**予以封存。自 v0.2.0 起的历次迭代细节、架构重构（如去繁化简、模块化导入、AI 自愈引擎）以及最新缺陷修复，请统一查阅 [CHANGELOG.md](../CHANGELOG.md) 及 [《Docs 目录索引与全景导航》](./README.md)。
 
 <!-- kimi-badge -->
 [![powered by KimiCode](../.github/assets/kimi-badge.svg)](https://www.kimi.com/code)
