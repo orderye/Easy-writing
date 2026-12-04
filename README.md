@@ -11,6 +11,7 @@
 [![Leptos 0.7](https://img.shields.io/badge/Leptos-0.7_(WASM)-EF3939)](https://leptos.dev/)
 [![Tiptap 2](https://img.shields.io/badge/Tiptap-2.x-1C1C1C)](https://tiptap.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Version](https://img.shields.io/badge/version-0.3.9-bf4520)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [![powered by KimiCode](.github/assets/kimi-badge.svg)](https://www.kimi.com/code) [![powered by dsh](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
@@ -78,11 +79,40 @@
 
 ---
 
+## 🆕 0.3.9 新增能力
+
+- **液态玻璃 × 液态模糊界面**：双背景模式，跟随系统 / 浅色 / 深色 / 护眼米色；正文纸面保持不透明，动效支持 `prefers-reduced-motion`。
+- **命令面板**：`⌘K` / `Ctrl+K` 快速跳转作品、章节、设定与常用命令。
+- **作品导出**：TXT / DOCX / EPUB，支持分卷结构、图片与章节标题样式，后台进度与取消。
+- **伏笔看板**：记录回收章节、计算距今章数、超期高亮，并按本名/别名关联角色。
+- **写作节奏**：每日字数统计与目标进度、专注/打字机模式、章节 POV 与故事时间。
+- **诊断与恢复**：作品诊断与恢复中心只读聚合；跨设备覆盖保护、缺失密钥徽标与 Release `SHA256SUMS.txt` 校验。
+
+---
+
+## 🏗️ 架构与流程
+
+> 两张图为自包含 HTML（内联 SVG + CSS），可直接在浏览器打开；下方嵌入 PNG 预览以适配 Markdown 渲染。
+
+### 系统架构 · 分层拓扑与数据流
+
+[![Easy-writing 系统架构](Docs/images/diagrams/system-architecture.png)](Docs/system-architecture.html)
+
+界面层（Leptos WASM + Tiptap）经 Tauri IPC 调用 Rust 服务层；内容服务、AI 网关与 Agent 调度、WebDAV 同步分别落到 SQLite 单库 / 系统钥匙串，以及外部 LLM / WebDAV。焦橙只标记 AI 网关这一焦点路径。
+
+### AI 提炼 · 6 层自愈闭环
+
+[![AI 提炼 6 层自愈闭环](Docs/images/diagrams/ai-extraction-flow.png)](Docs/ai-extraction-flow.html)
+
+正文触发本章提炼 → 并行 Agent 与 6 层自愈解析 → 设定冲突判定 → 冲突提示卡裁决 → 候选池逐条裁决 → `setting_tx` 原子写（词库联动、留档回滚）→ 设定 / 词库 / 关系网 / 章纲更新。
+
+---
+
 ## 🛠️ 技术栈
 
 | 模块 | 技术选型 | 说明 |
 | :--- | :--- | :--- |
-| **桌面运行时** | **Tauri 2.x** (Rust) | 原生安全跨平台，打包体积约 7 MB（macOS DMG/ZIP 约 7 MB，Windows ZIP 约 6 MB），极低内存占用 |
+| **桌面运行时** | **Tauri 2.x** (Rust) | 原生安全跨平台，打包体积约 7 MB（macOS DMG 约 6.5 MB，Windows 安装包约 6 MB），极低内存占用 |
 | **前端框架** | **Leptos 0.7** (CSR / WASM) | Rust 细粒度响应式驱动，编译为 WASM，零虚拟 DOM 开销 |
 | **富文本核心** | **Tiptap 2 + ProseMirror** | 结构化文档模型，切章不销毁实例，无缝脏检查与光标恢复 |
 | **本地数据** | **SQLite 3** (`rusqlite` + WAL) | 单文件 ACID，支持一致性快照与安全热备份 |
@@ -111,12 +141,12 @@ pnpm tauri dev      # 终端 B: 启动 Tauri 桌面应用
 ### 运行全量测试
 ```bash
 pnpm test:frontend  # 运行前端与 Tiptap 桥接自动化测试
-pnpm test:backend   # 运行后端 42 个测试 binary（命令自省、契约检查、数据库级联等）
+pnpm test:backend   # 运行后端 43 个测试 binary（命令自省、契约检查、数据库级联等）
 ```
 
 ### 生产打包
 ```bash
-npm install -g binaryen   # 提供 wasm-opt；release 构建用它把 WASM 从 ~11MB 压到 ~2.5MB
+npm install -g binaryen   # 提供 wasm-opt；release 构建用它把 WASM 从 ~11MB 压到 ~2.7MB
 pnpm build          # 自动编译静态资源、WASM 并生成当前平台桌面安装包（DMG / 安装包）
 ```
 macOS 构建产物输出于 `target/release/bundle/dmg/`，Windows 可使用 `cargo-xwin` 原生交叉编译。
@@ -125,13 +155,13 @@ macOS 构建产物输出于 `target/release/bundle/dmg/`，Windows 可使用 `ca
 
 ## 📦 下载与安装
 
-已提供预编译正式发行版：
+已提供预编译发行版（GitHub 与 CNB 双渠道；未签名包按下方提示打开）：
 
 | 平台 | 格式 | 下载渠道 |
 | :--- | :--- | :--- |
-| **macOS (Apple Silicon)** | `.dmg`（安装镜像）/ `.zip`（免安装） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
-| **macOS (Intel)** | `.dmg`（安装镜像）/ `.zip`（免安装） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
-| **Windows (x64)** | `.msi`（安装向导）/ `.zip`（便携免安装） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
+| **macOS (Apple Silicon)** | `.dmg`（安装镜像）/ `.tar.gz`（便携包） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
+| **macOS (Intel)** | `.dmg`（安装镜像）/ `.tar.gz`（便携包） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
+| **Windows (x64)** | `.msi`（安装向导）/ `.exe`（NSIS 安装包） | [GitHub Releases](https://github.com/orderye/Easy-writing/releases) · [CNB Releases](https://cnb.cool/toroyxxx/Easy-writing/-/releases) |
 
 > 💡 **macOS 首次打开提示处理**：  
 > 若下载打开时系统提示“无法打开，因为无法验证开发者”或“已损坏”，系未签名个人开源应用的隔离属性所致。请在终端执行以下命令清除隔离属性即可正常运行：
@@ -163,6 +193,9 @@ macOS 构建产物输出于 `target/release/bundle/dmg/`，Windows 可使用 `ca
 - [双远程 Release 发布流程参考规范](Docs/dual-remote-release-flow.md) —— GitHub 与 CNB 双平台 Release 标准发布 6 步 SOP 与校验清单
 - [双远程提交流程规范](Docs/submission-process.md) —— 主目录与 `.cnb-worktree` 隔离身份双端提交流程
 - [目录架构与数据分布地图](Docs/目录架构.md) —— 各目录职责、测试数据分布与生命周期、构建缓存去留原则
+- [实现地图](Docs/architecture/IMPLEMENTATION_MAP.md) —— 「做什么用哪个」的唯一实现表与机器检查位置
+- [架构决策记录](Docs/architecture/ARCHITECTURE_DECISIONS.md) —— 为什么这样分层、哪些方案被拒绝
+- [系统架构图](Docs/system-architecture.html) · [AI 提炼流程图](Docs/ai-extraction-flow.html) —— 自包含 HTML 图示
 
 ---
 
