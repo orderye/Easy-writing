@@ -120,7 +120,7 @@ fn end_to_end_authoring_flow() {
         db::chapter::save_chapter_content(
             &conn,
             &chapter_id,
-            "{\"type\":\"doc\",\"content\":[]}",
+            "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"正文内容\"}]}]}",
             "正文内容",
             4,
         )
@@ -200,19 +200,23 @@ fn save_then_reload_round_trip() {
     assert_eq!(full["word_count"], 5);
     assert_eq!(full["content"], doc, "富文本 JSON 必须原样回环，否则重开章节会掉格式");
 
-    // 再存一次：覆盖而非追加，且内容仍可解析回同一份文档
+    // 再存一次：覆盖而非追加，且内容仍可解析回同一份文档。
+    // 章节保存以 doc 为唯一事实来源、字数与纯文本由服务端重算，
+    // 因此第二次保存必须带着自洽的新 doc（文本与字数一致）。
+    let doc_v2 =
+        r#"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"第一章正文（改）"}]}]}"#;
     {
         let pool = app.state::<db::DbPool>();
         let conn = pool.get().unwrap();
-        db::chapter::save_chapter_content(&conn, &chapter_id, doc, "第一章正文（改）", 7)
+        db::chapter::save_chapter_content(&conn, &chapter_id, doc_v2, "第一章正文（改）", 8)
             .expect("重复保存必须成功");
     }
 
     let again = call(&app, "get_chapter", serde_json::json!({ "id": chapter_id }))
         .expect("get_chapter");
     assert_eq!(again["content_plain"], "第一章正文（改）");
-    assert_eq!(again["word_count"], 7);
-    assert_eq!(again["content"], doc);
+    assert_eq!(again["word_count"], 8);
+    assert_eq!(again["content"], doc_v2);
 }
 
 /// Settings panels: worldview / characters / plots / relations / trash all key off novel_id.

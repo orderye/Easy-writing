@@ -154,6 +154,21 @@ pub fn parse_chapter(content: &str, content_plain: &str) -> ChapterDoc {
     }
 }
 
+/// 从 Tiptap JSON 取纯文本（块间以空行分隔）；`content` 不是合法 `doc` 时返回 `None`。
+///
+/// 这是「JSON → 纯文本」的唯一实现：批量替换（`replace::parse_plain`）与
+/// 章节保存（`db::chapter::save_chapter_content`）都经由本函数，避免导出、
+/// 替换、保存三处口径分叉。图片块取 `alt` 文本（与导出正文一致），因此
+/// 同一章的 `content_plain` 可能比编辑器 `getText()` 多出图片描述。
+pub fn tiptap_json_plain_text(content: &str) -> Option<String> {
+    let parsed: Value = serde_json::from_str(content).ok()?;
+    if parsed.get("type").and_then(|t| t.as_str()) != Some("doc") {
+        return None;
+    }
+    let blocks = parse_blocks(parsed.get("content").and_then(|c| c.as_array()));
+    Some(blocks_to_plain_text(&blocks))
+}
+
 /// 纯文本 → 段落块（降级路径）。
 fn plain_text_to_blocks(plain: &str) -> Vec<Block> {
     let mut blocks = Vec::new();

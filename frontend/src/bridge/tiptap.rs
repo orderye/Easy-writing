@@ -105,6 +105,18 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = TiptapBridge)]
     fn set_editable_raw(editable: bool) -> bool;
+
+    #[wasm_bindgen(js_namespace = TiptapBridge)]
+    pub fn get_content_load_error() -> Option<String>;
+}
+
+/// 最近一次正文装载的降级原因（`None` 表示装载正常）。
+///
+/// `set_content` 返回 false 有两种成因：编辑器未挂载（可等挂载后回放
+/// pending）与正文格式无法识别（原文可能已损坏，必须告警并阻止保存）。
+/// 调用方用本函数区分：有值时保留 pending、弹提示，绝不放行空文档覆盖。
+pub fn content_load_error() -> Option<String> {
+    get_content_load_error().filter(|msg| !msg.trim().is_empty())
 }
 
 /// 装载正文。编辑器未挂载时返回 false（调用方必须处理，见 P1-3 的 pending 回放）。

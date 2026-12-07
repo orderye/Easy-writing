@@ -55,14 +55,43 @@ pub fn EditorWrapper(app_ctx: AppContext) -> impl IntoView {
                 on_term_accepted.forget();
 
                 app_ctx.is_editor_mounted.set(true);
-                app_ctx.word_count.set(tiptap::get_word_count());
 
-                // 挂载前若已有被 set_content 拒绝的正文，在这里补装。
-                // 不做这件事的话，编辑器未就绪时切章会让用户看到空白编辑区。
-                if let Some(pending) = app_ctx.pending_editor_content.get_untracked() {
-                    tiptap::set_content(&pending);
-                    app_ctx.pending_editor_content.set(None);
+                // 挂载时初始正文无法识别（格式损坏）：编辑器里挂的是空文档，
+                // 但原文还完整躺在数据库里。把初始正文记为 pending 并告警 ——
+                // 保存入口有 pending 守卫，会拦下后续保存，原文不会被覆盖。
+                if let Some(err) = tiptap::content_load_error() {
+                    app_ctx
+                        .pending_editor_content
+                        .set(Some(initial_json.clone()));
+                    app_ctx.save_alert.set(Some(format!(
+                        "{err} 已阻止覆盖保存，原文仍保存在数据库中。"
+                    )));
+                    if let Some(ch) = app_ctx.current_chapter.get_untracked() {
+                        app_ctx.word_count.set(ch.word_count as u32);
+                    }
+                } else {
                     app_ctx.word_count.set(tiptap::get_word_count());
+
+                    // 挂载前若已有被 set_content 拒绝的正文，在这里补装。
+                    // 不做这件事的话，编辑器未就绪时切章会让用户看到空白编辑区。
+                    if let Some(pending) = app_ctx.pending_editor_content.get_untracked() {
+                        if tiptap::set_content(&pending) {
+                            app_ctx.pending_editor_content.set(None);
+                            app_ctx.word_count.set(tiptap::get_word_count());
+                        } else {
+                            // 回放失败：保留 pending 继续拦住保存并告警，
+                            // 不能像旧实现那样无条件清掉 pending（那会放行
+                            // 空编辑器覆盖原章节）。
+                            let msg = tiptap::content_load_error().unwrap_or_else(|| {
+                                "编辑器未能装载章节正文，已阻止保存以免覆盖原文。".to_string()
+                            });
+                            app_ctx.pending_editor_content.set(Some(pending));
+                            app_ctx.save_alert.set(Some(msg));
+                            if let Some(ch) = app_ctx.current_chapter.get_untracked() {
+                                app_ctx.word_count.set(ch.word_count as u32);
+                            }
+                        }
+                    }
                 }
             }
         }

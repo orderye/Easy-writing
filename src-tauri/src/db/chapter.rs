@@ -127,18 +127,42 @@ pub fn get_chapter(conn: &Connection, id: &str) -> Result<Option<Chapter>> {
     )
 }
 
+/// 保存章节正文（`content` 为 Tiptap JSON，`content_plain` 为其纯文本形态）。
+///
+/// 字数与纯文本**不信任调用方传入的值**，一律由服务端按 `content` 重算：
+/// - `content` 是合法 Tiptap `doc` 时，字数走
+///   [`crate::text_metrics::tiptap_json_char_count`]，纯文本走
+///   [`crate::export::doc::tiptap_json_plain_text`]；
+/// - 否则（历史 HTML、`{}` 占位等仅内部/测试路径）回退：字数按回退后的
+///   纯文本计，纯文本保留调用方传入值。
+///
+/// `_word_count` 仅为保留既有调用签名，不再被使用 —— 字数口径只有
+/// `text_metrics` 一份实现（见 AGENTS.md），IPC 入口另在命令层做严格校验
+/// （`commands::validated_chapter_save`），这里的回退只服务于受信任的
+/// 内部调用方与历史数据夹具。
 pub fn save_chapter_content(
     conn: &Connection,
     id: &str,
     content: &str,
     content_plain: &str,
-    word_count: i32,
+    _word_count: i32,
 ) -> Result<()> {
+    let server_plain: String =
+        crate::export::doc::tiptap_json_plain_text(content).unwrap_or_else(|| {
+            content_plain.to_string()
+        });
+    let server_word_count: i32 = match crate::text_metrics::tiptap_json_char_count(content) {
+        Some(n) => i32::try_from(n).unwrap_or(i32::MAX),
+        None => {
+            i32::try_from(crate::text_metrics::plain_char_count(&server_plain))
+                .unwrap_or(i32::MAX)
+        }
+    };
     conn.execute(
-        "UPDATE chapter 
-         SET content = ?1, content_plain = ?2, word_count = ?3, updated_at = datetime('now') 
+        "UPDATE chapter
+         SET content = ?1, content_plain = ?2, word_count = ?3, updated_at = datetime('now')
          WHERE id = ?4",
-        params![content, content_plain, word_count, id],
+        params![content, server_plain, server_word_count, id],
     )?;
     Ok(())
 }
@@ -161,14 +185,18 @@ pub fn find_chapters_mentioning(
         return Ok(Vec::new());
     }
 
+    // 词条先转义 LIKE 通配符再拼接：`%` / `_` / `\` 必须按字面搜索，
+    // 否则搜 `100%` 会命中 `1000`、搜 `a_b` 会命中 `axb`（与全书搜索共用
+    // `db::search::escape_like`，理由见该函数）。
+    let escaped = super::search::escape_like(term);
     let mut stmt = conn.prepare(
         "SELECT id, title, content_plain FROM chapter
          WHERE novel_id = ?1 AND deleted_at IS NULL
-           AND content_plain LIKE '%' || ?2 || '%'
+           AND content_plain LIKE '%' || ?2 || '%' ESCAPE '\\'
          ORDER BY sort_order ASC, created_at ASC",
     )?;
 
-    let rows = stmt.query_map(params![novel_id, term], |row| {
+    let rows = stmt.query_map(params![novel_id, escaped], |row| {
         let id: String = row.get(0)?;
         let title: String = row.get(1)?;
         let plain: String = row.get(2)?;
@@ -318,4 +346,131 @@ pub fn delete_chapter(conn: &Connection, id: &str) -> Result<()> {
         params![id],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup_pool(tag: &str) -> crate::db::DbPool {
+        // 走 init_db 的完整迁移阶梯：只跑 V001 时 chapter 的后加列
+        // （如 pov_character_id）不存在，mapper 的查询会直接报错。
+        let dir = std::env::temp_dir().join(format!(
+            "ew_chapter_tests_{tag}_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let pool = crate::db::init_db(dir).expect("初始化测试库");
+        let conn = pool.get().unwrap();
+        // chapter 对 novel/volume 有外键：先建父行，后面的用例才插得进章节。
+        conn.execute("INSERT INTO novel (id) VALUES ('n1')", []).unwrap();
+        conn.execute(
+            "INSERT INTO volume (id, novel_id) VALUES ('v1', 'n1')",
+            [],
+        )
+        .unwrap();
+        pool
+    }
+
+    fn create(conn: &Connection, title: &str) -> String {
+        create_chapter(conn, "n1", "v1", title, "").unwrap().id
+    }
+
+    fn doc_with_paragraphs(paragraphs: &[&str]) -> String {
+        let content: Vec<serde_json::Value> = paragraphs
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": p }]
+                })
+            })
+            .collect();
+        serde_json::json!({ "type": "doc", "content": content }).to_string()
+    }
+
+    #[test]
+    fn save_recomputes_word_count_and_plain_from_tiptap_doc() {
+        let pool = setup_pool("recompute");
+        let conn = pool.get().unwrap();
+        let id = create(&conn, "第一章");
+        let doc = doc_with_paragraphs(&["青霜剑在此。"]);
+
+        // 调用方传了完全错误的纯文本与字数 —— 服务端必须以 doc 为准重算，
+        // 每日字数与全文搜索都建立在这两个值上，不能任由前端说了算。
+        save_chapter_content(&conn, &id, &doc, "错误纯文本", 999).unwrap();
+
+        let saved = get_chapter(&conn, &id).unwrap().expect("章节应存在");
+        assert_eq!(saved.content_plain, "青霜剑在此。");
+        assert_eq!(saved.word_count, 6);
+    }
+
+    #[test]
+    fn save_counts_image_leaf_and_derives_plain_via_export() {
+        let pool = setup_pool("image");
+        let conn = pool.get().unwrap();
+        let id = create(&conn, "看图章");
+        let doc = r#"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"看图"}]},{"type":"image","attrs":{"src":"asset://local/images/x.png","alt":"插图"}}]}"#;
+
+        save_chapter_content(&conn, &id, doc, "看图", 2).unwrap();
+
+        let saved = get_chapter(&conn, &id).unwrap().expect("章节应存在");
+        // 字数：2 个文本字符 + 图片叶节点 1；纯文本走导出侧口径（图片取 alt）。
+        assert_eq!(saved.word_count, 3);
+        assert_eq!(saved.content_plain, "看图\n\n插图");
+    }
+
+    #[test]
+    fn save_legacy_non_doc_falls_back_to_caller_plain() {
+        let pool = setup_pool("legacy");
+        let conn = pool.get().unwrap();
+        let id = create(&conn, "历史章");
+
+        // 历史 HTML / `{}` 占位只有内部与测试路径在用：保留调用方纯文本，
+        // 字数改按该纯文本重算（仍不使用调用方给的字数 999）。
+        save_chapter_content(&conn, &id, "{}", "沈砚走后，殿门合拢。", 999).unwrap();
+
+        let saved = get_chapter(&conn, &id).unwrap().expect("章节应存在");
+        assert_eq!(saved.content_plain, "沈砚走后，殿门合拢。");
+        assert_eq!(saved.word_count, 10);
+    }
+
+    #[test]
+    fn find_chapters_mentioning_treats_like_wildcards_literally() {
+        let pool = setup_pool("like");
+        let conn = pool.get().unwrap();
+        let texts = [
+            ("进度章", "进度 100% 已完成"),
+            ("千进章", "进度 1000 已完成"),
+            ("代号章", "代号 a_b 出现"),
+            ("干扰章", "代号 axb 出现"),
+        ];
+        let mut ids = Vec::new();
+        for (title, text) in texts {
+            let id = create(&conn, title);
+            save_chapter_content(&conn, &id, "{}", text, 0).unwrap();
+            ids.push(id);
+        }
+
+        let by_percent = find_chapters_mentioning(&conn, "n1", "100%").unwrap();
+        assert_eq!(
+            by_percent.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            vec![ids[0].as_str()],
+            "搜 `100%` 只能命中字面含百分号的章节，不能命中 `1000`"
+        );
+
+        let by_underscore = find_chapters_mentioning(&conn, "n1", "a_b").unwrap();
+        assert_eq!(
+            by_underscore.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            vec![ids[2].as_str()],
+            "搜 `a_b` 只能命中字面含下划线的章节，不能命中 `axb`"
+        );
+
+        let only_percent = find_chapters_mentioning(&conn, "n1", "%").unwrap();
+        assert_eq!(
+            only_percent.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            vec![ids[0].as_str()],
+            "只搜 `%` 时不得退化为「匹配全部章节」"
+        );
+    }
 }

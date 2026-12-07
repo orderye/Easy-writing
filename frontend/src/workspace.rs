@@ -164,6 +164,14 @@ pub async fn load_novel_workspace(app_ctx: AppContext, novel: Novel, ensure_cont
             let loaded_by_editor = crate::bridge::tiptap::set_content(&full_ch.content);
             if !loaded_by_editor {
                 app_ctx.pending_editor_content.set(Some(full_ch.content.clone()));
+                // 区分两种失败：编辑器未挂载时只记 pending 等挂载后回放；
+                // 正文格式无法识别时 content_load_error 有值 —— 立刻告警，
+                // pending 会拦住保存，原文保留在数据库中不被空文档覆盖。
+                if let Some(err) = crate::bridge::tiptap::content_load_error() {
+                    app_ctx.save_alert.set(Some(format!(
+                        "{err} 已阻止覆盖保存，原文仍保存在数据库中。"
+                    )));
+                }
             } else {
                 app_ctx.pending_editor_content.set(None);
             }

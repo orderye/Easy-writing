@@ -88,7 +88,11 @@ fn search_via_fts(
     Ok(out)
 }
 
-fn escape_like(term: &str) -> String {
+/// 转义 LIKE 通配符（`\`、`%`、`_`），让词条按字面匹配。
+///
+/// 全书搜索（本模块）与影响面扫描（`db::chapter::find_chapters_mentioning`）
+/// 共用这一份实现。
+pub(crate) fn escape_like(term: &str) -> String {
     term.replace('\\', "\\\\")
         .replace('%', "\\%")
         .replace('_', "\\_")

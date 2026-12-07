@@ -203,6 +203,87 @@ mod auto_extract_tests {
     }
 }
 
+/// 校验并规整一次章节保存的载荷（IPC 信任边界）。
+///
+/// 前端传来的 `word_count` 不再被信任：字数一律由服务端按 `content` 用
+/// [`crate::text_metrics::tiptap_json_char_count`] 重算，纯文本由
+/// [`crate::export::doc::tiptap_json_plain_text`] 从 JSON 重新派生。
+/// 每日净增字数、自动快照与全文搜索都建立在这两个值上，任何一处
+/// 与正文不一致都会长期误导作者。
+///
+/// `content` 不是合法 Tiptap `doc`（空串、`{}` 占位、历史 HTML、截断
+/// JSON）时直接拒绝 —— 章节正文只允许存 Tiptap JSON（见 AGENTS.md）；
+/// 历史 HTML 在打开时已由编辑器转成 JSON，正常保存走不到这里。
+///
+/// 抽成纯函数的原因同 `should_trigger_auto_extract`：命令带 `AppHandle`
+/// 无法在 MockRuntime 下单测，决策逻辑必须能脱离 IPC 层被覆盖。
+pub fn validated_chapter_save(
+    content: &str,
+    content_plain: &str,
+) -> Result<(String, i32), String> {
+    let word_count = crate::text_metrics::tiptap_json_char_count(content).ok_or_else(|| {
+        "正文内容不是合法的 Tiptap 文档 JSON，已拒绝保存以免覆盖原文".to_string()
+    })?;
+    let plain = crate::export::doc::tiptap_json_plain_text(content)
+        .unwrap_or_else(|| content_plain.to_string());
+    let word_count = i32::try_from(word_count).unwrap_or(i32::MAX);
+    Ok((plain, word_count))
+}
+
+#[cfg(test)]
+mod chapter_save_tests {
+    use super::validated_chapter_save;
+
+    fn doc(paragraphs: &[&str]) -> String {
+        let content: Vec<serde_json::Value> = paragraphs
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": p }]
+                })
+            })
+            .collect();
+        serde_json::json!({ "type": "doc", "content": content }).to_string()
+    }
+
+    #[test]
+    fn valid_doc_recomputes_plain_and_word_count() {
+        // 调用方（前端）给的纯文本与正文不一致时，以 doc 派生为准。
+        let (plain, word_count) =
+            validated_chapter_save(&doc(&["第一章正文"]), "前端传的错误纯文本").unwrap();
+        assert_eq!(plain, "第一章正文");
+        assert_eq!(word_count, 5);
+    }
+
+    #[test]
+    fn image_leaf_counts_as_one_and_alt_enters_plain() {
+        let content = r#"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"看图"}]},{"type":"image","attrs":{"src":"x.png","alt":"插图"}}]}"#;
+        let (plain, word_count) = validated_chapter_save(content, "看图").unwrap();
+        assert_eq!(word_count, 3);
+        assert_eq!(plain, "看图\n\n插图");
+    }
+
+    #[test]
+    fn non_doc_payloads_are_rejected() {
+        // `{}` 是编辑器未挂载时桥接返回的占位值，放行它等于允许空正文覆盖整章。
+        for payload in [
+            "",
+            "   ",
+            "{}",
+            "<p>历史 HTML</p>",
+            "一段纯文本",
+            r#"{"type":"paragraph","content":[{"type":"text","text":"正文"}]}"#,
+            r#"{"type":"doc","content":[{"type":"text","text":"截断"#,
+        ] {
+            assert!(
+                validated_chapter_save(payload, "正文").is_err(),
+                "非 Tiptap doc 的载荷必须被拒绝：{payload:?}"
+            );
+        }
+    }
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn save_chapter_content(
     app_handle: tauri::AppHandle,
@@ -212,6 +293,11 @@ pub fn save_chapter_content(
     content_plain: String,
     word_count: i32,
 ) -> Result<(), String> {
+    // 前端字数不可信（可能与正文不一致）：在本命令（信任边界）先校验正文
+    // 格式并由服务端重算字数与纯文本，下游的每日字数、快照、自动提炼
+    // 全部使用重算后的值。
+    let _ = word_count;
+    let (content_plain, word_count) = validated_chapter_save(&content, &content_plain)?;
     let conn = pool.get().map_err(|e| e.to_string())?;
     // 保存前读取一次章节元信息与旧字数（避免重复查库 3 次）：
     // 净增 = 新字数 − 旧字数（任务书 T11）；导入与批量替换不经过本命令。

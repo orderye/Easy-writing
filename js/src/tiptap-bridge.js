@@ -17,6 +17,15 @@ let termAcceptedCallback = null;
 let ghostCompletionEnabled = true;
 let isComposing = false;
 
+// 最近一次正文装载的失败原因（无法识别的格式）。mount/set_content 返回
+// false 还不足以区分「编辑器未挂载」与「正文损坏」：前者可以等挂载后
+// 回放 pending，后者必须立刻告警并拦住保存、保留库里原文。
+// 前端经 get_content_load_error() 读取，非 null 即代表装载已降级。
+let contentLoadError = null;
+
+const UNRECOGNIZED_CONTENT_ERROR =
+  '章节正文格式无法识别（可能已损坏），已停止装载以免覆盖原文。';
+
 // -------------------------------------------------------------
 // Lexicon Trie for Fast Prefix Autocomplete
 // -------------------------------------------------------------
@@ -399,11 +408,16 @@ export function mount_editor(elementId, initialJson, onUpdateCb) {
   const decoded = decode_editor_content(initialJson);
   let content = decoded.value;
   if (decoded.isJson) {
+    contentLoadError = null;
     content = transformDocImages(content, resolve_asset_url);
   } else if (decoded.isHtml) {
+    contentLoadError = null;
     console.warn('[TiptapBridge] Initial content is legacy HTML');
   } else {
-    console.warn('[TiptapBridge] Initial content is neither JSON nor HTML; refusing to guess');
+    // 无法识别的格式（多半是被截断/损坏的 JSON）：挂空编辑器仅作占位，
+    // 并记下降级原因。前端据此保留 pending、告警并阻止保存，库里原文不被覆盖。
+    contentLoadError = UNRECOGNIZED_CONTENT_ERROR;
+    console.error('[TiptapBridge] Initial content is neither JSON nor HTML; refusing to guess');
   }
 
   activeEditor = new Editor({
@@ -462,6 +476,7 @@ export function destroy_editor() {
     selectionCallback = null;
     termAcceptedCallback = null;
     isComposing = false;
+    contentLoadError = null;
   }
 }
 
@@ -483,19 +498,40 @@ export function get_word_count() {
 }
 
 export function set_content(payload) {
-  if (!activeEditor) return false;
+  if (!activeEditor) {
+    // 尚未判定这份载荷的格式，失败原因是「未挂载」而非「无法识别」；
+    // 清掉上一次装载的降级标记，避免调用方拿着过期原因误报。
+    contentLoadError = null;
+    return false;
+  }
   try {
     const decoded = decode_editor_content(payload);
-    // 历史 HTML 交给 Tiptap；损坏/未知格式则退化为空文档（不再猜测）。
+    if (!decoded.isJson && !decoded.isHtml) {
+      // 无法识别的格式：拒绝装载且不触碰编辑器（上一章内容保持可见），
+      // 由前端保留 pending 并拦住保存，库里的原始正文不会被空文档覆盖。
+      contentLoadError = UNRECOGNIZED_CONTENT_ERROR;
+      console.error('[TiptapBridge] Refusing to load unrecognized content format');
+      return false;
+    }
+    // 历史 HTML 交给 Tiptap 解析，JSON 走图片地址归一化。
     const resolved = decoded.isJson
       ? transformDocImages(decoded.value, resolve_asset_url)
       : decoded.value;
     activeEditor.commands.setContent(resolved, false);
+    contentLoadError = null;
     return true;
   } catch (err) {
+    contentLoadError = '章节正文未能装载到编辑器中。';
     console.error('[TiptapBridge] Failed to set content:', err);
     return false;
   }
+}
+
+/// 最近一次正文装载是否降级及原因（null 表示装载正常）。
+/// 前端在 mount / set_content 后读取：非 null 时应告警并保留 pending
+/// 阻止保存，而不是清掉 pending 让空编辑器覆盖原章节。
+export function get_content_load_error() {
+  return contentLoadError;
 }
 
 export function set_editable(editable) {

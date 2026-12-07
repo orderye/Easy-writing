@@ -45,6 +45,19 @@ test('空载荷等价于空文档，而不是 HTML', () => {
   }
 });
 
+test('无法识别的正文不得被静默装载为空文档', () => {
+  const bridge = fs.readFileSync(path.join(repoRoot, 'js/src/tiptap-bridge.js'), 'utf8');
+  // 桥接必须把装载失败原因暴露给前端，前端据此告警并保留 pending 拦住保存。
+  assert.ok(bridge.includes('export function get_content_load_error'), '缺少装载失败原因的出口');
+  // set_content 必须先判定格式：无法识别时提前返回 false，
+  // 且返回点在真正调用 setContent 之前（不触碰编辑器现有内容）。
+  const guard = bridge.indexOf('!decoded.isJson && !decoded.isHtml');
+  const apply = bridge.indexOf('activeEditor.commands.setContent(resolved');
+  assert.ok(guard > -1 && apply > -1 && guard < apply, '无法识别的格式必须在装载前被拒绝');
+  assert.ok(bridge.includes('Refusing to load unrecognized content format'));
+  assert.ok(bridge.includes('contentLoadError = UNRECOGNIZED_CONTENT_ERROR'));
+});
+
 test('桥接实现只保留一份格式判定', () => {
   const bridge = fs.readFileSync(path.join(repoRoot, 'js/src/tiptap-bridge.js'), 'utf8');
   assert.ok(bridge.includes("from './content-codec.js'"), '桥接必须复用 content-codec');

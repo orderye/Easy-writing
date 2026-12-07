@@ -25,11 +25,19 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                 match crate::save_state::check_switch_safety(start_seq, current_seq, current_status)
                 {
                     crate::save_state::SwitchSafetyOutcome::SafeToSwitch => {
-                        if !tiptap::set_content(&ch.content) {
-                            // 编辑器尚未挂载（返回 false 且什么都没做）：记下正文，
-                            // 等 EditorWrapper 挂载完成后回放。不这么做的话用户会看到空白编辑区，
-                            // 而正文其实好端端躺在库里。
+                        let loaded = tiptap::set_content(&ch.content);
+                        if !loaded {
+                            // 两种失败都记 pending（保存会被守卫拦下）：
+                            // - 编辑器尚未挂载：等 EditorWrapper 挂载完成后回放正文，
+                            //   不这么做用户会看到空白编辑区而正文躺在库里；
+                            // - 正文格式无法识别：编辑器没有动，pending 保留原文载荷，
+                            //   并明确告警，原文不会被空文档覆盖。
                             app_ctx.pending_editor_content.set(Some(ch.content.clone()));
+                            if let Some(err) = tiptap::content_load_error() {
+                                app_ctx.save_alert.set(Some(format!(
+                                    "{err} 已阻止覆盖保存，原文仍保存在数据库中。"
+                                )));
+                            }
                         } else {
                             // 装载成功必须清掉旧的 pending，否则保存会被永久拦住。
                             app_ctx.pending_editor_content.set(None);
@@ -51,8 +59,15 @@ pub fn do_switch_chapter(app_ctx: AppContext, chapter_id: String) {
                                 app_ctx.current_volume.set(Some(vol));
                             }
                         }
+                        // 装载失败时编辑器里还是上一章内容，字数必须用目标章节的
+                        // 库内值，不能拿编辑器里的旧字数冒充本章字数。
+                        let display_word_count = if loaded {
+                            tiptap::get_word_count()
+                        } else {
+                            ch.word_count as u32
+                        };
                         app_ctx.current_chapter.set(Some(ch));
-                        app_ctx.word_count.set(tiptap::get_word_count());
+                        app_ctx.word_count.set(display_word_count);
                         app_ctx
                             .save_status
                             .set(crate::save_state::SaveStatus::Saved);
