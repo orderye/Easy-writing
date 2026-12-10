@@ -397,16 +397,17 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     if is_open.get() {
     let tab = active_tab.get();
     view! {
-    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/40 backdrop-blur-xs items-center justify-center z-50 p-3 sm:p-6 select-none">
-    <div class="surface-modal rounded-xl shadow-2xl max-w-4xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] h-[min(650px,calc(100dvh-1.5rem))] sm:h-[min(650px,calc(100dvh-3rem))] border border-[var(--border-color)] overflow-hidden flex flex-col animate-in fade-in zoom-in-95">
+    <ModalShell on_close=Callback::new(move |_| is_open.set(false)) overlay="bg-black/35 backdrop-blur-md items-center justify-center z-50 p-3 sm:p-6 select-none">
+    <div class="surface-modal lg-modal max-w-4xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] h-[min(650px,calc(100dvh-1.5rem))] sm:h-[min(650px,calc(100dvh-3rem))] overflow-hidden flex flex-col animate-in fade-in zoom-in-95">
     // Header
-    <div class="shrink-0 px-4 sm:px-6 py-4 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3 surface-subtle">
+    <div class="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
     <span class="text-xl">"⚙️"</span>
     <h3 class="font-bold text-base text-[var(--text-primary)]">"工作台系统设置"</h3>
     </div>
     <button
-    class="text-[var(--text-muted)] hover:text-[var(--text-secondary)] font-mono text-xl cursor-pointer"
+    class="lg-btn w-8 h-8 text-[var(--text-muted)] hover:text-[var(--text-primary)] font-mono text-sm"
+    aria-label="关闭设置"
     on:click=move |_| is_open.set(false)
     >
     "✕"
@@ -414,9 +415,10 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     </div>
 
     // Tab navigation
-    <div class="shrink-0 min-w-0 flex overflow-x-auto overscroll-x-contain border-b border-[var(--border-color)] surface-subtle text-xs font-semibold text-[var(--text-secondary)] px-2 sm:px-4" role="tablist" aria-label="系统设置分类">
+    <div class="shrink-0 px-3 sm:px-5 py-2 border-b border-[var(--border-color)]">
+    <div class="lg-tabs min-w-0 flex overflow-x-auto overscroll-x-contain text-xs font-semibold text-[var(--text-secondary)] gap-0.5" role="tablist" aria-label="系统设置分类">
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 {}", if tab == "llm" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 flex items-center gap-1.5 {}", if tab == "llm" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "llm"
                                         on:click=move |_| active_tab.set("llm".to_string())
@@ -429,7 +431,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     }}
     </button>
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer {}", if tab == "agent" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 {}", if tab == "agent" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "agent"
                                         on:click=move |_| active_tab.set("agent".to_string())
@@ -437,7 +439,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     "多 Agent 接口绑定"
     </button>
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer {}", if tab == "prompt" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 {}", if tab == "prompt" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "prompt"
                                         on:click=move |_| active_tab.set("prompt".to_string())
@@ -445,7 +447,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     "修饰提示词模板"
     </button>
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 {}", if tab == "webdav" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 flex items-center gap-1.5 {}", if tab == "webdav" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "webdav"
                                         on:click=move |_| active_tab.set("webdav".to_string())
@@ -458,7 +460,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     }}
     </button>
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer {}", if tab == "pref" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 {}", if tab == "pref" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "pref"
                                         on:click=move |_| active_tab.set("pref".to_string())
@@ -466,7 +468,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     "写作偏好"
     </button>
     <button
-    class=format!("shrink-0 whitespace-nowrap py-3 px-3 sm:px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 {}", if tab == "update" { "border-[var(--border-color)] text-[var(--accent-color)] surface-raised" } else { "border-transparent hover:text-[var(--text-primary)]" })
+    class=format!("lg-tab shrink-0 whitespace-nowrap py-2 px-3 sm:px-3.5 flex items-center gap-1.5 {}", if tab == "update" { "text-[var(--accent-color)]" } else { "" })
     role="tab"
                                         aria-selected=move || active_tab.get() == "update"
                                         on:click=move |_| active_tab.set("update".to_string())
@@ -478,6 +480,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     view! { <span></span> }.into_any()
     }}
     </button>
+    </div>
     </div>
 
     // Tab contents
@@ -493,7 +496,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     "update" => view! {
     <div class="space-y-4 sm:space-y-6 max-w-2xl">
     // Software Branding & Version Info Card
-    <div class="flex items-center gap-4 p-4 rounded-xl surface-subtle border border-[var(--border-color)]">
+    <div class="lg-card flex items-center gap-4 p-4">
     <div class="w-14 h-14 rounded-2xl bg-[var(--accent-color)] flex items-center justify-center text-2xl text-white shadow-md shrink-0">
     "✍️"
     </div>
@@ -511,7 +514,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     </div>
 
     // Update Actions & Status Card
-    <div class="p-4 rounded-xl border border-[var(--border-color)] space-y-4 surface-raised">
+    <div class="lg-card p-4 space-y-4">
     <div class="flex flex-wrap items-center justify-between">
     <div>
     <h5 class="font-bold text-xs text-[var(--text-primary)]">"版本在线更新检查"</h5>
@@ -737,7 +740,7 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     let is_editing_panel = is_editing.clone();
 
     view! {
-    <div class="p-3 border border-[var(--border-color)] rounded-lg surface-subtle text-xs space-y-2">
+    <div class="lg-card p-3.5 text-xs space-y-2">
     <div class="flex flex-wrap items-center justify-between">
     <div class="space-y-0.5">
     <div class="flex items-center gap-2">
@@ -760,13 +763,13 @@ pub fn ConfigModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoVie
     </div>
     <div class="flex items-center gap-2">
     <button
-    class="px-2.5 py-1 surface-raised border border-[var(--border-color)] hover:surface-subtle text-[var(--text-secondary)] rounded text-xs transition-colors cursor-pointer"
+    class="lg-btn h-7 px-3 text-[var(--text-secondary)] text-xs"
     on:click=move |_| on_test_profile(p_id_for_test.clone())
     >
     "测试连接"
     </button>
     <button
-    class="px-2.5 py-1 surface-raised border border-[var(--border-color)] hover:surface-subtle text-[var(--text-secondary)] rounded text-xs transition-colors cursor-pointer"
+    class="lg-btn h-7 px-3 text-[var(--text-secondary)] text-xs"
     on:click={
     let id = p_id.clone();
     let t = saved_temp_str.clone();

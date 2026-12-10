@@ -153,7 +153,7 @@ pub fn EditorWrapper(app_ctx: AppContext) -> impl IntoView {
             aria-label="章节正文"
             aria-busy=move || !app_ctx.is_editor_mounted.get()
         >
-            <div class="w-full max-w-[880px] min-h-full paper-surface rounded-xl border border-[var(--border-color)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_48px_-24px_rgba(15,23,42,0.22)] px-5 sm:px-9 md:px-12 py-6 md:py-9">
+            <div class="w-full max-w-[880px] min-h-full paper-surface rounded-2xl border border-[var(--border-color)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_22px_54px_-24px_rgba(15,23,42,0.20)] px-5 sm:px-9 md:px-12 py-6 md:py-9">
                 <div id="tiptap-editor-root" class="w-full max-w-[800px] mx-auto min-h-full pb-32" aria-label="编辑区"></div>
                 {move || {
                     if !app_ctx.is_editor_mounted.get() {

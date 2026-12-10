@@ -6,9 +6,9 @@ use leptos::prelude::*;
 
 fn toolbar_button_class(active: bool) -> &'static str {
     if active {
-        "h-8 min-w-8 px-2 flex items-center justify-center text-xs font-semibold rounded-md bg-[var(--accent-soft)] text-[var(--accent-color)] transition-colors cursor-pointer whitespace-nowrap"
+        "lg-group-item h-7 min-w-7 px-2.5 text-xs font-semibold text-[var(--accent-color)]"
     } else {
-        "h-8 min-w-8 px-2 flex items-center justify-center text-xs font-medium rounded-md text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+        "lg-group-item h-7 min-w-7 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
     }
 }
 
@@ -71,7 +71,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
     view! {
         <div
             class=move || {
-                let base_classes = "h-10 border-b border-[var(--border-color)] surface-panel px-2 md:px-3 flex items-center gap-1 md:gap-2 select-none z-10 shrink-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]";
+                let base_classes = "h-10 border-b border-[var(--border-color)] surface-panel px-2.5 md:px-4 flex items-center gap-2 select-none z-10 shrink-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]";
                 if has_chapter() {
                     base_classes.to_string()
                 } else {
@@ -81,7 +81,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
             role="toolbar"
             aria-label="正文格式工具栏"
         >
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="标题级别">
+            <div class="lg-group shrink-0" role="group" aria-label="标题级别">
                 <button
                     type="button"
                     class=move || toolbar_button_class(heading.get() == 1)
@@ -123,7 +123,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
                 </button>
             </div>
 
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="文字样式">
+            <div class="lg-group shrink-0" role="group" aria-label="文字样式">
                 <button
                     type="button"
                     class=move || toolbar_button_class(bold.get())
@@ -165,7 +165,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
                 </button>
             </div>
 
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="段落对齐">
+            <div class="lg-group shrink-0" role="group" aria-label="段落对齐">
                 <button
                     type="button"
                     class=move || toolbar_button_class(alignment.get() == "left")
@@ -207,7 +207,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
                 </button>
             </div>
 
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="列表与引用">
+            <div class="lg-group shrink-0" role="group" aria-label="列表与引用">
                 <button
                     type="button"
                     class=move || toolbar_button_class(bullet_list.get())
@@ -258,7 +258,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
                 </button>
             </div>
 
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="图片与资产">
+            <div class="lg-group shrink-0" role="group" aria-label="图片与资产">
                 <button
                     type="button"
                     class=toolbar_button_class(false)
@@ -304,7 +304,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
 
             <div class="flex-1 min-w-2 shrink-0"></div>
 
-            <div class="flex items-center gap-0.5 shrink-0" role="group" aria-label="编辑历史">
+            <div class="lg-group shrink-0" role="group" aria-label="编辑历史">
                 <button
                     type="button"
                     class=toolbar_button_class(false)

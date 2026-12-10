@@ -149,9 +149,9 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     type="button"
                     class=move || {
                         if app_ctx.is_ghost_completion_enabled.get() {
-                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
+                            "lg-badge px-2 py-0.5 hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
                         } else {
-                            "hover:text-[var(--text-secondary)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
+                            "px-1.5 py-0.5 rounded-full hover:bg-[var(--surface-subtle)] hover:text-[var(--text-secondary)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
                         }
                     }
                     aria-pressed=move || app_ctx.is_ghost_completion_enabled.get()
@@ -192,9 +192,9 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     type="button"
                     class=move || {
                         if app_ctx.is_focus_mode.get() || app_ctx.is_typewriter_mode.get() {
-                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
+                            "lg-badge px-2 py-0.5 hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
                         } else {
-                            "hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
+                            "px-1.5 py-0.5 rounded-full hover:bg-[var(--surface-subtle)] hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
                         }
                     }
                     aria-pressed=move || app_ctx.is_focus_mode.get()

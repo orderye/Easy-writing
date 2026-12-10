@@ -126,7 +126,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                         view! {
                             <button
                                 type="button"
-                                class="h-8 shrink-0 px-2 text-xs font-semibold rounded-md surface-subtle hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] transition-colors border border-[var(--border-color)] cursor-pointer"
+                                class="lg-btn h-8 shrink-0 px-3 text-xs font-semibold text-[var(--text-secondary)]"
                                 aria-label="展开设定库"
                                 title="展开设定库"
                                 on:click=move |_| app_ctx.left_panel_open.set(true)
@@ -153,10 +153,10 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                     </span>
                 </nav>
 
-                <div class="flex items-center gap-0.5 shrink-0 ml-auto md:ml-1" role="group" aria-label="章节切换">
+                <div class="lg-group shrink-0 ml-auto md:ml-1" role="group" aria-label="章节切换">
                     <button
                         type="button"
-                        class="h-8 px-2 rounded-md text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        class="lg-group-item h-7 px-2.5 text-xs"
                         aria-label="上一章"
                         title="上一章"
                         on:click=on_prev_chapter
@@ -165,7 +165,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                     </button>
                     <button
                         type="button"
-                        class="h-8 px-2 rounded-md text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        class="lg-group-item h-7 px-2.5 text-xs"
                         aria-label="下一章"
                         title="下一章"
                         on:click=on_next_chapter
@@ -175,10 +175,10 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                 </div>
             </div>
 
-            <div class="flex items-center gap-1 md:gap-2 shrink-0" role="group" aria-label="章节操作">
+            <div class="flex items-center gap-2 shrink-0" role="group" aria-label="章节操作">
                 <button
                     type="button"
-                    class="h-8 px-2 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    class="lg-btn h-8 px-3 text-xs font-medium text-[var(--text-secondary)]"
                     aria-label="历史版本"
                     title="查看章节版本历史与时间轴回滚"
                     on:click=move |_| {
@@ -193,7 +193,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
 
                 <button
                     type="button"
-                    class="h-8 px-2 rounded-md bg-[var(--accent-soft)] text-[var(--accent-color)] hover:bg-[var(--accent-color)] hover:text-[var(--text-inverse)] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    class="lg-btn-tinted h-8 px-3.5 text-xs font-semibold"
                     aria-label="提炼本章"
                     title="从当前正文提炼世界观、角色、剧情和大纲"
                     on:click=on_click_extract
@@ -204,7 +204,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                         let count = cand_count();
                         if count > 0 {
                             view! {
-                                <span class="min-w-4 px-1 text-[10px] rounded-full font-bold">
+                                <span class="min-w-4 px-1.5 py-0.5 text-[10px] rounded-full bg-[var(--lg-specular)] font-bold leading-none">
                                     {count}
                                 </span>
                             }.into_any()
@@ -225,7 +225,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                 >
                     <button
                         type="button"
-                        class="h-8 px-2 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+                        class="lg-btn h-8 px-3 text-xs font-medium text-[var(--text-secondary)]"
                         aria-label="更多章节操作"
                         aria-expanded=move || more_open.get()
                         title="更多"
@@ -236,7 +236,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                     <div
                         class=move || {
                             if more_open.get() {
-                                "absolute right-0 top-full mt-1 py-1 w-40 surface-raised border border-[var(--border-color)] rounded-lg shadow-lg z-30"
+                                "lg-popover absolute right-0 top-full mt-2 p-1.5 w-44 z-30 animate-in fade-in zoom-in-95"
                             } else {
                                 "hidden"
                             }
@@ -244,7 +244,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                     >
                         <button
                             type="button"
-                            class="w-full px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                            class="w-full px-3 py-2 text-left text-xs rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
                             on:click=move |_| {
                                 crate::components::structure_panel::save_button::perform_save(app_ctx);
                                 more_open.set(false);
@@ -260,7 +260,7 @@ pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
                         </button>
                         <button
                             type="button"
-                            class="w-full px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                            class="w-full px-3 py-2 text-left text-xs rounded-xl text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
                             on:click=move |_| {
                                 app_ctx.right_panel_open.set(true);
                                 more_open.set(false);

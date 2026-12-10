@@ -308,11 +308,11 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                         view! {
                                             <div class=format!("flex flex-col {}", if is_user { "items-end" } else { "items-start" })>
                                                 <div class=format!(
-                                                    "max-w-xl text-xs rounded-xl p-3 shadow-xs {}",
+                                                    "max-w-xl text-xs rounded-2xl p-3.5 {}",
                                                     if is_user {
-                                                        "bg-[var(--accent-color)] text-[var(--text-inverse)] rounded-br-none"
+                                                        "lg-btn-tinted !rounded-2xl !rounded-br-md !overflow-visible !cursor-text !select-text block"
                                                     } else {
-                                                        "surface-raised border border-[var(--border-color)] text-[var(--text-primary)] rounded-bl-none"
+                                                        "lg-card !rounded-2xl !rounded-bl-md text-[var(--text-primary)] select-text"
                                                     }
                                                 )>
                                                     <div class="whitespace-pre-wrap" role="status" aria-busy=move || generating_reply_seq.get() == Some(msg.seq)>{msg.content.clone()}</div>
@@ -346,7 +346,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                             <div class="p-3 surface-raised border-t border-[var(--border-color)] flex flex-wrap items-center gap-2">
                                 <input
                                     type="text"
-                                    class="flex-1 min-w-[140px] text-xs border border-[var(--border-strong)] rounded-md px-3 py-2 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] surface-subtle focus:bg-[var(--surface-raised)]"
+                                    class="lg-input flex-1 min-w-[140px] h-9 text-xs px-3.5 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                                     aria-label="向写作助手输入指令"
                                     placeholder="输入向写作助手的写作指令或前文续写要求……"
                                     prop:value=move || input_text.get()
@@ -358,7 +358,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                     }
                                 />
                                 <button
-                                    class="px-2.5 py-2 surface-raised border border-[var(--border-strong)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] text-xs font-medium rounded-md transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    class="lg-btn h-9 px-3.5 text-[var(--text-secondary)] text-xs font-medium shrink-0 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
                                     title="清空当前章节的对话记录（已存档内容一并删除）"
                                     aria-label="清空当前章节的对话记录"
                                     disabled=move || !history_loaded.get()
@@ -367,7 +367,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                     "清空记录"
                                 </button>
                                 <button
-                                    class="px-4 py-2 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] text-xs font-semibold rounded-md shadow-xs transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    class="lg-btn-tinted h-9 px-4 text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="发送写作指令"
                                     disabled=move || is_generating.get() || input_text.get().trim().is_empty()
                                     on:click=move |_| do_send()

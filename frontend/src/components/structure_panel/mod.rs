@@ -11,7 +11,7 @@ use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 
 const FOCUS: &str = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-panel)]";
-const FIELD: &str = "min-w-0 rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]";
+const FIELD: &str = "lg-input min-w-0 placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]";
 
 #[component]
 pub fn StructurePanel(app_ctx: AppContext) -> impl IntoView {
@@ -168,7 +168,7 @@ pub fn StructurePanel(app_ctx: AppContext) -> impl IntoView {
                     }}
                 </div>
 
-                <div role="group" aria-label="按章节状态筛选" class="grid grid-cols-4 gap-0.5 rounded-md bg-[var(--surface-subtle)] p-0.5 text-[11px]">
+                <div role="group" aria-label="按章节状态筛选" class="lg-tabs grid grid-cols-4 gap-0.5 text-[11px]">
                     {[
                         ("all", "全部"),
                         ("draft", "草稿"),
@@ -184,9 +184,9 @@ pub fn StructurePanel(app_ctx: AppContext) -> impl IntoView {
                                 aria-pressed=is_selected
                                 class=move || {
                                     if is_selected() {
-                                        format!("py-1 rounded font-medium bg-[var(--accent-color)] text-[var(--text-inverse)] cursor-pointer {}", FOCUS)
+                                        format!("lg-tab py-1 font-semibold text-[var(--accent-color)] {}", FOCUS)
                                     } else {
-                                        format!("py-1 rounded text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] cursor-pointer {}", FOCUS)
+                                        format!("lg-tab py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] {}", FOCUS)
                                     }
                                 }
                                 on:click=move |_| app_ctx.chapter_status_filter.set(v_str.clone())

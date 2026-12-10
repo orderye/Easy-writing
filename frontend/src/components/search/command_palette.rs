@@ -166,13 +166,13 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
         {move || {
             if is_open() {
                 Some(view! {
-                    <ModalShell on_close=Callback::new(move |_| app_ctx.is_command_palette_open.set(false)) overlay="z-50 items-start justify-center pt-[8vh] bg-black/35 backdrop-blur-xs select-none" aria_label="命令面板".to_string()>
+                    <ModalShell on_close=Callback::new(move |_| app_ctx.is_command_palette_open.set(false)) overlay="z-50 items-start justify-center pt-[8vh] bg-black/30 backdrop-blur-md select-none" aria_label="命令面板".to_string()>
                         <div
-                            class="w-full max-w-xl max-h-[calc(100dvh-4rem)] surface-modal rounded-xl border border-[var(--border-color)] overflow-hidden flex flex-col"
+                            class="w-full max-w-xl max-h-[calc(100dvh-4rem)] surface-modal lg-modal overflow-hidden flex flex-col animate-in fade-in zoom-in-95"
                             on:click=move |e| e.stop_propagation()
                         >
                             // 输入框（不随 query 变化销毁重建，保障中文输入法与焦点稳定）
-                            <div class="flex shrink-0 items-center px-4 py-3 border-b border-[var(--border-color)] gap-3">
+                            <div class="flex shrink-0 items-center px-4 py-3.5 border-b border-[var(--border-color)] gap-3">
                                 <IconSearch class="w-5 h-5 text-[var(--text-muted)]" />
                                 <input
                                     type="text"
@@ -215,7 +215,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                         }
                                     }
                                 />
-                                <kbd class="px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)] surface-subtle rounded border border-[var(--border-color)]">
+                                <kbd class="lg-badge px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">
                                     "ESC"
                                 </kbd>
                             </div>
@@ -254,9 +254,9 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                             view! {
                                                 <button
                                                     class=if is_selected {
-                                                        "w-full px-3 py-2 text-left rounded-lg surface-subtle  transition-colors flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-xl bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)]/25 transition-all flex items-center justify-between group cursor-pointer"
                                                     } else {
-                                                        "w-full px-3 py-2 text-left rounded-lg hover:bg-[var(--surface-subtle)] transition-colors flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-xl hover:bg-[var(--surface-subtle)] transition-all flex items-center justify-between group cursor-pointer"
                                                     }
                                                     id=format!("command-option-{}", idx)
                                                     role="option"
@@ -278,7 +278,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                                         </div>
                                                     </div>
                                                     {cmd.shortcut.map(|sc| view! {
-                                                        <kbd class="px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] surface-subtle rounded border border-[var(--border-color)]">
+                                                        <kbd class="lg-badge px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]">
                                                             {sc}
                                                         </kbd>
                                                     })}

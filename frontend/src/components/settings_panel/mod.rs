@@ -51,7 +51,7 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
 
     const FOCUS: &str =
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]";
-    const TOOL_BUTTON: &str = "flex min-w-0 items-center justify-center gap-1 rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] px-1.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer";
+    const TOOL_BUTTON: &str = "lg-btn flex min-w-0 h-7 px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
 
     view! {
         <aside
@@ -80,54 +80,56 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
             </div>
 
             // Six Settings Tabs（表驱动：新增 tab 只改这一处）
-            <nav
-                role="tablist"
-                aria-label="设定模块"
-                class="grid shrink-0 grid-cols-6 gap-0.5 border-b border-[var(--border-color)] bg-[var(--surface-subtle)] p-1 text-center text-xs font-medium"
-            >
-                {move || {
-                    const TABS: [(&str, &str, &str); 6] = [
-                        ("worldview", "设定", ""),
-                        ("character", "角色", ""),
-                        ("plot", "剧情", ""),
-                        ("foreshadow", "伏笔", ""),
-                        ("outline", "大纲", ""),
-                        ("lexicon", "词库", "词库自动补全管理"),
-                    ];
-                    TABS
-                        .iter()
-                        .map(|(key, label, title)| {
-                            let key = *key;
-                            let title: Option<&'static str> =
-                                if title.is_empty() { None } else { Some(*title) };
-                            view! {
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    id=move || format!("settings-tab-{key}")
-                                    aria-controls="settings-panel-content"
-                                    aria-selected=move || (app_ctx.active_settings_tab.get() == key).to_string()
-                                    class=move || {
-                                        format!(
-                                            "min-w-0 rounded-md border-b-2 px-0.5 py-2 transition-colors cursor-pointer {} {}",
-                                            if app_ctx.active_settings_tab.get() == key {
-                                                "border-[var(--accent-color)] bg-[var(--accent-soft)] text-[var(--text-primary)] font-semibold"
-                                            } else {
-                                                "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
-                                            },
-                                            FOCUS,
-                                        )
-                                    }
-                                    title=title
-                                    on:click=move |_| app_ctx.active_settings_tab.set(key.to_string())
-                                >
-                                    {*label}
-                                </button>
-                            }
-                        })
-                        .collect::<Vec<_>>()
-                }}
-            </nav>
+            <div class="shrink-0 border-b border-[var(--border-color)] px-2.5 py-2">
+                <nav
+                    role="tablist"
+                    aria-label="设定模块"
+                    class="lg-tabs grid grid-cols-6 gap-0.5 text-center text-xs font-medium"
+                >
+                    {move || {
+                        const TABS: [(&str, &str, &str); 6] = [
+                            ("worldview", "设定", ""),
+                            ("character", "角色", ""),
+                            ("plot", "剧情", ""),
+                            ("foreshadow", "伏笔", ""),
+                            ("outline", "大纲", ""),
+                            ("lexicon", "词库", "词库自动补全管理"),
+                        ];
+                        TABS
+                            .iter()
+                            .map(|(key, label, title)| {
+                                let key = *key;
+                                let title: Option<&'static str> =
+                                    if title.is_empty() { None } else { Some(*title) };
+                                view! {
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id=move || format!("settings-tab-{key}")
+                                        aria-controls="settings-panel-content"
+                                        aria-selected=move || (app_ctx.active_settings_tab.get() == key).to_string()
+                                        class=move || {
+                                            format!(
+                                                "lg-tab min-w-0 px-0.5 py-1.5 {} {}",
+                                                if app_ctx.active_settings_tab.get() == key {
+                                                    "text-[var(--accent-color)] bg-[var(--accent-soft)] font-semibold"
+                                                } else {
+                                                    "text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+                                                },
+                                                FOCUS,
+                                            )
+                                        }
+                                        title=title
+                                        on:click=move |_| app_ctx.active_settings_tab.set(key.to_string())
+                                    >
+                                        {*label}
+                                    </button>
+                                }
+                            })
+                            .collect::<Vec<_>>()
+                    }}
+                </nav>
+            </div>
 
             // Settings Search Bar
             <div class="shrink-0 border-b border-[var(--border-color)] bg-[var(--surface-panel)] px-3 py-2">
@@ -136,7 +138,7 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                     <input
                         type="search"
                         aria-label="搜索设定、角色、剧情"
-                        class=format!("min-w-0 w-full rounded-md border border-[var(--border-color)] bg-[var(--surface-raised)] py-1.5 pl-7 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] {FOCUS}")
+                        class=format!("lg-input min-w-0 w-full py-1.5 pl-7 pr-7 text-xs placeholder:text-[var(--text-muted)] {FOCUS}")
                         placeholder="搜索设定、角色、剧情..."
                         prop:value=move || app_ctx.settings_search_query.get()
                         on:input=move |ev| app_ctx.settings_search_query.set(event_target_value(&ev))

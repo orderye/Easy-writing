@@ -527,8 +527,8 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     let modal_error = RwSignal::new(Option::<String>::None);
 
                     view! {
-                        <ModalShell on_close=Callback::new(move |_| { app_ctx.pending_switch_chapter.set(None); app_ctx.is_unsaved_modal_open.set(false); }) overlay="z-50 items-center justify-center bg-black/35 p-4 backdrop-blur-sm select-none sm:p-6" aria_label="未保存修改提示".to_string()>
-                            <div class="surface-modal w-full max-w-md rounded-2xl border border-[var(--border-color)] p-6 space-y-4">
+                        <ModalShell on_close=Callback::new(move |_| { app_ctx.pending_switch_chapter.set(None); app_ctx.is_unsaved_modal_open.set(false); }) overlay="z-50 items-center justify-center bg-black/30 p-4 backdrop-blur-md select-none sm:p-6" aria_label="未保存修改提示".to_string()>
+                            <div class="surface-modal lg-modal w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95">
                                 <div class="flex items-center gap-3 text-[var(--warning-color)]">
                                     <span class="flex h-8 w-8 items-center justify-center rounded-full border border-current text-sm font-bold">"!"</span>
                                     <h3 class="font-bold text-base text-[var(--text-primary)]">"未保存修改提示"</h3>
@@ -568,7 +568,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
 
                                 <div class="flex items-center justify-end gap-2 pt-2 text-xs">
                                     <button
-                                        class="rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="lg-btn h-9 px-4 text-[var(--text-secondary)] disabled:opacity-50 disabled:cursor-not-allowed"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click=move |_| {
                                             app_ctx.pending_switch_chapter.set(None);
@@ -578,7 +578,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                         "取消"
                                     </button>
                                     <button
-                                        class="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-1.5 text-[var(--danger-color)] transition-colors hover:bg-[var(--danger-soft)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="lg-btn-danger h-9 px-4 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click={
                                             let tid = target_id_discard.clone();
@@ -593,7 +593,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                                         "放弃修改"
                                     </button>
                                     <button
-                                        class="flex items-center gap-1.5 rounded-lg bg-[var(--accent-color)] px-4 py-1.5 font-medium text-[var(--text-inverse)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                                        class="lg-btn-tinted h-9 px-4 font-semibold disabled:opacity-50 disabled:cursor-wait"
                                         disabled=move || is_saving_in_modal.get()
                                         on:click={
                                             let tid = target_id_save.clone();

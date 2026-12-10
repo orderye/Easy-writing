@@ -95,7 +95,7 @@ fn contains(dialog: &Element, element: &Element) -> bool {
 #[component]
 pub fn ModalShell(
     on_close: Callback<()>,
-    #[prop(default = "z-50 items-center justify-center p-6 bg-black/35 backdrop-blur-sm")]
+    #[prop(default = "z-50 items-center justify-center p-6 bg-black/30 backdrop-blur-md")]
     overlay: &'static str,
     #[prop(optional)] close_on_backdrop: Option<Signal<bool>>,
     #[prop(optional)] aria_label: Option<String>,

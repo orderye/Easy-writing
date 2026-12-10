@@ -137,15 +137,15 @@ pub fn SaveButton(app_ctx: AppContext) -> impl IntoView {
             title=title
             class=move || {
                 format!(
-                    "w-7 h-7 rounded-md flex items-center justify-center border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] {}",
+                    "w-7 h-7 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] {}",
                     if is_dirty() {
-                        "bg-[var(--accent-soft)] border-[var(--accent-color)] text-[var(--accent-color)]"
+                        "lg-btn-tinted"
                     } else if save_status() == SaveStatus::Saving {
-                        "bg-[var(--surface-subtle)] border-[var(--border-color)] text-[var(--text-muted)] cursor-wait"
+                        "lg-btn text-[var(--text-muted)] cursor-wait"
                     } else if save_status() == SaveStatus::Error {
-                        "bg-[var(--surface-subtle)] border-[var(--danger-color)] text-[var(--danger-color)]"
+                        "lg-btn-danger"
                     } else {
-                        "bg-[var(--surface-raised)] border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
+                        "lg-btn text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }
                 )
             }

@@ -59,7 +59,7 @@ pub fn WritingStage(app_ctx: AppContext) -> impl IntoView {
                                 role="status"
                                 aria-live="polite"
                             >
-                                <div class="w-16 h-16 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-color)] flex items-center justify-center text-3xl mb-4 border border-[var(--border-color)]">
+                                <div class="lg-card w-16 h-16 flex items-center justify-center text-3xl mb-4 text-[var(--accent-color)]">
                                     <span aria-hidden="true">"📝"</span>
                                 </div>
                                 <h3 class="text-base font-semibold text-[var(--text-primary)] mb-1.5">
@@ -70,7 +70,7 @@ pub fn WritingStage(app_ctx: AppContext) -> impl IntoView {
                                 </p>
                                 <button
                                     type="button"
-                                    class="min-h-11 px-4 py-2 text-xs font-medium rounded-lg bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-colors cursor-pointer flex items-center gap-1.5"
+                                    class="lg-btn-tinted h-10 px-5 text-xs font-semibold"
                                     on:click=on_create_chapter
                                 >
                                     <span aria-hidden="true">"＋"</span>

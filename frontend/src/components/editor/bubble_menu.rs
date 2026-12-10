@@ -157,14 +157,14 @@ pub fn BubbleMenu(app_ctx: AppContext) -> impl IntoView {
                 view! {
                     <div
                         node_ref=menu_ref
-                        class="fixed z-40 max-w-[calc(100vw-20px)] surface-raised border border-[var(--border-color)] shadow-xl rounded-lg px-1.5 py-1 flex items-center gap-1 text-xs select-none animate-in fade-in zoom-in-95"
+                        class="fixed z-40 max-w-[calc(100vw-20px)] surface-raised lg-bubble p-1 flex items-center gap-0.5 text-xs select-none animate-in fade-in zoom-in-95"
                         style=move || format!("top: {}px; left: {}px;", top_pos.get(), left_pos.get())
                         role="toolbar"
                         aria-label="选中文字 AI 操作"
                     >
                         <button
                             type="button"
-                            class="h-8 px-2 hover:bg-[var(--surface-subtle)] rounded text-[var(--text-primary)] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                            class="lg-group-item h-8 px-3 text-[var(--text-primary)] font-medium"
                             aria-label="润色选中文字"
                             title="润色选中文字"
                             on:mousedown=move |ev| ev.prevent_default()
@@ -175,7 +175,7 @@ pub fn BubbleMenu(app_ctx: AppContext) -> impl IntoView {
                         </button>
                         <button
                             type="button"
-                            class="h-8 px-2 hover:bg-[var(--surface-subtle)] rounded text-[var(--text-primary)] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                            class="lg-group-item h-8 px-3 text-[var(--text-primary)] font-medium"
                             aria-label="扩写选中文字"
                             title="丰富细节与氛围"
                             on:mousedown=move |ev| ev.prevent_default()
@@ -186,7 +186,7 @@ pub fn BubbleMenu(app_ctx: AppContext) -> impl IntoView {
                         </button>
                         <button
                             type="button"
-                            class="h-8 px-2 hover:bg-[var(--surface-subtle)] rounded text-[var(--text-primary)] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                            class="lg-group-item h-8 px-3 text-[var(--text-primary)] font-medium"
                             aria-label="缩写选中文字"
                             title="精炼骨干去除冗余"
                             on:mousedown=move |ev| ev.prevent_default()
@@ -197,7 +197,7 @@ pub fn BubbleMenu(app_ctx: AppContext) -> impl IntoView {
                         </button>
                         <button
                             type="button"
-                            class="h-8 px-2 hover:bg-[var(--surface-subtle)] rounded text-[var(--text-primary)] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                            class="lg-group-item h-8 px-3 text-[var(--text-primary)] font-medium"
                             aria-label="续写选中文字"
                             title="根据语境承接续写"
                             on:mousedown=move |ev| ev.prevent_default()
