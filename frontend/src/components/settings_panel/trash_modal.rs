@@ -343,7 +343,7 @@ pub fn TrashModal(is_open: RwSignal<bool>, app_ctx: AppContext) -> impl IntoView
                                                 "chapter" => ("章节", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
                                                 "character" => ("角色", "bg-[var(--surface-subtle)] text-[var(--success-color)] border-[var(--border-color)]"),
                                                 "plot" => ("剧情", "bg-[var(--surface-subtle)] text-[var(--accent-color)] border-[var(--border-color)]"),
-                                                _ => ("世界观", "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800"),
+                                                _ => ("世界观", "bg-[var(--surface-subtle)] text-[var(--info-color)] border-[var(--border-color)]"),
                                             };
 
                                             let type_for_restore = item.item_type.clone();

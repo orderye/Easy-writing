@@ -62,16 +62,16 @@ class CharacterGraphEngine {
   setData(nodesData, linksData, activeId = null) {
     this.activeNodeId = activeId || (nodesData.length > 0 ? nodesData[0].id : null);
 
-    // Color palette for factions
+    // Classical oil-painting inspired warm palette for factions
     const factionColors = {
-      '默认阵营': { primary: '#f97316', secondary: '#ffedd5', border: '#ea580c' },
-      '主角团': { primary: '#f97316', secondary: '#ffedd5', border: '#ea580c' },
-      '同盟': { primary: '#10b981', secondary: '#d1fae5', border: '#059669' },
-      '宗门': { primary: '#059669', secondary: '#ecfdf5', border: '#047857' },
-      '宿敌': { primary: '#0284c7', secondary: '#e0f2fe', border: '#0369a1' },
-      '对立': { primary: '#2563eb', secondary: '#dbeafe', border: '#1d4ed8' },
-      '中立': { primary: '#8b5cf6', secondary: '#ede9fe', border: '#7c3aed' },
-      '羁绊': { primary: '#f43f5e', secondary: '#ffe4e6', border: '#e11d48' },
+      '默认阵营': { primary: '#c89b62', secondary: 'rgba(200, 155, 98, 0.22)', border: '#a87d45' },
+      '主角团': { primary: '#d6b484', secondary: 'rgba(214, 180, 132, 0.24)', border: '#b89364' },
+      '同盟': { primary: '#6f9f7d', secondary: 'rgba(111, 159, 125, 0.22)', border: '#548262' },
+      '宗门': { primary: '#5e8f76', secondary: 'rgba(94, 143, 118, 0.22)', border: '#46705b' },
+      '宿敌': { primary: '#c26d62', secondary: 'rgba(194, 109, 98, 0.22)', border: '#a15248' },
+      '对立': { primary: '#b86458', secondary: 'rgba(184, 100, 88, 0.22)', border: '#944a40' },
+      '中立': { primary: '#9f968a', secondary: 'rgba(159, 150, 138, 0.20)', border: '#7f766a' },
+      '羁绊': { primary: '#c98879', secondary: 'rgba(201, 136, 121, 0.22)', border: '#a86b5d' },
     };
 
     // Preserve existing node positions if re-rendering
@@ -251,6 +251,18 @@ class CharacterGraphEngine {
     // LAYER 1: Deep Background Ghost Network
     // ==========================================
     ctx.lineWidth = 1;
+    const isDark = document.documentElement.classList.contains('dark') || document.documentElement.classList.contains('theme-midnight');
+    const mutedLineColor = isDark ? 'rgba(245, 242, 236, 0.14)' : 'rgba(82, 71, 59, 0.18)';
+    const activeRayColor = isDark ? '#d6b484' : '#8c6230';
+    const badgeBg = isDark ? 'rgba(28, 24, 20, 0.90)' : 'rgba(252, 248, 242, 0.94)';
+    const badgeBorder = isDark ? 'rgba(214, 180, 132, 0.35)' : 'rgba(124, 88, 48, 0.32)';
+    const badgeText = isDark ? '#f5f2ec' : '#3a2c1d';
+    const labelText = isDark ? '#e6e0d6' : '#2d241b';
+    const ghostLabelText = isDark ? 'rgba(201, 196, 188, 0.65)' : 'rgba(107, 94, 80, 0.72)';
+    const nodeRingColor = isDark ? 'rgba(245, 242, 236, 0.78)' : '#fdfaf5';
+    const coreColor = isDark ? '#c89b62' : '#8c6230';
+    const coreLabelColor = isDark ? '#e6c594' : '#6e4c23';
+
     for (const link of this.links) {
       const isDirect = (link.sourceId === this.activeNodeId || link.targetId === this.activeNodeId);
       if (isDirect) continue; // Drawn in Layer 2
@@ -262,7 +274,7 @@ class CharacterGraphEngine {
       ctx.beginPath();
       ctx.moveTo(n1.x, n1.y);
       ctx.lineTo(n2.x, n2.y);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.strokeStyle = mutedLineColor;
       ctx.stroke();
     }
 
@@ -282,10 +294,10 @@ class CharacterGraphEngine {
       ctx.beginPath();
       ctx.moveTo(n1.x, n1.y);
       ctx.lineTo(n2.x, n2.y);
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = '#3b82f6';
-      ctx.shadowColor = '#60a5fa';
-      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = activeRayColor;
+      ctx.shadowColor = activeRayColor;
+      ctx.shadowBlur = isDark ? 8 : 3;
       ctx.stroke();
       ctx.restore();
 
@@ -297,15 +309,15 @@ class CharacterGraphEngine {
         ctx.font = '10px -apple-system, sans-serif';
         const textWidth = ctx.measureText(link.relationName).width;
         
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 0.8;
+        ctx.fillStyle = badgeBg;
+        ctx.strokeStyle = badgeBorder;
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.roundRect(midX - textWidth / 2 - 5, midY - 7, textWidth + 10, 14, 3);
+        ctx.roundRect(midX - textWidth / 2 - 6, midY - 8, textWidth + 12, 16, 8);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#1e3a8a';
+        ctx.fillStyle = badgeText;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(link.relationName, midX, midY);
@@ -321,7 +333,7 @@ class CharacterGraphEngine {
       if (directNeighborIds.has(node.id)) continue;
 
       ctx.save();
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.3;
       ctx.beginPath();
       ctx.arc(node.x, node.y, node.radius * 0.75, 0, Math.PI * 2);
       ctx.fillStyle = node.colors.primary;
@@ -329,7 +341,7 @@ class CharacterGraphEngine {
 
       if (this.transform.scale > 0.75) {
         ctx.font = '9px sans-serif';
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = ghostLabelText;
         ctx.textAlign = 'center';
         ctx.fillText(node.name, node.x, node.y + node.radius + 9);
       }
@@ -351,13 +363,13 @@ class CharacterGraphEngine {
       ctx.beginPath();
       ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
       ctx.fillStyle = node.colors.primary;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = nodeRingColor;
+      ctx.lineWidth = 1.8;
       ctx.fill();
       ctx.stroke();
 
       // Display name
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#181411';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -365,7 +377,7 @@ class CharacterGraphEngine {
       ctx.fillText(shortName, node.x, node.y);
 
       // Full name under node
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = labelText;
       ctx.font = '10px -apple-system, sans-serif';
       ctx.fillText(node.name, node.x, node.y + node.radius + 12);
 
@@ -379,10 +391,10 @@ class CharacterGraphEngine {
       const cy = activeNode.y;
       const r = activeNode.radius + 4;
 
-      // Sun Spikes (放射芒刺) - 参考图片标志性特征
+      // Sun Spikes
       const spikeCount = 28;
-      ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isDark ? 'rgba(214, 180, 132, 0.42)' : 'rgba(140, 98, 48, 0.35)';
+      ctx.lineWidth = 1.4;
       for (let i = 0; i < spikeCount; i++) {
         const angle = (i / spikeCount) * Math.PI * 2 + this.pulseAngle * 0.2;
         const innerR = r + 6;
@@ -397,29 +409,29 @@ class CharacterGraphEngine {
       const pulseSize = Math.sin(this.pulseAngle) * 4;
       ctx.beginPath();
       ctx.arc(cx, cy, r + 10 + pulseSize, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(251, 146, 60, 0.2)';
+      ctx.fillStyle = isDark ? 'rgba(214, 180, 132, 0.16)' : 'rgba(140, 98, 48, 0.14)';
       ctx.fill();
 
       // Center Node Core
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ea580c';
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 15;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
+      ctx.fillStyle = coreColor;
+      ctx.shadowColor = coreColor;
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = nodeRingColor;
+      ctx.lineWidth = 2.5;
       ctx.fill();
       ctx.stroke();
 
       // Center Name
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isDark ? '#181411' : '#faf6f0';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(activeNode.name.slice(0, 3), cx, cy);
 
       // Label with badge
-      ctx.fillStyle = '#c2410c';
+      ctx.fillStyle = coreLabelColor;
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText(`★ ${activeNode.name}`, cx, cy + r + 16);
 

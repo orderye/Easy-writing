@@ -35,6 +35,10 @@ pub fn AppearanceController(app_ctx: AppContext) -> impl IntoView {
     });
 
     view! {
-        <div class="app-background-layer" aria-hidden="true"></div>
+        <div class="folio-wallpaper-stack" aria-hidden="true">
+            <div class="folio-wallpaper-layer folio-wallpaper-layer--seascape"></div>
+            <div class="folio-wallpaper-layer folio-wallpaper-layer--sunset"></div>
+            <div class="folio-wallpaper-vignette"></div>
+        </div>
     }
 }

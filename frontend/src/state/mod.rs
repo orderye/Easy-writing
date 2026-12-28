@@ -19,6 +19,14 @@ pub struct AppContext {
     pub right_panel_open: RwSignal<bool>,
     pub active_settings_tab: RwSignal<String>,
     pub ai_chat_open: RwSignal<bool>,
+    /// Folio 顶部主视图切换：`write`（写作）| `settings`（设定）| `structure`（目录）
+    pub active_view: RwSignal<String>,
+    /// Folio 右侧检查器标签：`refine`（润色）| `extract`（提炼）| `notes`（笔记）
+    pub inspector_tab: RwSignal<String>,
+    /// 玻璃材质模式：`frosted`（磨砂玻璃）| `clear`（通透玻璃）
+    pub glass_mode: RwSignal<String>,
+    /// 古典油画背景：`seascape` | `sunset`
+    pub wallpaper: RwSignal<String>,
     
     // Editor status
     pub save_status: RwSignal<SaveStatus>,
@@ -138,6 +146,10 @@ impl AppContext {
             right_panel_open: RwSignal::new(true),
             active_settings_tab: RwSignal::new("worldview".to_string()),
             ai_chat_open: RwSignal::new(false),
+            active_view: RwSignal::new("write".to_string()),
+            inspector_tab: RwSignal::new("refine".to_string()),
+            glass_mode: RwSignal::new("frosted".to_string()),
+            wallpaper: RwSignal::new("seascape".to_string()),
             save_status: RwSignal::new(SaveStatus::Saved),
             word_count: RwSignal::new(0),
             is_editor_mounted: RwSignal::new(false),

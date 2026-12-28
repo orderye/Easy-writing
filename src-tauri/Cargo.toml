@@ -1,6 +1,6 @@
 [package]
 name = "easy-writing-core"
-version = "0.3.10"
+version = "26.1228.0-a"
 description = "Easy-writing novel workbench core"
 authors = ["Roy"]
 edition = "2021"

@@ -4,65 +4,65 @@
 
 :root {
   color-scheme: light;
-  --app-bg: #eef2f8;
-  --surface-panel: rgba(255, 255, 255, 0.72);
-  --surface-raised: rgba(255, 255, 255, 0.86);
-  --surface-modal: rgba(255, 255, 255, 0.88);
-  --surface-subtle: rgba(241, 245, 249, 0.68);
+  --app-bg: #ebe5dc;
+  --surface-panel: rgba(250, 246, 240, 0.78);
+  --surface-raised: rgba(253, 250, 245, 0.90);
+  --surface-modal: rgba(250, 246, 240, 0.94);
+  --surface-subtle: rgba(235, 228, 217, 0.65);
   --paper-bg: rgba(255, 255, 255, 0.97);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-inverse: #ffffff;
-  --border-color: rgba(15, 23, 42, 0.10);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --accent-color: #007aff;
-  --accent-hover: #0062d6;
-  --accent-soft: rgba(0, 122, 255, 0.12);
-  --success-color: #15803d;
-  --success-hover: #166534;
-  --success-soft: rgba(21, 128, 61, 0.10);
-  --success-border: rgba(21, 128, 61, 0.28);
-  --warning-color: #b45309;
-  --warning-hover: #92400e;
-  --warning-soft: rgba(180, 83, 9, 0.10);
-  --warning-border: rgba(180, 83, 9, 0.28);
-  --danger-color: #dc2626;
-  --danger-hover: #b91c1c;
-  --danger-soft: rgba(220, 38, 38, 0.10);
-  --danger-border: rgba(220, 38, 38, 0.28);
-  --info-color: #0369a1;
-  --info-hover: #075985;
-  --info-soft: rgba(3, 105, 161, 0.10);
-  --info-border: rgba(3, 105, 161, 0.28);
-  --focus-ring: #007aff;
-  --scrollbar-thumb: rgba(100, 116, 139, 0.35);
-  --scrollbar-hover: rgba(71, 85, 105, 0.6);
+  --text-primary: #1f1a15;
+  --text-secondary: #52473b;
+  --text-muted: #7a6d5f;
+  --text-inverse: #faf6f0;
+  --border-color: rgba(31, 26, 21, 0.11);
+  --border-strong: rgba(31, 26, 21, 0.22);
+  --accent-color: #7c5830;
+  --accent-hover: #5e4122;
+  --accent-soft: rgba(124, 88, 48, 0.12);
+  --success-color: #2f6f46;
+  --success-hover: #245736;
+  --success-soft: rgba(47, 111, 70, 0.10);
+  --success-border: rgba(47, 111, 70, 0.28);
+  --warning-color: #9c6615;
+  --warning-hover: #7d5110;
+  --warning-soft: rgba(156, 102, 21, 0.11);
+  --warning-border: rgba(156, 102, 21, 0.28);
+  --danger-color: #b43e33;
+  --danger-hover: #912f26;
+  --danger-soft: rgba(180, 62, 51, 0.10);
+  --danger-border: rgba(180, 62, 51, 0.28);
+  --info-color: #5c5349;
+  --info-hover: #423b34;
+  --info-soft: rgba(92, 83, 73, 0.10);
+  --info-border: rgba(92, 83, 73, 0.25);
+  --focus-ring: #8c6438;
+  --scrollbar-thumb: rgba(122, 109, 95, 0.30);
+  --scrollbar-hover: rgba(82, 71, 59, 0.50);
   --surface-blur: 22px;
-  --glass-tint: rgba(186, 214, 255, 0.36);
-  --glass-glow: rgba(96, 165, 250, 0.34);
-  --lg-orb-3: rgba(196, 181, 253, 0.26);
-  --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
-  --lg-fill-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.70) 100%);
-  --lg-tint-fill: linear-gradient(180deg, rgba(24, 140, 255, 0.94) 0%, rgba(0, 114, 245, 0.90) 100%);
-  --lg-tint-hover: linear-gradient(180deg, rgba(36, 150, 255, 0.98) 0%, rgba(0, 102, 230, 0.95) 100%);
-  --lg-border: rgba(255, 255, 255, 0.75);
-  --lg-rim-outer: rgba(15, 23, 42, 0.09);
-  --lg-highlight-top: rgba(255, 255, 255, 0.92);
-  --lg-highlight-bottom: rgba(15, 23, 42, 0.06);
-  --lg-specular: rgba(255, 255, 255, 0.65);
-  --lg-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.05);
-  --lg-shadow-float: 0 18px 46px -12px rgba(15, 23, 42, 0.22), 0 4px 14px -4px rgba(15, 23, 42, 0.08);
-  --lg-track-bg: rgba(15, 23, 42, 0.055);
-  --lg-lens-bg: rgba(255, 255, 255, 0.88);
-  --lg-lens-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-tint: rgba(184, 147, 100, 0.18);
+  --glass-glow: rgba(214, 180, 132, 0.22);
+  --lg-orb-3: rgba(160, 134, 104, 0.16);
+  --lg-fill: linear-gradient(180deg, rgba(255, 252, 247, 0.80) 0%, rgba(247, 242, 234, 0.60) 100%);
+  --lg-fill-hover: linear-gradient(180deg, rgba(255, 253, 250, 0.92) 0%, rgba(250, 246, 239, 0.78) 100%);
+  --lg-tint-fill: linear-gradient(180deg, #2b241d 0%, #1d1813 100%);
+  --lg-tint-hover: linear-gradient(180deg, #3a3027 0%, #262019 100%);
+  --lg-border: rgba(255, 250, 242, 0.75);
+  --lg-rim-outer: rgba(31, 26, 21, 0.11);
+  --lg-highlight-top: rgba(255, 253, 248, 0.92);
+  --lg-highlight-bottom: rgba(31, 26, 21, 0.06);
+  --lg-specular: rgba(255, 248, 235, 0.65);
+  --lg-shadow: 0 2px 8px -2px rgba(31, 26, 21, 0.08), 0 1px 2px rgba(31, 26, 21, 0.05);
+  --lg-shadow-float: 0 20px 52px -14px rgba(24, 19, 14, 0.28), 0 6px 18px -6px rgba(24, 19, 14, 0.12);
+  --lg-track-bg: rgba(31, 26, 21, 0.06);
+  --lg-lens-bg: rgba(255, 252, 247, 0.94);
+  --lg-lens-shadow: 0 2px 6px rgba(31, 26, 21, 0.10), 0 1px 2px rgba(31, 26, 21, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --lg-blur: 18px;
   --lg-modal-blur: 32px;
   --editor-font-size: 16px;
   --editor-line-height: 1.85;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8fafc;
-  --bg-tertiary: #f1f5f9;
+  --bg-primary: #faf6f0;
+  --bg-secondary: #f2ece2;
+  --bg-tertiary: #e8e0d3;
 }
 
 .theme-sepia {
@@ -122,59 +122,75 @@
 .dark,
 .theme-midnight {
   color-scheme: dark;
-  --app-bg: #0b1120;
-  --surface-panel: rgba(22, 31, 48, 0.72);
-  --surface-raised: rgba(30, 41, 59, 0.84);
-  --surface-modal: rgba(18, 26, 42, 0.86);
-  --surface-subtle: rgba(51, 65, 85, 0.46);
+  --app-bg: #14110f;
+  --surface-panel: rgba(28, 24, 20, 0.64);
+  --surface-raised: rgba(38, 33, 28, 0.78);
+  --surface-modal: rgba(26, 22, 18, 0.88);
+  --surface-subtle: rgba(255, 248, 240, 0.06);
   --paper-bg: rgba(15, 23, 42, 0.97);
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-color: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --accent-color: #3898ff;
-  --accent-hover: #60b0ff;
-  --accent-soft: rgba(56, 152, 255, 0.18);
-  --success-color: #4ade80;
-  --success-hover: #22c55e;
-  --success-soft: rgba(74, 222, 128, 0.14);
-  --success-border: rgba(74, 222, 128, 0.32);
-  --warning-color: #fbbf24;
-  --warning-hover: #f59e0b;
-  --warning-soft: rgba(251, 191, 36, 0.14);
-  --warning-border: rgba(251, 191, 36, 0.32);
-  --danger-color: #f87171;
-  --danger-hover: #ef4444;
-  --danger-soft: rgba(248, 113, 113, 0.14);
-  --danger-border: rgba(248, 113, 113, 0.32);
-  --info-color: #38bdf8;
-  --info-hover: #0ea5e9;
-  --info-soft: rgba(56, 189, 248, 0.14);
-  --info-border: rgba(56, 189, 248, 0.32);
-  --focus-ring: #60b0ff;
-  --scrollbar-thumb: rgba(148, 163, 184, 0.34);
-  --scrollbar-hover: rgba(148, 163, 184, 0.62);
-  --glass-tint: rgba(56, 189, 248, 0.22);
-  --glass-glow: rgba(59, 130, 246, 0.30);
-  --lg-orb-3: rgba(139, 92, 246, 0.22);
-  --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
-  --lg-fill-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
-  --lg-tint-fill: linear-gradient(180deg, rgba(56, 152, 255, 0.92) 0%, rgba(16, 116, 235, 0.88) 100%);
-  --lg-tint-hover: linear-gradient(180deg, rgba(76, 166, 255, 0.96) 0%, rgba(30, 130, 245, 0.92) 100%);
-  --lg-border: rgba(255, 255, 255, 0.16);
-  --lg-rim-outer: rgba(0, 0, 0, 0.42);
-  --lg-highlight-top: rgba(255, 255, 255, 0.28);
-  --lg-highlight-bottom: rgba(0, 0, 0, 0.32);
-  --lg-specular: rgba(255, 255, 255, 0.22);
+  --text-primary: #f5f2ec;
+  --text-secondary: #c9c4bc;
+  --text-muted: #8f877c;
+  --text-inverse: #181411;
+  --border-color: rgba(255, 245, 235, 0.11);
+  --border-strong: rgba(255, 245, 235, 0.22);
+  --accent-color: #d6b484;
+  --accent-hover: #e5c99f;
+  --accent-soft: rgba(184, 147, 100, 0.18);
+  --success-color: #86c79a;
+  --success-hover: #6cb884;
+  --success-soft: rgba(134, 199, 154, 0.14);
+  --success-border: rgba(134, 199, 154, 0.30);
+  --warning-color: #e0b978;
+  --warning-hover: #eccb94;
+  --warning-soft: rgba(224, 185, 120, 0.15);
+  --warning-border: rgba(224, 185, 120, 0.32);
+  --danger-color: #e88d82;
+  --danger-hover: #f1a69d;
+  --danger-soft: rgba(232, 141, 130, 0.14);
+  --danger-border: rgba(232, 141, 130, 0.32);
+  --info-color: #c8b6a0;
+  --info-hover: #d8c8b5;
+  --info-soft: rgba(200, 182, 160, 0.14);
+  --info-border: rgba(200, 182, 160, 0.28);
+  --focus-ring: #d6b484;
+  --scrollbar-thumb: rgba(255, 245, 235, 0.18);
+  --scrollbar-hover: rgba(255, 245, 235, 0.32);
+  --glass-tint: rgba(184, 147, 100, 0.14);
+  --glass-glow: rgba(214, 180, 132, 0.16);
+  --lg-orb-3: rgba(140, 112, 82, 0.12);
+  --lg-fill: linear-gradient(180deg, rgba(255, 248, 240, 0.10) 0%, rgba(255, 248, 240, 0.04) 100%);
+  --lg-fill-hover: linear-gradient(180deg, rgba(255, 248, 240, 0.16) 0%, rgba(255, 248, 240, 0.08) 100%);
+  --lg-tint-fill: linear-gradient(180deg, #f5f2ec 0%, #e9e4da 100%);
+  --lg-tint-hover: linear-gradient(180deg, #ffffff 0%, #f2efe9 100%);
+  --lg-border: rgba(255, 245, 235, 0.14);
+  --lg-rim-outer: rgba(0, 0, 0, 0.38);
+  --lg-highlight-top: rgba(255, 248, 240, 0.16);
+  --lg-highlight-bottom: rgba(0, 0, 0, 0.28);
+  --lg-specular: rgba(255, 244, 224, 0.14);
   --lg-shadow: 0 3px 10px -2px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.26);
-  --lg-shadow-float: 0 22px 54px -12px rgba(0, 0, 0, 0.62), 0 4px 16px -4px rgba(0, 0, 0, 0.38);
-  --lg-track-bg: rgba(0, 0, 0, 0.28);
-  --lg-lens-bg: rgba(255, 255, 255, 0.14);
-  --lg-lens-shadow: 0 2px 8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  --bg-primary: #0f172a;
-  --bg-secondary: #1e293b;
-  --bg-tertiary: #334155;
+  --lg-shadow-float: 0 28px 68px -16px rgba(0, 0, 0, 0.68), 0 8px 24px -8px rgba(0, 0, 0, 0.42);
+  --lg-track-bg: rgba(0, 0, 0, 0.26);
+  --lg-lens-bg: #f2efea;
+  --lg-lens-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --bg-primary: #1a1613;
+  --bg-secondary: #241f1a;
+  --bg-tertiary: #302922;
+
+  /* Folio classical oil painting + warm espresso glass tokens */
+  --folio-chrome-bg: rgba(34, 29, 24, 0.58);
+  --folio-editor-bg: rgba(20, 17, 14, 0.78);
+  --folio-sidebar-bg: rgba(30, 25, 21, 0.62);
+  --folio-card-bg: rgba(255, 248, 240, 0.055);
+  --folio-card-hover: rgba(255, 248, 240, 0.095);
+  --folio-pill-active-bg: #f2efea;
+  --folio-pill-active-fg: #181411;
+  --folio-amber-bg: rgba(75, 62, 42, 0.78);
+  --folio-amber-border: rgba(214, 180, 132, 0.30);
+  --folio-amber-fg: #e2c08d;
+  --folio-glass-blur: 28px;
+  --folio-glass-sat: 1.32;
+  --folio-window-border: rgba(255, 245, 235, 0.14);
 }
 
 .theme-midnight {
@@ -262,8 +278,8 @@ body::before {
   -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.65);
   box-shadow:
     inset 0 1px 0 var(--lg-highlight-top),
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 6px 20px -6px rgba(15, 23, 42, 0.10);
+    0 1px 2px rgba(24, 19, 14, 0.06),
+    0 6px 20px -6px rgba(24, 19, 14, 0.12);
 }
 
 .surface-modal {
@@ -732,9 +748,9 @@ body.focus-mode aside {
   inset: 0;
   z-index: 20;
   cursor: default;
-  background: rgba(15, 23, 42, 0.2);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
+  background: rgba(16, 13, 10, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .tiptap p.is-editor-empty:first-child::before {
@@ -925,4 +941,470 @@ body.focus-mode aside {
 
 .boot-fallback span {
   color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Folio Reference Design System: Classical Oil Painting + Translucent Glass
+   ========================================================================== */
+:root {
+  --folio-chrome-bg: rgba(250, 247, 242, 0.72);
+  --folio-editor-bg: rgba(253, 251, 247, 0.86);
+  --folio-sidebar-bg: rgba(246, 241, 234, 0.74);
+  --folio-card-bg: rgba(255, 255, 255, 0.56);
+  --folio-card-hover: rgba(255, 255, 255, 0.80);
+  --folio-pill-active-bg: #1e1915;
+  --folio-pill-active-fg: #f5f2ec;
+  --folio-amber-bg: rgba(184, 147, 100, 0.16);
+  --folio-amber-border: rgba(160, 120, 68, 0.32);
+  --folio-amber-fg: #8c6230;
+  --folio-glass-blur: 28px;
+  --folio-glass-sat: 1.28;
+  --folio-window-border: rgba(30, 25, 21, 0.12);
+}
+
+.theme-sepia {
+  --folio-chrome-bg: rgba(244, 236, 222, 0.74);
+  --folio-editor-bg: rgba(251, 246, 236, 0.88);
+  --folio-sidebar-bg: rgba(240, 230, 213, 0.76);
+  --folio-card-bg: rgba(255, 250, 240, 0.56);
+  --folio-card-hover: rgba(255, 250, 240, 0.82);
+  --folio-pill-active-bg: #2d241b;
+  --folio-pill-active-fg: #fbf7ee;
+  --folio-amber-bg: rgba(194, 65, 12, 0.12);
+  --folio-amber-border: rgba(194, 65, 12, 0.28);
+  --folio-amber-fg: #9a3412;
+  --folio-window-border: rgba(87, 75, 61, 0.18);
+}
+
+/* Clear glass vs Frosted glass mode toggle (droplet button in topbar) */
+:root[data-glass-mode="clear"] {
+  --folio-glass-blur: 8px;
+  --folio-glass-sat: 1.12;
+}
+
+:root[data-glass-mode="clear"].dark,
+:root[data-glass-mode="clear"].theme-midnight {
+  --folio-chrome-bg: rgba(30, 25, 20, 0.32);
+  --folio-editor-bg: rgba(18, 15, 12, 0.52);
+  --folio-sidebar-bg: rgba(26, 22, 18, 0.36);
+  --folio-card-bg: rgba(255, 248, 240, 0.065);
+  --folio-card-hover: rgba(255, 248, 240, 0.115);
+}
+
+:root[data-glass-mode="clear"]:not(.dark):not(.theme-midnight) {
+  --folio-chrome-bg: rgba(252, 248, 242, 0.42);
+  --folio-editor-bg: rgba(253, 250, 245, 0.64);
+  --folio-sidebar-bg: rgba(248, 243, 235, 0.46);
+}
+
+/* Full-bleed classical oil painting wallpaper layers with crossfade */
+.folio-wallpaper-stack {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #1a1613;
+}
+
+.folio-wallpaper-layer {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.folio-wallpaper-layer--seascape {
+  background-image: url('/wallpapers/seascape.jpg');
+}
+
+.folio-wallpaper-layer--sunset {
+  background-image: url('/wallpapers/sunset.jpg');
+}
+
+:root[data-wallpaper="seascape"] .folio-wallpaper-layer--seascape,
+:root:not([data-wallpaper]) .folio-wallpaper-layer--seascape {
+  opacity: 1;
+}
+
+:root[data-wallpaper="sunset"] .folio-wallpaper-layer--sunset {
+  opacity: 1;
+}
+
+.folio-wallpaper-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(12, 10, 8, 0.34) 100%);
+}
+
+/* Floating rounded translucent glass window over the oil painting */
+.folio-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 34px 20px 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.folio-window {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 1480px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--folio-window-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.14),
+    0 32px 80px -20px rgba(0, 0, 0, 0.65),
+    0 8px 24px -10px rgba(0, 0, 0, 0.42);
+  transition:
+    background-color 260ms ease,
+    backdrop-filter 260ms ease,
+    border-color 260ms ease;
+}
+
+body.focus-mode .folio-frame {
+  padding: 0;
+}
+
+body.focus-mode .folio-window {
+  max-width: none;
+  border-radius: 0;
+  border: none;
+}
+
+@media (max-width: 900px) {
+  .folio-frame {
+    padding: 32px 8px 8px;
+  }
+  .folio-window {
+    border-radius: 12px;
+  }
+}
+
+/* Glass top bar */
+.folio-topbar {
+  background-color: var(--folio-chrome-bg);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 260ms ease, backdrop-filter 260ms ease;
+}
+
+/* Main editor surface */
+.folio-editor-pane {
+  background-color: var(--folio-editor-bg);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  transition: background-color 260ms ease, backdrop-filter 260ms ease;
+}
+
+/* Right docked inspector sidebar */
+.folio-inspector {
+  background-color: var(--folio-sidebar-bg);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  border-left: 1px solid var(--border-color);
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease, backdrop-filter 260ms ease;
+}
+
+/* Centered Folio secondary views (设定 / 目录) */
+.folio-secondary-stage {
+  background-color: var(--folio-editor-bg);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  transition: background-color 260ms ease, backdrop-filter 260ms ease;
+}
+
+/* Override aside positioning when rendered inside Folio centered views */
+.folio-embedded-panel > aside {
+  position: static !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Hide redundant left/right collapse arrow buttons inside centered Folio views */
+.folio-embedded-panel > aside button[aria-label*="展开"],
+.folio-embedded-panel > aside button[aria-label*="收起"],
+.folio-embedded-panel > aside button[aria-label*="折叠"],
+.folio-embedded-panel > aside button[title*="收起"],
+.folio-embedded-panel > aside button[title*="展开"] {
+  display: none !important;
+}
+
+/* Calm transparent chrome inside Folio embedded panels */
+.folio-embedded-panel .surface-panel {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Harmonize ChatBox inside Folio editor pane */
+.folio-chat-shell {
+  background-color: var(--folio-sidebar-bg);
+  border-top: 1px solid var(--border-color);
+  backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+  -webkit-backdrop-filter: blur(var(--folio-glass-blur)) saturate(var(--folio-glass-sat));
+}
+
+.folio-chat-toggle {
+  background-color: transparent;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.folio-chat-toggle:hover {
+  background-color: var(--folio-card-bg);
+}
+
+/* Prevent harsh browser focus outline box inside command palette search */
+.folio-cmd-input:focus,
+.folio-cmd-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Segmented pill control (Write | Sparks | Queue and Refine | Hooks | Notes) */
+.folio-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: rgba(255, 248, 240, 0.06);
+  border: 1px solid var(--border-color);
+}
+
+:root:not(.dark):not(.theme-midnight) .folio-seg {
+  background: rgba(30, 25, 21, 0.06);
+}
+
+.folio-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.folio-seg-item:hover:not([data-active="true"]) {
+  color: var(--text-primary);
+}
+
+.folio-seg-item[data-active="true"] {
+  background: var(--folio-pill-active-bg);
+  color: var(--folio-pill-active-fg);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+/* Top-center draft selector pill & right utility icon buttons */
+.folio-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--folio-card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.folio-pill-btn:hover {
+  background: var(--folio-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.folio-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--folio-card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.folio-icon-btn:hover {
+  background: var(--folio-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.folio-icon-btn[data-active="true"] {
+  background: var(--folio-amber-bg);
+  border-color: var(--folio-amber-border);
+  color: var(--folio-amber-fg);
+}
+
+/* Warm amber format/status chips (X Thread / Essay / Short Script equivalent) */
+.folio-amber-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.folio-amber-chip:hover:not([data-active="true"]) {
+  color: var(--text-primary);
+  background: var(--folio-card-bg);
+}
+
+.folio-amber-chip[data-active="true"] {
+  background: var(--folio-amber-bg);
+  border-color: var(--folio-amber-border);
+  color: var(--folio-amber-fg);
+  font-weight: 600;
+}
+
+/* Right inspector stacked action cards */
+.folio-action-card {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  text-align: left;
+  background: var(--folio-card-bg);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.folio-action-card:hover {
+  background: var(--folio-card-hover);
+  border-color: var(--border-strong);
+}
+
+.folio-action-card:active {
+  transform: scale(0.99);
+}
+
+.folio-action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: var(--folio-amber-bg);
+  border: 1px solid var(--folio-amber-border);
+  color: var(--folio-amber-fg);
+}
+
+/* Calm quiet tooltip for glass droplet toggle */
+.folio-tooltip {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(16, 13, 11, 0.92);
+  border: 1px solid rgba(255, 245, 235, 0.14);
+  color: #f5f2ec;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  z-index: 40;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.group:hover .folio-tooltip,
+.group:focus-visible .folio-tooltip {
+  opacity: 1;
+}
+
+/* Subtle section uppercase heading inside inspector */
+.folio-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Make the writing canvas look crisp and editorial inside Folio dark glass */
+.folio-editor-surface .tiptap {
+  font-size: var(--editor-font-size, 15px);
+  line-height: var(--editor-line-height, 1.85);
+  color: var(--text-secondary);
+}
+
+.folio-editor-surface .tiptap h1,
+.folio-editor-surface .tiptap h2,
+.folio-editor-surface .tiptap h3 {
+  color: var(--text-primary);
+}
+
+.folio-editor-surface .tiptap strong {
+  color: var(--text-primary);
+}
+
+.folio-editor-surface .tiptap p {
+  margin-top: 0.85em;
+  margin-bottom: 0.85em;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .folio-topbar,
+  .folio-editor-pane,
+  .folio-inspector,
+  .folio-secondary-stage {
+    background-color: var(--bg-primary);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

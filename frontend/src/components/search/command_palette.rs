@@ -1,11 +1,13 @@
 use crate::components::common::modal::ModalShell;
 use crate::components::icons::{
-    IconBookOpen, IconDownload, IconHistory, IconImage,
-    IconMaximize, IconSave, IconSearch, IconSettings, IconSparkles, IconZap,
+    IconBookOpen, IconCheck, IconDownload, IconFileText, IconHistory, IconImage, IconMaximize,
+    IconPlus, IconSave, IconSearch, IconSettings, IconSparkles, IconZap,
 };
+use crate::components::structure_panel::chapter_list::request_switch_chapter;
 use crate::components::structure_panel::save_button::perform_save;
 use crate::state::AppContext;
 use leptos::prelude::*;
+use shared_types::ChapterHeader;
 
 #[derive(Clone, Copy)]
 pub struct CommandItem {
@@ -108,6 +110,18 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let selected_index = RwSignal::new(0usize);
 
+    let filtered_chapters = move || -> Vec<ChapterHeader> {
+        let q = query.get().trim().to_lowercase();
+        let all = app_ctx.chapters_map.get();
+        if q.is_empty() {
+            all
+        } else {
+            all.into_iter()
+                .filter(|c| c.title.to_lowercase().contains(&q))
+                .collect()
+        }
+    };
+
     let filtered_commands = move || -> Vec<CommandItem> {
         let q = query.get().trim().to_lowercase();
         if q.is_empty() {
@@ -147,6 +161,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
             "foreshadow" => {
                 app_ctx.active_settings_tab.set("foreshadow".to_string());
                 app_ctx.left_panel_open.set(true);
+                app_ctx.active_view.set("settings".to_string());
             }
             "revisions" => {
                 if app_ctx.current_chapter.get().is_some() {
@@ -176,14 +191,14 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                 <IconSearch class="w-5 h-5 text-[var(--text-muted)]" />
                                 <input
                                     type="text"
-                                    class="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                                    class="folio-cmd-input flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                                     aria-label="搜索命令"
                                     aria-controls="command-results"
                                     aria-activedescendant=move || {
                                         let list = filtered_commands();
                                         if list.is_empty() { String::new() } else { format!("command-option-{}", selected_index.get().min(list.len() - 1)) }
                                     }
-                                    placeholder="输入指令、功能或设定名称快速直达 (Esc 退出)..."
+                                    placeholder="跳转章节、搜索指令或新建草稿..."
                                     autofocus=true
                                     prop:value=move || query.get()
                                     on:input=move |e| {
@@ -220,11 +235,67 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                 </kbd>
                             </div>
 
-                            // 命令列表
+                            // 章节列表 + 命令列表（Folio ⌘K Draft Switcher 样式）
                             <div id="command-results"
                                 role="listbox"
-                                aria-label="可用命令"
-                                class="min-h-0 max-h-[min(24rem,calc(100dvh-16rem))] overflow-y-auto p-2 space-y-1">
+                                aria-label="可用章节与命令"
+                                class="min-h-0 max-h-[min(28rem,calc(100dvh-14rem))] overflow-y-auto p-2 space-y-2">
+                                {move || {
+                                    let chs = filtered_chapters();
+                                    let current_id = app_ctx.current_chapter.get().map(|c| c.id);
+                                    if chs.is_empty() {
+                                        view! { <div></div> }.into_any()
+                                    } else {
+                                        view! {
+                                            <div class="space-y-0.5">
+                                                <div class="px-2.5 pt-1 pb-1 folio-section-label">"章节切换"</div>
+                                                {chs.into_iter().map(|ch| {
+                                                    let ch_clone = ch.clone();
+                                                    let is_current = current_id.as_deref() == Some(ch.id.as_str());
+                                                    let status_label = match ch.status.as_str() {
+                                                        "finalized" => "定稿",
+                                                        "editing" => "修改中",
+                                                        _ => "草稿",
+                                                    };
+                                                    let subtitle = format!("{} · {} 字", status_label, ch.word_count);
+                                                    view! {
+                                                        <button
+                                                            type="button"
+                                                            class=if is_current {
+                                                                "w-full px-3 py-2 text-left rounded-xl bg-[var(--folio-card-hover)] border border-[var(--border-color)] flex items-center justify-between gap-3 cursor-pointer"
+                                                            } else {
+                                                                "w-full px-3 py-2 text-left rounded-xl hover:bg-[var(--folio-card-bg)] border border-transparent flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                                                            }
+                                                            on:click=move |_| {
+                                                                app_ctx.is_command_palette_open.set(false);
+                                                                app_ctx.active_view.set("write".to_string());
+                                                                request_switch_chapter(app_ctx, ch_clone.clone());
+                                                            }
+                                                        >
+                                                            <div class="flex items-center gap-3 min-w-0">
+                                                                <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-[var(--folio-card-bg)] border border-[var(--border-color)] text-[var(--text-secondary)]">
+                                                                    <IconFileText class="w-3.5 h-3.5" />
+                                                                </div>
+                                                                <div class="min-w-0">
+                                                                    <div class="text-xs font-medium text-[var(--text-primary)] truncate">{ch.title.clone()}</div>
+                                                                    <div class="text-[10px] text-[var(--text-muted)]">{subtitle}</div>
+                                                                </div>
+                                                            </div>
+                                                            {if is_current {
+                                                                view! { <IconCheck class="w-3.5 h-3.5 text-[var(--folio-amber-fg)] shrink-0" /> }.into_any()
+                                                            } else {
+                                                                view! { <span></span> }.into_any()
+                                                            }}
+                                                        </button>
+                                                    }
+                                                }).collect::<Vec<_>>()}
+                                            </div>
+                                        }.into_any()
+                                    }
+                                }}
+
+                                <div class="space-y-0.5 pt-1 border-t border-[var(--border-color)]">
+                                    <div class="px-2.5 pt-1.5 pb-1 folio-section-label">"快捷指令"</div>
                                 {move || {
                                     let list = filtered_commands();
                                     let active_idx = selected_index.get();
@@ -245,7 +316,7 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                                 "export" => view! { <IconDownload class="w-4 h-4 text-[var(--warning-color)]" /> }.into_any(),
                                                 "gallery" => view! { <IconImage class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
                                                 "foreshadow" => view! { <IconBookOpen class="w-4 h-4 text-[var(--danger-color)]" /> }.into_any(),
-                                                "revisions" => view! { <IconHistory class="w-4 h-4 text-cyan-500" /> }.into_any(),
+                                                "revisions" => view! { <IconHistory class="w-4 h-4 text-[var(--folio-amber-fg)]" /> }.into_any(),
                                                 "extract" => view! { <IconSparkles class="w-4 h-4 text-[var(--accent-color)]" /> }.into_any(),
                                                 "config" => view! { <IconSettings class="w-4 h-4 text-[var(--text-muted)]" /> }.into_any(),
                                                 _ => view! { <IconZap class="w-4 h-4 text-[var(--warning-color)]" /> }.into_any(),
@@ -254,9 +325,9 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                             view! {
                                                 <button
                                                     class=if is_selected {
-                                                        "w-full px-3 py-2 text-left rounded-xl bg-[var(--accent-soft)] ring-1 ring-[var(--accent-color)]/25 transition-all flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-xl bg-[var(--folio-card-hover)] border border-[var(--border-strong)] transition-all flex items-center justify-between group cursor-pointer"
                                                     } else {
-                                                        "w-full px-3 py-2 text-left rounded-xl hover:bg-[var(--surface-subtle)] transition-all flex items-center justify-between group cursor-pointer"
+                                                        "w-full px-3 py-2 text-left rounded-xl hover:bg-[var(--folio-card-bg)] border border-transparent transition-all flex items-center justify-between group cursor-pointer"
                                                     }
                                                     id=format!("command-option-{}", idx)
                                                     role="option"
@@ -287,12 +358,26 @@ pub fn CommandPalette(app_ctx: AppContext) -> impl IntoView {
                                         }).collect::<Vec<_>>().into_any()
                                     }
                                 }}
+                                </div>
                             </div>
 
-                            // 底部状态条
-                            <div class="shrink-0 px-4 py-2 surface-subtle border-t border-[var(--border-color)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                                <span>"↑↓ 移动 · 按 ↵ 确认选择"</span>
-                                <span>"⌘K 随时唤起"</span>
+                            // 底部操作条（新建章节）
+                            <div class="shrink-0 px-3 py-2 surface-subtle border-t border-[var(--border-color)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                                <button
+                                    type="button"
+                                    class="flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                                    on:click=move |_| {
+                                        app_ctx.is_command_palette_open.set(false);
+                                        if let Some(vol) = app_ctx.current_volume.get() {
+                                            crate::components::structure_panel::chapter_list::create_chapter_in_volume(app_ctx, vol.id);
+                                            app_ctx.active_view.set("write".to_string());
+                                        }
+                                    }
+                                >
+                                    <IconPlus class="w-3.5 h-3.5" />
+                                    <span>"新建空白章节"</span>
+                                </button>
+                                <span>"↑↓ 移动 · ↵ 确认 · ⌘K 唤起"</span>
                             </div>
                         </div>
                     </ModalShell>

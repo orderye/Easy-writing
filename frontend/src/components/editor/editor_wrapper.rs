@@ -146,15 +146,35 @@ pub fn EditorWrapper(app_ctx: AppContext) -> impl IntoView {
         tiptap::set_ghost_completion_enabled(enabled);
     });
 
+    let chapter_title = move || {
+        app_ctx
+            .current_chapter
+            .get()
+            .map(|c| c.title)
+            .unwrap_or_default()
+    };
+
     view! {
         <div
-            class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 md:px-8 py-5 md:py-8 bg-transparent cursor-text flex justify-center"
+            class="folio-editor-surface flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 md:px-14 py-7 md:py-10 bg-transparent cursor-text flex justify-center"
             role="region"
             aria-label="章节正文"
             aria-busy=move || !app_ctx.is_editor_mounted.get()
         >
-            <div class="w-full max-w-[880px] min-h-full paper-surface rounded-2xl border border-[var(--border-color)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_22px_54px_-24px_rgba(15,23,42,0.20)] px-5 sm:px-9 md:px-12 py-6 md:py-9">
-                <div id="tiptap-editor-root" class="w-full max-w-[800px] mx-auto min-h-full pb-32" aria-label="编辑区"></div>
+            <div class="w-full max-w-[740px] min-h-full">
+                {move || {
+                    let title = chapter_title();
+                    if !title.is_empty() {
+                        view! {
+                            <h1 class="text-2xl md:text-[28px] font-bold tracking-tight leading-snug text-[var(--text-primary)] mb-6 select-text">
+                                {title}
+                            </h1>
+                        }.into_any()
+                    } else {
+                        view! { <div></div> }.into_any()
+                    }
+                }}
+                <div id="tiptap-editor-root" class="w-full min-h-full pb-32" aria-label="编辑区"></div>
                 {move || {
                     if !app_ctx.is_editor_mounted.get() {
                         view! {

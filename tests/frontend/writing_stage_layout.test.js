@@ -20,14 +20,14 @@ const all = Object.values(sources).join('\n');
 test('中央写作路径不写死白色或 slate 表面，并使用主题令牌', () => {
   assert.doesNotMatch(all, /bg-white|bg-slate-|dark:bg-slate-/);
   assert.doesNotMatch(all, /border-slate-|text-slate-/);
-  for (const surface of ['surface-panel', 'surface-raised', 'paper-surface']) {
+  for (const surface of ['folio-editor-pane', 'folio-editor-surface', 'surface-panel']) {
     assert.ok(all.includes(surface), `缺少 ${surface}`);
   }
   for (const token of ['--text-primary', '--text-secondary', '--text-muted', '--border-color', '--accent-color']) {
     assert.ok(all.includes(`var(${token})`), `缺少 ${token}`);
   }
-  assert.match(sources[files[1]], /paper-surface/);
-  assert.match(sources[files[0]], /bg-\[var\(--app-bg\)\]/);
+  assert.match(sources[files[1]], /folio-editor-surface/);
+  assert.match(sources[files[0]], /folio-editor-pane/);
 });
 
 test('章节导航保持 44px、简化面包屑并分组章节与操作', () => {
@@ -55,21 +55,20 @@ test('工具栏 40px、分组留白、可滚动且不挤压正文', () => {
   assert.match(toolbar, /aria-label="插入图片"/);
 });
 
-test('正文纸面限宽约 800px，并提供加载语义', () => {
+test('正文纸面限宽约 740px，并提供加载语义', () => {
   const editor = sources[files[1]];
-  assert.match(editor, /max-w-\[800px\]/);
+  assert.match(editor, /max-w-\[740px\]/);
   assert.match(editor, /aria-busy/);
   assert.match(editor, /正在准备编辑器/);
   assert.doesNotMatch(editor, /mount_editor\([\s\S]*mount_editor\(/);
 });
 
-test('状态栏 30px、异常截断且模式按钮暴露状态', () => {
+test('状态栏 30px、异常截断且词库补全按钮暴露状态', () => {
   const status = sources[files[4]];
   assert.match(status, /h-\[30px\]/);
   assert.match(status, /overflow-hidden/);
   assert.match(status, /save_alert[\s\S]*truncate/);
   assert.match(status, /aria-pressed=move \|\| app_ctx\.is_ghost_completion_enabled\.get\(\)/);
-  assert.match(status, /aria-pressed=move \|\| app_ctx\.is_focus_mode\.get\(\)/);
   assert.match(status, /title=title/);
 });
 

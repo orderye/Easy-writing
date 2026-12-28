@@ -11,7 +11,7 @@ const theme = read('frontend/src/theme.rs');
 const pref = read('frontend/src/components/config/pref_tab.rs');
 const retention = read('frontend/src/components/config/retention_panel.rs');
 const palette = read('frontend/src/components/search/command_palette.rs');
-const quick = read('frontend/src/components/settings_panel/mod.rs');
+const quick = read('frontend/src/components/layout/folio_topbar.rs');
 const revision = read('frontend/src/components/editor/revision_modal.rs');
 
 test('主题只有一个写入口，且 sepia 可从偏好页与快速切换到达', () => {

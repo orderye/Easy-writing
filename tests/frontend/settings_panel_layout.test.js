@@ -18,7 +18,6 @@ test('设定面板使用语义表面且不写死浅深色背景', () => {
   assert.doesNotMatch(source, /bg-(?:white|slate-)/);
   assert.match(source, /max-w-full min-w-0/);
   assert.match(source, /min-w-0 w-full/);
-  assert.match(source, /grid-cols-3 gap-1/);
 });
 
 test('六个设定 Tab 保留表驱动与 active_settings_tab 切换', () => {
@@ -46,16 +45,14 @@ test('设定面板暴露标签、选中状态和当前内容关联', () => {
   }
 });
 
-test('底部工具保持可见并沿用原有状态与导出重置逻辑', () => {
+test('底部工具保持可见且去重后保留作品与档案入口', () => {
   for (const handler of [
-    'is_config_open.set(true)', 'is_setting_changes_modal_open.set(true)',
+    'is_setting_changes_modal_open.set(true)',
     'is_novel_manager_open.set(true)', 'is_trash_modal_open.set(true)',
-    'is_import_modal_open.set(true)', 'is_export_modal_open.set(true)',
-    'export_progress.set(None)', 'export_summary.set(None)', 'export_error.set(None)',
+    'is_import_modal_open.set(true)',
   ]) {
     assert.ok(source.includes(handler), `缺少原操作 ${handler}`);
   }
-  assert.match(source, /crate::theme::cycle_theme\(app_ctx\)/);
   assert.match(source, /settings_search_query\.set\(event_target_value\(&ev\)\)/);
   assert.match(source, /settings_search_query\.set\(String::new\(\)\)/);
 });

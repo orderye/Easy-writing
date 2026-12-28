@@ -1,6 +1,4 @@
-use crate::components::icons::{
-    IconAlertTriangle, IconCheck, IconHistory, IconMaximize, IconRefresh, IconZap,
-};
+use crate::components::icons::{IconAlertTriangle, IconCheck, IconRefresh, IconZap};
 use crate::save_state::SaveStatus;
 use crate::state::AppContext;
 use leptos::prelude::*;
@@ -50,7 +48,7 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
 
     view! {
         <div
-            class="h-[30px] border-t border-[var(--border-color)] surface-panel px-2 md:px-4 flex items-center gap-2 md:gap-4 text-[11px] text-[var(--text-muted)] select-none z-10 shrink-0 overflow-hidden"
+            class="h-[30px] border-t border-[var(--border-color)]/60 bg-transparent px-4 sm:px-8 md:px-12 flex items-center gap-2 md:gap-4 text-[11px] text-[var(--text-muted)] select-none z-10 shrink-0 overflow-hidden"
             role="status"
             aria-label="写作状态"
         >
@@ -138,6 +136,7 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                             on:click=move |_| {
                                 app_ctx.active_settings_tab.set("foreshadow".to_string());
                                 app_ctx.left_panel_open.set(true);
+                                app_ctx.active_view.set("settings".to_string());
                             }
                         >
                             {label}
@@ -173,66 +172,7 @@ pub fn StatusBar(app_ctx: AppContext) -> impl IntoView {
                     </span>
                 </button>
 
-                <button
-                    type="button"
-                    class="hidden md:flex hover:text-[var(--accent-color)] cursor-pointer items-center gap-1 transition-colors text-[var(--text-secondary)] whitespace-nowrap"
-                    aria-label="版本历史"
-                    title="查看章节版本历史与时间轴回滚"
-                    on:click=move |_| {
-                        if app_ctx.current_chapter.get().is_some() {
-                            app_ctx.is_revisions_modal_open.set(true);
-                        }
-                    }
-                >
-                    <IconHistory class="w-3.5 h-3.5" />
-                    <span>"版本历史"</span>
-                </button>
-
-                <button
-                    type="button"
-                    class=move || {
-                        if app_ctx.is_focus_mode.get() || app_ctx.is_typewriter_mode.get() {
-                            "lg-badge px-2 py-0.5 hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--accent-color)] font-medium whitespace-nowrap"
-                        } else {
-                            "px-1.5 py-0.5 rounded-full hover:bg-[var(--surface-subtle)] hover:text-[var(--accent-color)] cursor-pointer flex items-center gap-1 transition-colors text-[var(--text-muted)] whitespace-nowrap"
-                        }
-                    }
-                    aria-pressed=move || app_ctx.is_focus_mode.get()
-                    aria-label="切换专注模式"
-                    title=move || {
-                        if app_ctx.is_focus_mode.get() && app_ctx.is_typewriter_mode.get() {
-                            "专注模式 + 打字机模式已开启（⌘/Ctrl+Shift+F 两栏，⌘/Ctrl+Shift+T 打字机）"
-                        } else if app_ctx.is_focus_mode.get() {
-                            "专注模式已开启，隐藏左右两栏（⌘/Ctrl+Shift+F 退出；⌘/Ctrl+Shift+T 打字机模式）"
-                        } else if app_ctx.is_typewriter_mode.get() {
-                            "打字机模式已开启，光标行居中（⌘/Ctrl+Shift+T 退出）"
-                        } else {
-                            "专注模式：隐藏左右两栏（⌘/Ctrl+Shift+F）；打字机模式：光标行居中（⌘/Ctrl+Shift+T）"
-                        }
-                    }
-                    on:click=move |_| {
-                        app_ctx.is_focus_mode.update(|v| *v = !*v);
-                    }
-                >
-                    <IconMaximize class="w-3.5 h-3.5" />
-                    <span class="hidden lg:inline">
-                        {move || {
-                            if app_ctx.is_focus_mode.get() {
-                                if app_ctx.is_typewriter_mode.get() {
-                                    "专注 + 打字机"
-                                } else {
-                                    "专注模式: 开"
-                                }
-                            } else if app_ctx.is_typewriter_mode.get() {
-                                "打字机模式: 开"
-                            } else {
-                                "专注模式: 关"
-                            }
-                        }}
-                    </span>
-                </button>
-
-                <span class="hidden xl:inline text-[var(--text-muted)] whitespace-nowrap">"⌘S 保存"</span>
+                <span class="hidden xl:inline text-[var(--text-muted)] whitespace-nowrap">"⌘S 保存 · ⌘K 跳转"</span>
             </div>
         </div>
     }

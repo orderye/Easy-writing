@@ -116,6 +116,11 @@ for (const f of fields) {
 }
 
 // ---- 2. CHANGELOG 必须有对应条目 ----
+// 将 SemVer 映射版本 yy.xxxx.0-q 还原为展示版本 yy.xxxx.q
+const shortVer = canonical?.match(/^(\d{2}\.\d{4})\.0-([a-z])$/)
+  ? canonical.replace(/^(\d{2}\.\d{4})\.0-([a-z])$/, '$1.$2')
+  : null;
+
 if (canonical) {
   let changelog = '';
   try {
@@ -123,7 +128,9 @@ if (canonical) {
   } catch {
     warnings.push('CHANGELOG.md 不存在');
   }
-  const hasEntry = changelog.includes(`[${canonical}]`);
+  const hasEntry =
+    changelog.includes(`[${canonical}]`) ||
+    (shortVer && changelog.includes(`[${shortVer}]`));
   if (!hasEntry) {
     const msg = `CHANGELOG.md 缺少 [${canonical}] 条目`;
     if (strict) errors.push(msg);
@@ -136,13 +143,16 @@ if (canonical) {
 // ---- 3. 发布 tag 必须与配置版本一致 ----
 if (expectedTag !== null) {
   const cleanTag = expectedTag.replace(/^v/i, '');
-  if (cleanTag !== canonical) {
+  const mappedTag = cleanTag.match(/^(\d{2}\.\d{4})\.([a-z])$/)
+    ? cleanTag.replace(/^(\d{2}\.\d{4})\.([a-z])$/, '$1.0-$2')
+    : cleanTag;
+  if (cleanTag !== canonical && mappedTag !== canonical) {
     errors.push(
       `发布 tag 版本不匹配：tag = ${expectedTag}（即 ${cleanTag}），但构建配置版本 = ${canonical}。` +
         `请同步 tauri.conf.json / Cargo.toml / package.json 后重新打 tag。`
     );
   } else {
-    console.log(`  发布 tag                      ✅ ${expectedTag} 与构建版本一致`);
+    console.log(`  发布 tag                      ✅ ${expectedTag} 与构建版本 ${canonical} 一致`);
   }
 }
 

@@ -51,7 +51,7 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
 
     const FOCUS: &str =
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]";
-    const TOOL_BUTTON: &str = "lg-btn flex min-w-0 h-7 px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
+    const TOOL_BUTTON: &str = "folio-pill-btn h-7 px-3 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
 
     view! {
         <aside
@@ -179,19 +179,17 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                 }}
             </div>
 
-            // Footer Settings, Management Tools & Quick Theme Toggle
-            <div class="flex shrink-0 flex-col gap-1 border-t border-[var(--border-color)] bg-[var(--surface-panel)] px-2 py-1.5 text-xs select-none">
-                // Row 1: Action Tools
-                <div class="grid grid-cols-3 gap-1" aria-label="作品工具">
+            // Footer: Archive & Novel tools (Settings, Export, Theme live exclusively in FolioTopBar)
+            <div class="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-color)] bg-transparent px-3 py-2 text-xs select-none">
+                <div class="flex items-center gap-1.5 flex-wrap" aria-label="作品与档案工具">
                     <button
                         type="button"
-                        aria-label="打开系统设置"
+                        aria-label="打开作品管理"
                         class=format!("{TOOL_BUTTON} {FOCUS}")
-                        title="打开系统设置 (模型接口、WebDAV 等)"
-                        on:click=move |_| app_ctx.is_config_open.set(true)
+                        title="新建 / 切换 / 删除作品"
+                        on:click=move |_| app_ctx.is_novel_manager_open.set(true)
                     >
-                        <span aria-hidden="true">"⚙️"</span>
-                        <span class="truncate">"设置"</span>
+                        <span class="truncate">"作品管理"</span>
                     </button>
                     <button
                         type="button"
@@ -200,18 +198,7 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                         title="查看世界观/角色/剧情历史设定改动留档与一键撤销"
                         on:click=move |_| app_ctx.is_setting_changes_modal_open.set(true)
                     >
-                        <span aria-hidden="true">"📜"</span>
-                        <span class="truncate">"留档"</span>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="打开作品管理"
-                        class=format!("{TOOL_BUTTON} {FOCUS}")
-                        title="新建 / 切换 / 删除作品"
-                        on:click=move |_| app_ctx.is_novel_manager_open.set(true)
-                    >
-                        <span aria-hidden="true">"📚"</span>
-                        <span class="truncate">"作品"</span>
+                        <span class="truncate">"改动留档"</span>
                     </button>
                     <button
                         type="button"
@@ -220,7 +207,6 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                         title="打开卷章与设定废弃回收站"
                         on:click=move |_| app_ctx.is_trash_modal_open.set(true)
                     >
-                        <span aria-hidden="true">"🗑️"</span>
                         <span class="truncate">"回收站"</span>
                     </button>
                     <button
@@ -230,64 +216,35 @@ pub fn SettingsPanel(app_ctx: AppContext) -> impl IntoView {
                         title="批量导入外部 txt/md 文稿并智能拆卷拆章"
                         on:click=move |_| app_ctx.is_import_modal_open.set(true)
                     >
-                        <span aria-hidden="true">"📥"</span>
-                        <span class="truncate">"导入"</span>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="导出作品"
-                        class=format!("{TOOL_BUTTON} {FOCUS}")
-                        title="把作品导出为 txt / docx / epub，用于投稿或发布"
-                        on:click=move |_| {
-                            // 每次打开都清掉上一次的进度与结果，
-                            // 否则新一次导出会先闪出旧进度条。
-                            app_ctx.export_progress.set(None);
-                            app_ctx.export_summary.set(None);
-                            app_ctx.export_error.set(None);
-                            app_ctx.is_export_modal_open.set(true);
-                        }
-                    >
-                        <span aria-hidden="true">"📤"</span>
-                        <span class="truncate">"导出"</span>
+                        <span class="truncate">"导入文稿"</span>
                     </button>
                 </div>
 
-                // Row 2: Quick Theme Toggle & App Version
-                <div class="flex min-w-0 items-center justify-between gap-2 px-0.5 text-[11px] text-[var(--text-muted)]">
-                    <button
-                        type="button"
-                        class=format!("flex min-w-0 items-center gap-1 truncate rounded px-1 py-0.5 transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer {FOCUS}")
-                        title="快速切换浅色 / 深色 / 跟随系统模式"
-                        on:click=move |_| crate::theme::cycle_theme(app_ctx)
-                    >
-                        {move || crate::theme::theme_label(&app_ctx.theme.get())}
-                    </button>
-                    <button
-                        type="button"
-                        aria-label=move || if app_ctx.has_update_badge.get() { "查看版本更新与关于信息，有新版本" } else { "查看版本与关于信息" }
-                        aria-current=move || app_ctx.has_update_badge.get().then_some("true")
-                        class=format!("flex shrink-0 items-center gap-1 rounded font-mono text-[10px] tracking-tight transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--accent-color)] cursor-pointer {FOCUS}")
-                        title="点击查看版本更新与关于信息"
-                        on:click=move |_| {
-                            if app_ctx.available_update.get().is_some() {
-                                app_ctx.is_update_modal_open.set(true);
-                            } else {
-                                app_ctx.is_config_open.set(true);
-                            }
-                        }
-                    >
-                        <span>{concat!("v", env!("CARGO_PKG_VERSION"))}</span>
-                        {move || if app_ctx.has_update_badge.get() {
-                            view! {
-                                <span class="rounded bg-[var(--accent-color)] px-1 py-0.5 text-[8px] font-bold text-white animate-pulse">
-                                    "↑ 新版"
-                                </span>
-                            }.into_any()
+                <button
+                    type="button"
+                    aria-label=move || if app_ctx.has_update_badge.get() { "查看版本更新与关于信息，有新版本" } else { "查看版本与关于信息" }
+                    aria-current=move || app_ctx.has_update_badge.get().then_some("true")
+                    class=format!("flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] tracking-tight text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--accent-color)] cursor-pointer {FOCUS}")
+                    title="点击查看版本更新与关于信息"
+                    on:click=move |_| {
+                        if app_ctx.available_update.get().is_some() {
+                            app_ctx.is_update_modal_open.set(true);
                         } else {
-                            view! { <span></span> }.into_any()
-                        }}
-                    </button>
-                </div>
+                            app_ctx.is_config_open.set(true);
+                        }
+                    }
+                >
+                    <span>{concat!("v", env!("CARGO_PKG_VERSION"))}</span>
+                    {move || if app_ctx.has_update_badge.get() {
+                        view! {
+                            <span class="rounded bg-[var(--accent-color)] px-1 py-0.5 text-[8px] font-bold text-[var(--text-inverse)] animate-pulse">
+                                "新版"
+                            </span>
+                        }.into_any()
+                    } else {
+                        view! { <span></span> }.into_any()
+                    }}
+                </button>
             </div>
         </aside>
     }

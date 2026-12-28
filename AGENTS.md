@@ -12,6 +12,15 @@
 - 多语句写入（排序、级联删除/恢复）必须包 `setting_tx::with_savepoint`。
 - 新增数据库表必须同时更新迁移、`BASELINE_VERSION`、`migration_ladder`，并在 `manifest.rs` 的 `COUNTED_TABLES` / `EXCLUDED_FROM_COUNTS` 二选一。
 
+## 版本号规范
+
+- 对外版本与发布 tag 统一采用 `yy.xxxx.q`（例如 `26.1228.a`）：
+  - `yy`：两位公历年份（2026 年为 `26`）。
+  - `xxxx`：四位月日（12 月 28 日为 `1228`）。
+  - `q`：当日构建序号字母（第 1 版 `a`，第 2 版 `b`，依次递增 `a`–`z`）。
+- 由于 Cargo / npm / Tauri 严格校验 SemVer 2.0.0（第三段须为数字），`package.json`、`src-tauri/Cargo.toml`、`frontend/Cargo.toml`、`shared-types/Cargo.toml`、`src-tauri/tauri.conf.json` 及 `Cargo.lock` 统一映射为 `yy.xxxx.0-q`（例如 `26.1228.0-a`），对外 tag 与发布说明使用 `v26.1228.a`。
+- 发版前运行 `node scripts/check-version.mjs --tag v<yy.xxxx.q>` 校验一致性。
+
 ## 安全
 
 - 不接触用户真实数据库 / 真实 WebDAV 目录；测试一律用系统临时目录。

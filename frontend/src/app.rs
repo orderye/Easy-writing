@@ -22,8 +22,17 @@ pub fn App() -> impl IntoView {
                 .await
                 .ok()
                 .flatten()
-                .unwrap_or_else(|| crate::theme::THEME_SYSTEM.to_string());
+                .unwrap_or_else(|| crate::theme::THEME_DARK.to_string());
             crate::theme::apply_theme(app_ctx, &theme_val);
+
+            // Restore Folio glass mode & classical oil painting wallpaper
+            let glass = crate::bridge::theme::read_glass_mode();
+            app_ctx.glass_mode.set(glass.clone());
+            crate::bridge::theme::apply_glass_mode(&glass);
+
+            let wp = crate::bridge::theme::read_wallpaper();
+            app_ctx.wallpaper.set(wp.clone());
+            crate::bridge::theme::apply_wallpaper(&wp);
 
             let mut fs_val: u32 = 16;
             if let Ok(Some(fs)) = invoke_cmd("get_app_setting")

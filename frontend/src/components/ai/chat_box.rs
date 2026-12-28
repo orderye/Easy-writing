@@ -263,11 +263,11 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
     };
 
     view! {
-        <section class="border-t border-[var(--border-color)] surface-raised shadow-lg flex flex-col z-20 shrink-0 text-[var(--text-primary)]" aria-label="AI 辅助写作助手">
+        <section class="folio-chat-shell flex flex-col z-20 shrink-0 text-[var(--text-primary)]" aria-label="AI 辅助写作助手">
             // Toggle bar
             <button
                 type="button"
-                class="w-full h-8 surface-subtle hover:bg-[var(--surface-raised)] px-4 flex items-center justify-between cursor-pointer border-b border-[var(--border-color)] select-none text-xs text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                class="folio-chat-toggle w-full h-9 px-5 sm:px-8 md:px-12 flex items-center justify-between cursor-pointer select-none text-xs text-[var(--text-secondary)] transition-colors focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
                 aria-expanded=move || is_open.get()
                 aria-controls="ai-chat-content"
                 on:click=move |_| is_open.update(|v| *v = !*v)
@@ -295,7 +295,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
             {move || {
                 if is_open.get() {
                     view! {
-                        <div id="ai-chat-content" class="h-64 flex flex-col surface-subtle">
+                        <div id="ai-chat-content" class="h-60 flex flex-col bg-transparent">
                             // 本次上下文透明面板（T06）
                             <ContextPanel app_ctx=app_ctx excluded=excluded_entries refresh_tick=manifest_refresh />
                             <div class="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-label="对话消息" aria-live="polite" aria-relevant="additions text">
@@ -310,9 +310,9 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                                 <div class=format!(
                                                     "max-w-xl text-xs rounded-2xl p-3.5 {}",
                                                     if is_user {
-                                                        "lg-btn-tinted !rounded-2xl !rounded-br-md !overflow-visible !cursor-text !select-text block"
+                                                        "bg-[var(--folio-pill-active-bg)] text-[var(--folio-pill-active-fg)] rounded-br-md select-text"
                                                     } else {
-                                                        "lg-card !rounded-2xl !rounded-bl-md text-[var(--text-primary)] select-text"
+                                                        "bg-[var(--folio-card-bg)] border border-[var(--border-color)] rounded-bl-md text-[var(--text-primary)] select-text"
                                                     }
                                                 )>
                                                     <div class="whitespace-pre-wrap" role="status" aria-busy=move || generating_reply_seq.get() == Some(msg.seq)>{msg.content.clone()}</div>
@@ -323,7 +323,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                                             <div class="mt-2 pt-2 border-t border-[var(--border-color)] flex items-center gap-2">
                                                                 <button
                                                                     type="button"
-                                                                    class="text-[10px] bg-[var(--accent-soft)] text-[var(--accent-color)] hover:bg-[var(--accent-soft)] px-2 py-0.5 rounded font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                                                                    class="text-[10px] bg-[var(--folio-amber-bg)] border border-[var(--folio-amber-border)] text-[var(--folio-amber-fg)] hover:opacity-90 px-2.5 py-0.5 rounded-full font-medium transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                     aria-label="校验冲突并插入正文"
                                                                     disabled=move || generating_reply_seq.get() == Some(insert_seq) || failed_reply_seq.get() == Some(insert_seq)
                                                                     on:click=move |_| on_insert_to_editor(c_ins.clone())
@@ -343,10 +343,10 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                             </div>
 
                             // Chat input box
-                            <div class="p-3 surface-raised border-t border-[var(--border-color)] flex flex-wrap items-center gap-2">
+                            <div class="px-5 sm:px-8 md:px-12 py-2.5 border-t border-[var(--border-color)] flex flex-wrap items-center gap-2 bg-[var(--folio-chrome-bg)]">
                                 <input
                                     type="text"
-                                    class="lg-input flex-1 min-w-[140px] h-9 text-xs px-3.5 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)]"
+                                    class="flex-1 min-w-[140px] h-9 rounded-full border border-[var(--border-color)] bg-[var(--folio-card-bg)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] px-4 focus:outline-none focus:border-[var(--accent-color)]"
                                     aria-label="向写作助手输入指令"
                                     placeholder="输入向写作助手的写作指令或前文续写要求……"
                                     prop:value=move || input_text.get()
@@ -358,7 +358,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                     }
                                 />
                                 <button
-                                    class="lg-btn h-9 px-3.5 text-[var(--text-secondary)] text-xs font-medium shrink-0 focus-visible:outline-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    class="folio-pill-btn h-9 px-3.5 text-xs font-medium shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                                     title="清空当前章节的对话记录（已存档内容一并删除）"
                                     aria-label="清空当前章节的对话记录"
                                     disabled=move || !history_loaded.get()
@@ -367,7 +367,7 @@ pub fn ChatBox(app_ctx: AppContext) -> impl IntoView {
                                     "清空记录"
                                 </button>
                                 <button
-                                    class="lg-btn-tinted h-9 px-4 text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    class="h-9 px-4 rounded-full bg-[var(--folio-pill-active-bg)] text-[var(--folio-pill-active-fg)] text-xs font-semibold shrink-0 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="发送写作指令"
                                     disabled=move || is_generating.get() || input_text.get().trim().is_empty()
                                     on:click=move |_| do_send()

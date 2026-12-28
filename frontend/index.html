@@ -7,15 +7,19 @@
   <script>
     (() => {
       const root = document.documentElement;
-      let theme = 'system';
+      let theme = 'dark';
       let background = 'liquid_glass';
       let motion = 'system';
       let transparency = 'system';
+      let glassMode = 'frosted';
+      let wallpaper = 'seascape';
       try {
         theme = localStorage.getItem('easywriting_theme') || theme;
         background = localStorage.getItem('easywriting_ui_background_style') || background;
         motion = localStorage.getItem('easywriting_ui_background_motion') || motion;
         transparency = localStorage.getItem('easywriting_ui_transparency') || transparency;
+        glassMode = localStorage.getItem('easywriting_glass_mode') || glassMode;
+        wallpaper = localStorage.getItem('easywriting_wallpaper') || wallpaper;
       } catch (e) {}
       root.classList.remove('theme-sepia', 'theme-midnight');
       const dark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -25,6 +29,8 @@
       root.setAttribute('data-background', ['liquid_glass', 'liquid_blur', 'solid'].includes(background) ? background : 'liquid_glass');
       root.setAttribute('data-background-motion', ['system', 'on', 'off'].includes(motion) ? motion : 'system');
       root.setAttribute('data-transparency', ['system', 'standard', 'reduced'].includes(transparency) ? transparency : 'system');
+      root.setAttribute('data-glass-mode', ['frosted', 'clear'].includes(glassMode) ? glassMode : 'frosted');
+      root.setAttribute('data-wallpaper', ['seascape', 'sunset'].includes(wallpaper) ? wallpaper : 'seascape');
     })();
   </script>
   <link data-trunk rel="rust" href="Cargo.toml" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int">
@@ -32,6 +38,7 @@
   <link data-trunk rel="copy-file" href="public/graph-bridge.bundle.js">
   <link data-trunk rel="copy-file" href="public/liquid-glass.bundle.js">
   <link data-trunk rel="copy-file" href="public/styles.css">
+  <link data-trunk rel="copy-dir" href="public/wallpapers">
   <link rel="stylesheet" href="/styles.css">
   <script src="/tiptap-bridge.bundle.js"></script>
   <script src="/graph-bridge.bundle.js"></script>

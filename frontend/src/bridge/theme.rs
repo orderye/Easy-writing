@@ -123,6 +123,38 @@ export function setup_appearance_listener() {
   });
 }
 
+export function apply_glass_mode(mode) {
+  const safe = mode === 'clear' ? 'clear' : 'frosted';
+  document.documentElement.setAttribute('data-glass-mode', safe);
+  try {
+    localStorage.setItem('easywriting_glass_mode', safe);
+  } catch (e) {}
+}
+
+export function apply_wallpaper(name) {
+  const safe = name === 'sunset' ? 'sunset' : 'seascape';
+  document.documentElement.setAttribute('data-wallpaper', safe);
+  try {
+    localStorage.setItem('easywriting_wallpaper', safe);
+  } catch (e) {}
+}
+
+export function read_glass_mode() {
+  try {
+    return localStorage.getItem('easywriting_glass_mode') === 'clear' ? 'clear' : 'frosted';
+  } catch (e) {
+    return 'frosted';
+  }
+}
+
+export function read_wallpaper() {
+  try {
+    return localStorage.getItem('easywriting_wallpaper') === 'sunset' ? 'sunset' : 'seascape';
+  } catch (e) {
+    return 'seascape';
+  }
+}
+
 export function set_editor_style(fontSizePx, lineHeight) {
   const root = document.documentElement;
   if (fontSizePx && Number(fontSizePx) > 0) {
@@ -139,5 +171,9 @@ extern "C" {
     pub fn apply_appearance(theme: &str, background_style: &str, background_motion: &str, transparency: &str);
     pub fn apply_background_preferences(background_style: &str, background_motion: &str, transparency: &str);
     pub fn setup_appearance_listener();
+    pub fn apply_glass_mode(mode: &str);
+    pub fn apply_wallpaper(name: &str);
+    pub fn read_glass_mode() -> String;
+    pub fn read_wallpaper() -> String;
     pub fn set_editor_style(font_size_px: u32, line_height: &str);
 }

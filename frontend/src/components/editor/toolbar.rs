@@ -71,7 +71,7 @@ pub fn EditorToolbar(app_ctx: AppContext) -> impl IntoView {
     view! {
         <div
             class=move || {
-                let base_classes = "h-10 border-b border-[var(--border-color)] surface-panel px-2.5 md:px-4 flex items-center gap-2 select-none z-10 shrink-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]";
+            let base_classes = "h-10 border-b border-[var(--border-color)]/60 bg-transparent px-4 sm:px-8 md:px-12 flex items-center gap-2 select-none z-10 shrink-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin] opacity-80 hover:opacity-100 transition-opacity";
                 if has_chapter() {
                     base_classes.to_string()
                 } else {

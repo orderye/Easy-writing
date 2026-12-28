@@ -8,6 +8,8 @@ use crate::components::config::update_modal::UpdateModal;
 use crate::components::editor::asset_gallery::AssetGalleryModal;
 use crate::components::editor::revision_modal::RevisionModal;
 use crate::components::export::export_modal::ExportModal;
+use crate::components::layout::folio_inspector::FolioInspector;
+use crate::components::layout::folio_topbar::FolioTopBar;
 use crate::components::layout::writing_stage::WritingStage;
 use crate::components::novel::import_modal::ImportModal;
 use crate::components::novel::novel_manager::NovelManagerModal;
@@ -257,7 +259,8 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
     });
 
     view! {
-        <div class="app-shell h-full w-full flex flex-col bg-transparent text-[var(--text-primary)]">
+        <div class="folio-frame bg-transparent text-[var(--text-primary)]" data-tauri-drag-region="">
+            <div class="folio-window app-shell">
             // 密钥缺失提示条。
             //
             // 换设备后本机钥匙串里通常没有那些密钥。若不提示，作者会以为
@@ -369,30 +372,46 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                 }.into_any()
             }}
 
+            <FolioTopBar app_ctx=app_ctx />
+
             <div class="app-workspace relative flex min-h-0 w-full flex-1 flex-row overflow-hidden">
-            {move || {
-                if compact_active.get()
-                    && (app_ctx.left_panel_open.get() || app_ctx.right_panel_open.get())
-                    && !app_ctx.is_focus_mode.get()
-                {
-                    view! {
-                        <button
-                            type="button"
-                            class="drawer-backdrop animate-in fade-in"
-                            aria-label="收起侧边栏"
-                            on:click=move |_| {
-                                app_ctx.left_panel_open.set(false);
-                                app_ctx.right_panel_open.set(false);
-                            }
-                        ></button>
-                    }.into_any()
-                } else {
-                    view! { <span></span> }.into_any()
-                }
-            }}
-            <SettingsPanel app_ctx=app_ctx />
-            <WritingStage app_ctx=app_ctx />
-            <StructurePanel app_ctx=app_ctx />
+                // Write mode stays mounted to preserve Tiptap single-instance state
+                <div class=move || {
+                    if app_ctx.active_view.get() == "write" {
+                        "flex min-h-0 w-full flex-1 flex-row overflow-hidden"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <WritingStage app_ctx=app_ctx />
+                    <FolioInspector app_ctx=app_ctx />
+                </div>
+
+                // Settings / Worldbuilding centered Folio view (Sparks equivalent)
+                <div class=move || {
+                    if app_ctx.active_view.get() == "settings" {
+                        "folio-secondary-stage flex min-h-0 w-full flex-1 justify-center overflow-hidden p-5 md:p-8"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="folio-embedded-panel w-full max-w-[920px] h-full rounded-2xl border border-[var(--border-color)] bg-[var(--folio-card-bg)] overflow-hidden flex flex-col">
+                        <SettingsPanel app_ctx=app_ctx />
+                    </div>
+                </div>
+
+                // Structure / Queue centered Folio view
+                <div class=move || {
+                    if app_ctx.active_view.get() == "structure" {
+                        "folio-secondary-stage flex min-h-0 w-full flex-1 justify-center overflow-hidden p-5 md:p-8"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="folio-embedded-panel w-full max-w-[900px] h-full rounded-2xl border border-[var(--border-color)] bg-[var(--folio-card-bg)] overflow-hidden flex flex-col">
+                        <StructurePanel app_ctx=app_ctx />
+                    </div>
+                </div>
 
             <ConfigModal is_open=app_ctx.is_config_open app_ctx=app_ctx />
 
@@ -632,6 +651,7 @@ pub fn AppShell(app_ctx: AppContext) -> impl IntoView {
                     view! { <div></div> }.into_any()
                 }
             }}
+            </div>
             </div>
         </div>
     }
