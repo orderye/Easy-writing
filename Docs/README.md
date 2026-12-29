@@ -91,6 +91,19 @@ flowchart TD
 | [**目录架构与数据分布地图**](./目录架构.md) | 工程结构规范（持续维护） | 日常开发规范 | 顶层目录职责、测试数据生命周期（仓库内不落测试数据）、`target/` 各构建目标去留、活库路径与清理记录 | 全项目 |
 | [**系统架构图**](./system-architecture.html) | 架构图示（HTML） | 2026-12-04 | 九节点分层拓扑：界面层、Tauri IPC、内容服务 / AI 网关 / WebDAV 同步、本地存储与外部服务；含调用 / 异步 / 外链三类箭头 | `frontend/src/app.rs`, `src-tauri/src/lib.rs` |
 | [**AI 提炼流程图**](./ai-extraction-flow.html) | 流程图示（HTML） | 2026-12-04 | 提炼 6 层自愈闭环：并行 Agent、冲突裁决、候选采纳、`setting_tx` 原子写与全域联动 | `agent/extraction.rs`, `commands/ai_cmd.rs`, `db/setting_tx.rs` |
+| [**功能需求 FR 与 MIT 公理设计分析**](./Easy-writing%20功能需求FR与MIT公理设计分析.md) | 架构分析（持续维护） | V0.3.8 实证版 | 46 条 FR 提取、17×17 FR–DP 设计矩阵、下三角解耦收敛论证 | `db/setting_tx.rs`, `db/setting_view.rs` |
+| [**实现地图**](./architecture/IMPLEMENTATION_MAP.md) | 工程索引（持续维护） | 2026-12-01 | 「做什么用哪个」的唯一实现表与对应机器检查位置 | 全项目 |
+| [**架构决策记录（ADR）**](./architecture/ARCHITECTURE_DECISIONS.md) | 决策档案 | 持续维护 | 词库联动下沉、正文格式统一等架构决策及代价记录 | `db/`, `import/`, `shared-types/` |
+| [**架构熵治理对比报告**](./architecture/ENTROPY_REPORT.md) | 重构报告 | 2026-12-01 | 架构熵治理前后对比、已收敛实现与消除的重复份数 | 全项目 |
+| [**架构熵治理任务池**](./architecture/ARCHITECTURE_TASK_POOL.md) | 重构台账 | 2026-12-01 | 按热点与风险排序的架构熵治理清单 | 全项目 |
+| [**外部验收与人工事项**](./architecture/EXTERNAL_ACCEPTANCE.md) | 验收清单 | 持续维护 | 代码签名/公证、GUI 与真实服务端人工验收步骤与证据要求 | `.github/workflows/release.yml` |
+| [**UI/UX 液态玻璃重构方案**](./UI_UX_液态玻璃与液态模糊重构方案.md) | 设计方案 | 0.3.9–0.3.10 | 双背景模式、材质令牌、无障碍降级与纸面高不透明规范 | `frontend/styles/`, `js/src/liquid-glass.js` |
+| [**代码减半计划**](./代码减半计划.md) / [**最终报告**](./代码减半最终报告.md) | 收敛方案与报告 | 0.3.9 | 代码量基线口径（被 `scripts/count-lines.mjs` 与 CI 引用）与收敛结果 | `scripts/count-lines.mjs` |
+| [**性能与体积优化报告**](./性能与体积优化报告.md) | 优化报告 | 0.3.9 | WASM/原生体积压缩、FTS5 contentless（V011）、备份批量 PROPFIND | `Cargo.toml`, `migrations/` |
+| [**V0.3.8 可靠性与发布验收档案**](./V0.3.8_RELEASE_ACCEPTANCE.md) | 发布验收（归档） | v0.3.8 | 含迁移回滚（[迁移与回滚](./V0.3.8_MIGRATION_AND_ROLLBACK.md)）、[可靠性基线](./V0.3.8_RELIABILITY_BASELINE.md)、[测试矩阵](./V0.3.8_TEST_MATRIX.md)、[发布说明](./V0.3.8_RELEASE_NOTES.md) 与 [P0](./V0.3.8_P0_REPORT.md)/[P1](./V0.3.8_P1_REPORT.md)/[P2](./V0.3.8_P2_REPORT.md) 报告 | `.github/workflows/release.yml` |
+| [**契约规范指南**](../CONTRACT_SPEC_GUIDELINES.md) | 现行规范 | 26.1228.a | 跨边界契约、SSOT 与自动化护栏矩阵 | 全项目 |
+| [**实现哲学**](../IMPLEMENTATION_PHILOSOPHY.md) | 现行规范 | 26.1228.a | 零丢稿、原子性、显式失败、安全边界与测试验证原则 | 全项目 |
+| [**模块化设计哲学**](../MODULAR_DESIGN_PHILOSOPHY.md) | 现行规范 | 26.1228.a | 分层依赖、下三角解耦原则、模块职责与扩展路径 | 全项目 |
 
 ---
 
@@ -115,13 +128,17 @@ flowchart TD
    ├─ 《不足修正方案与验证门》 ──── 钉死 Tiptap v2 单一实例，建立 CI 与保存状态机
    └─ 《作品导入优化与提炼升级》 ── 解耦导入引擎，落地 EPUB 导入与 6 层自愈 AI 提炼
 
-安全加固与全系统验收 (2026-10-18)
+安全加固与版本演进 (2026-10-18 ~ 2026-12-28)
    ├─ 《Easy-writing 审校报告》 ─── 历史高水准系统审校意见
    ├─ 《Easy-writing 审校整改方案》─ 13 项缺陷 100% 修复（切章 await、WebDAV 安全门、图片相对协议）
    ├─ 《Easy-writing 审校报告-第三方》 ─ 外部静态代码审校（7.4分，深挖切章丢稿控制流）
    ├─ 《第三方审校整改闭环与实施报告》 ─ P0 切章丢稿状态机、AI 哈希重试、CSP 安全全面闭环
    ├─ 《Easy-writing 审校报告-第三方 02》 ─ 二轮审校整改（AI 提炼全链路保护、切章异步锁、Win Release 修复）
-   └─ 《CHANGELOG.md》 ──────────── 设立变更日志跟踪基线与质量加固记录
+   ├─ V0.3.8 可靠性与验收档案 ────── 迁移/回滚、测试矩阵、P0–P2 报告、Release Acceptance
+   ├─ 架构熵治理与代码减半（0.3.9）── ADR、实现地图、FTS5 contentless（V010–V011）、液态玻璃重构
+   ├─ Apple Liquid Glass（0.3.10）── 双材质玻璃令牌与指针追踪微引擎
+   ├─ Folio 写作台与新版本号（26.1228.a）── 古典油画 + 暖炭灰毛玻璃、`yy.xxxx.q` 版本规范
+   └─ 《CONTRACT_SPEC_GUIDELINES / IMPLEMENTATION_PHILOSOPHY / MODULAR_DESIGN_PHILOSOPHY》 ─ 现行工程规范三件套
 ```
 
 ---
@@ -140,6 +157,6 @@ flowchart TD
    - 初始立项方案（如 PRD 与《实施计划》）作为**设计基线**予以标注封存，不再对历史正文进行频繁改写；
    - 实际特性的增删与重构统一记录于根目录 [CHANGELOG.md](../CHANGELOG.md)；有重大技术攻关时编写专项技术实施报告。
 4. **代码与文档事实同步**：
-   - 数据库 Schema 演进必须与 `src-tauri/migrations/` 迁移脚本一一对应；
-   - IPC 命令变动必须同步 `tests/command_key_sweep.rs` 与 `tests/ipc_argcase.rs`；
+   - 数据库 Schema 演进必须与 `src-tauri/migrations/` 迁移脚本一一对应（由 `scripts/check-docs-schema.mjs` 守护）；
+   - IPC 命令变动必须同步 `src-tauri/tests/command_key_sweep.rs` 与 `src-tauri/tests/ipc_argcase.rs`；
    - 文档宣称的性能指标必须附带真实数据或复现条件（如“274 万字《绍宋》473 章实测”）。

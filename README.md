@@ -11,7 +11,7 @@
 [![Leptos 0.7](https://img.shields.io/badge/Leptos-0.7_(WASM)-EF3939)](https://leptos.dev/)
 [![Tiptap 2](https://img.shields.io/badge/Tiptap-2.x-1C1C1C)](https://tiptap.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Version](https://img.shields.io/badge/version-0.3.9-bf4520)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-26.1228.a-bf4520)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [![powered by KimiCode](.github/assets/kimi-badge.svg)](https://www.kimi.com/code) [![powered by dsh](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
@@ -79,14 +79,12 @@
 
 ---
 
-## 🆕 0.3.9 新增能力
+## 🆕 近期主要更新（0.3.9 → 26.1228.a）
 
-- **液态玻璃 × 液态模糊界面**：双背景模式，跟随系统 / 浅色 / 深色 / 护眼米色；正文纸面保持不透明，动效支持 `prefers-reduced-motion`。
-- **命令面板**：`⌘K` / `Ctrl+K` 快速跳转作品、章节、设定与常用命令。
-- **作品导出**：TXT / DOCX / EPUB，支持分卷结构、图片与章节标题样式，后台进度与取消。
-- **伏笔看板**：记录回收章节、计算距今章数、超期高亮，并按本名/别名关联角色。
-- **写作节奏**：每日字数统计与目标进度、专注/打字机模式、章节 POV 与故事时间。
-- **诊断与恢复**：作品诊断与恢复中心只读聚合；跨设备覆盖保护、缺失密钥徽标与 Release `SHA256SUMS.txt` 校验。
+- **Folio 古典油画 + 暖炭灰毛玻璃写作台（26.1228.a）**：双 16:9 古典油画壁纸（海景 / 日落林景）与 900ms 跨淡背景层；macOS 沉浸式透明叠加标题栏；重构 `FolioTopBar`（`写作 / 设定 / 目录` 三段胶囊、`⌘K` 切换器、`Frosted / Clear glass` 水滴切换、主题与设置常驻入口）与右侧 `FolioInspector`（`润色 / 提炼 / 笔记`）；统一暖炭灰/暖棕视觉体系。
+- **版本号规范升级（26.1228.a）**：对外版本与 tag 统一为 `yy.xxxx.q`（SemVer 映射 `yy.xxxx.0-q`），由 `scripts/check-version.mjs` 校验。
+- **Apple 液态玻璃风格（0.3.10）**：Clear / Tinted 双材质玻璃令牌（浅色、护眼米色、深色、极夜四套主题）与 `js/src/liquid-glass.js` 指针追踪高光微引擎，支持低透明、低动态与高对比度降级。
+- **核心能力（0.3.9）**：`⌘K` / `Ctrl+K` 命令面板、TXT / DOCX / EPUB 导出、伏笔看板、每日字数统计与专注/打字机模式、章节 POV 与故事时间、只读诊断与恢复中心、跨设备覆盖保护、缺失密钥徽标与 `SHA256SUMS.txt` 校验。
 
 ---
 
@@ -187,6 +185,10 @@ macOS 构建产物输出于 `target/release/bundle/dmg/`，Windows 可使用 `ca
 ## 📚 详细设计与规范文档
 
 - [更新日志 (Changelog)](CHANGELOG.md) —— 版本演进记录与重要修复详情
+- [文档体系总索引](Docs/README.md) —— `Docs/` 目录全景导航与维护规范
+- [契约规范指南](CONTRACT_SPEC_GUIDELINES.md) —— 跨边界契约、SSOT 与机器护栏矩阵
+- [实现哲学](IMPLEMENTATION_PHILOSOPHY.md) —— 可靠性、错误处理、安全边界与测试验证原则
+- [模块化设计哲学](MODULAR_DESIGN_PHILOSOPHY.md) —— 分层依赖、下三角解耦与模块扩展路径
 - [审校整改方案](Docs/Easy-writing%20审校整改方案.md) —— 外部审校 13 项重点缺陷整改全记录
 - [框架方案与 PRD](<Docs/Easy-writing · 中长篇小说工作台 框架方案与 PRD.md>) —— 完整产品定位、核心场景、AI 协同模型与交互规格
 - [实施计划与数据设计](<Docs/Easy-writing · 实施计划.md>) —— 数据库 DDL、IPC 架构、时序图与工程设计（[基线归档]）
