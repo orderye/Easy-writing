@@ -64,3 +64,23 @@ test('核心工作台控件采用液态玻璃体系（Glass on controls, plain p
   assert.match(config, /lg-modal/);
   assert.match(config, /lg-tabs/);
 });
+
+test('Lumen-Glide 缓动令牌、滑动药丸指示器与控件原语就绪', () => {
+  const css = read('frontend/styles/main.css');
+  const js = read('js/src/liquid-glass.js');
+
+  assert.ok(css.includes('--glide-ease: cubic-bezier(0.22, 0.8, 0.2, 1);'));
+  assert.ok(css.includes('.lg-tabs[data-glide-ready="true"]::before'));
+  assert.ok(css.includes('.folio-seg[data-glide-ready="true"]::before'));
+  assert.ok(css.includes('.lg-switch'));
+  assert.ok(css.includes('.lg-progress'));
+  assert.ok(css.includes('.lg-accordion-content'));
+  assert.ok(css.includes('.lg-roll'));
+  assert.ok(css.includes('[data-glide-menu]'));
+
+  assert.match(js, /--glide-x/);
+  assert.match(js, /--glide-w/);
+  assert.match(js, /data-glide-ready/);
+  assert.match(js, /MutationObserver/);
+  assert.match(js, /ResizeObserver/);
+});
