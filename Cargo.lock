@@ -972,6 +972,7 @@ dependencies = [
  "console_error_panic_hook",
  "gloo-timers",
  "js-sys",
+ "kubai-icons",
  "leptos",
  "serde",
  "serde-wasm-bindgen",
@@ -2244,6 +2245,17 @@ name = "konst_macro_rules"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4933f3f57a8e9d9da04db23fb153356ecaf00cbd14aee46279c33dc80925c37"
+
+[[package]]
+name = "kubai-icons"
+version = "0.39.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f7d9bd7ba026379a9b79a7f12fe4d8735597b7948dc18ab7fda97343429a1e5"
+dependencies = [
+ "miniz_oxide 0.8.9",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "leptos"

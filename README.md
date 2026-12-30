@@ -16,6 +16,8 @@
 
 [![powered by KimiCode](.github/assets/kimi-badge.svg)](https://www.kimi.com/code) [![powered by dsh](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
+界面图标致谢：本项目使用了 [GitHub - kubai087/kubai-icons: An agent skill that draws animated icons in one consistent style, for Claude Code, Codex and other coding agents. Comes with 5,300+ open-source icons for React, Vue, Svelte, Solid, SwiftUI and SVG, and a website to browse them.](https://github.com/kubai087/kubai-icons)。
+
 ![Easy-writing 三栏工作台界面](Docs/images/ui-layout.png)
 
 ---
