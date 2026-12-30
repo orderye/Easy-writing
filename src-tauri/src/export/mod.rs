@@ -71,23 +71,6 @@ impl ExportState {
     }
 }
 
-#[cfg(test)]
-mod export_state_tests {
-    use super::*;
-
-    #[test]
-    fn approved_path_is_consumed_once_and_unapproved_rejected() {
-        let state = ExportState::default();
-        let allowed = PathBuf::from("/tmp/out.txt");
-        let forged = PathBuf::from("/etc/passwd");
-
-        assert!(!state.take_approved_path(&forged));
-        state.approve_path(allowed.clone());
-        assert!(state.take_approved_path(&allowed));
-        assert!(!state.take_approved_path(&allowed));
-    }
-}
-
 /// 一章的导出素材（已渲染标题、已解析正文）。
 pub struct ChapterOutput {
     /// 卷标题（渲染后）。只有该卷的第一章会带它。
@@ -456,5 +439,22 @@ fn load_chapters(pool: &DbPool, options: &ExportOptions) -> Result<Vec<SourceCha
     }
 
     Ok(out)
+}
+
+#[cfg(test)]
+mod export_state_tests {
+    use super::*;
+
+    #[test]
+    fn approved_path_is_consumed_once_and_unapproved_rejected() {
+        let state = ExportState::default();
+        let allowed = PathBuf::from("/tmp/out.txt");
+        let forged = PathBuf::from("/etc/passwd");
+
+        assert!(!state.take_approved_path(&forged));
+        state.approve_path(allowed.clone());
+        assert!(state.take_approved_path(&allowed));
+        assert!(!state.take_approved_path(&allowed));
+    }
 }
 
