@@ -10,7 +10,7 @@ fn line_elements(icon: &line::Icon, width: f64, ids: &str) -> String {
 
 #[component]
 pub fn IconSave(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::save(), 2.0, "kb-save-");
+    let inner = line_elements(line::save(), 2.0, "kb-save-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -18,7 +18,7 @@ pub fn IconSave(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoVi
 
 #[component]
 pub fn IconCheck(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::check(), 2.0, "kb-check-");
+    let inner = line_elements(line::check(), 2.0, "kb-check-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -26,7 +26,7 @@ pub fn IconCheck(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoV
 
 #[component]
 pub fn IconRefresh(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::sync(), 2.0, "kb-sync-");
+    let inner = line_elements(line::sync(), 2.0, "kb-sync-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -34,7 +34,7 @@ pub fn IconRefresh(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Int
 
 #[component]
 pub fn IconSearch(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::search(), 2.0, "kb-search-");
+    let inner = line_elements(line::search(), 2.0, "kb-search-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -42,7 +42,7 @@ pub fn IconSearch(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Into
 
 #[component]
 pub fn IconSettings(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::settings(), 2.0, "kb-settings-");
+    let inner = line_elements(line::settings(), 2.0, "kb-settings-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -50,7 +50,7 @@ pub fn IconSettings(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconHistory(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::history(), 2.0, "kb-history-");
+    let inner = line_elements(line::history(), 2.0, "kb-history-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -58,7 +58,7 @@ pub fn IconHistory(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Int
 
 #[component]
 pub fn IconSparkles(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::sparkles(), 2.0, "kb-sparkles-");
+    let inner = line_elements(line::sparkles(), 2.0, "kb-sparkles-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -66,7 +66,7 @@ pub fn IconSparkles(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconZap(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::zap(), 2.0, "kb-zap-");
+    let inner = line_elements(line::zap(), 2.0, "kb-zap-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -74,7 +74,7 @@ pub fn IconZap(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoVie
 
 #[component]
 pub fn IconBookOpen(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::book_open(), 2.0, "kb-book-open-");
+    let inner = line_elements(line::book_open(), 2.0, "kb-book-open-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -82,7 +82,7 @@ pub fn IconBookOpen(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconFolder(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::folder(), 2.0, "kb-folder-");
+    let inner = line_elements(line::folder(), 2.0, "kb-folder-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -90,7 +90,7 @@ pub fn IconFolder(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Into
 
 #[component]
 pub fn IconImage(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::image(), 2.0, "kb-image-");
+    let inner = line_elements(line::image(), 2.0, "kb-image-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -98,7 +98,7 @@ pub fn IconImage(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoV
 
 #[component]
 pub fn IconAlertTriangle(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::triangle_alert(), 2.0, "kb-triangle-alert-");
+    let inner = line_elements(line::triangle_alert(), 2.0, "kb-triangle-alert-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -106,7 +106,7 @@ pub fn IconAlertTriangle(#[prop(default = "w-4 h-4")] class: &'static str) -> im
 
 #[component]
 pub fn IconMaximize(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::maximize(), 2.0, "kb-maximize-");
+    let inner = line_elements(line::maximize(), 2.0, "kb-maximize-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -114,7 +114,7 @@ pub fn IconMaximize(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconChevronLeft(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::chevron_left(), 2.0, "kb-chevron-left-");
+    let inner = line_elements(line::chevron_left(), 2.0, "kb-chevron-left-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -122,7 +122,7 @@ pub fn IconChevronLeft(#[prop(default = "w-4 h-4")] class: &'static str) -> impl
 
 #[component]
 pub fn IconChevronRight(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::chevron_right(), 2.0, "kb-chevron-right-");
+    let inner = line_elements(line::chevron_right(), 2.0, "kb-chevron-right-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -130,7 +130,7 @@ pub fn IconChevronRight(#[prop(default = "w-4 h-4")] class: &'static str) -> imp
 
 #[component]
 pub fn IconDownload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::download(), 2.0, "kb-download-");
+    let inner = line_elements(line::download(), 2.0, "kb-download-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -138,7 +138,7 @@ pub fn IconDownload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconDroplet(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::droplet(), 1.8, "kb-droplet-");
+    let inner = line_elements(line::droplet(), 1.8, "kb-droplet-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -146,7 +146,7 @@ pub fn IconDroplet(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Int
 
 #[component]
 pub fn IconPanelRight(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::panel_right(), 1.8, "kb-panel-right-");
+    let inner = line_elements(line::panel_right(), 1.8, "kb-panel-right-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -154,7 +154,7 @@ pub fn IconPanelRight(#[prop(default = "w-4 h-4")] class: &'static str) -> impl 
 
 #[component]
 pub fn IconUpload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::upload(), 1.8, "kb-upload-");
+    let inner = line_elements(line::upload(), 1.8, "kb-upload-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -162,7 +162,7 @@ pub fn IconUpload(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Into
 
 #[component]
 pub fn IconChevronDown(#[prop(default = "w-3.5 h-3.5")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::chevron_down(), 2.0, "kb-chevron-down-");
+    let inner = line_elements(line::chevron_down(), 2.0, "kb-chevron-down-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -170,7 +170,7 @@ pub fn IconChevronDown(#[prop(default = "w-3.5 h-3.5")] class: &'static str) -> 
 
 #[component]
 pub fn IconFileText(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::file_text(), 1.8, "kb-file-text-");
+    let inner = line_elements(line::file_text(), 1.8, "kb-file-text-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -178,7 +178,7 @@ pub fn IconFileText(#[prop(default = "w-4 h-4")] class: &'static str) -> impl In
 
 #[component]
 pub fn IconSliders(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::sliders(), 1.8, "kb-sliders-");
+    let inner = line_elements(line::sliders(), 1.8, "kb-sliders-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -186,7 +186,7 @@ pub fn IconSliders(#[prop(default = "w-4 h-4")] class: &'static str) -> impl Int
 
 #[component]
 pub fn IconPlus(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::plus(), 2.0, "kb-plus-");
+    let inner = line_elements(line::plus(), 2.0, "kb-plus-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -194,7 +194,7 @@ pub fn IconPlus(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoVi
 
 #[component]
 pub fn IconSun(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::sun(), 1.8, "kb-sun-");
+    let inner = line_elements(line::sun(), 1.8, "kb-sun-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }
@@ -202,7 +202,7 @@ pub fn IconSun(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoVie
 
 #[component]
 pub fn IconMoon(#[prop(default = "w-4 h-4")] class: &'static str) -> impl IntoView {
-    let inner = line_elements(&line::moon(), 1.8, "kb-moon-");
+    let inner = line_elements(line::moon(), 1.8, "kb-moon-");
     view! {
         <svg class=class viewBox="0 0 24 24" fill="none" inner_html=inner />
     }

@@ -21,6 +21,12 @@
 - 由于 Cargo / npm / Tauri 严格校验 SemVer 2.0.0（第三段须为数字），`package.json`、`src-tauri/Cargo.toml`、`frontend/Cargo.toml`、`shared-types/Cargo.toml`、`src-tauri/tauri.conf.json` 及 `Cargo.lock` 统一映射为 `yy.xxxx.0-q`（例如 `26.1228.0-a`），对外 tag 与发布说明使用 `v26.1228.a`。
 - 发版前运行 `node scripts/check-version.mjs --tag v<yy.xxxx.q>` 校验一致性。
 
+## Git 提交规范
+
+- 每次 `git commit` 必须包含**标题行（Subject）和正文（Body）**，禁止只写单行标题：
+  - 标题行：`<type>(<scope>): <简明摘要>`。
+  - 正文：与标题行空一行，简明说明改动原因（Why）、具体内容（What）以及验证方式或影响范围（如涉及数据库迁移、破坏性变更或 CI 修复需明确标注）。
+
 ## 安全
 
 - 不接触用户真实数据库 / 真实 WebDAV 目录；测试一律用系统临时目录。

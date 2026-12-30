@@ -2,6 +2,7 @@ use crate::state::AppContext;
 use crate::tauri_api::invoke_cmd;
 use leptos::prelude::*;
 
+#[allow(dead_code)]
 #[component]
 pub fn ChapterNav(app_ctx: AppContext) -> impl IntoView {
     let more_open = RwSignal::new(false);

@@ -53,6 +53,7 @@ pub fn cycle_theme(app_ctx: AppContext) {
     set_theme(app_ctx, next);
 }
 
+#[allow(dead_code)]
 pub fn theme_label(theme: &str) -> &'static str {
     match theme {
         THEME_LIGHT => "☀️ 亮色模式",
